@@ -6,6 +6,7 @@ import io.github.dsyphr.data.model.MessageDto
 import io.github.dsyphr.data.model.NewMessageDto
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 
 fun generateChatId(uid1: String, uid2: String): String =
     if (uid1 < uid2) "${uid1}_${uid2}" else "${uid2}_${uid1}"
@@ -60,6 +61,18 @@ class ChatRepository {
         supabase.postgrest.from("messages")
             .update({ set("read_at", java.time.Instant.now().toString()) }) {
                 filter { eq("id", messageId) }
+            }
+    }
+
+    /** Marks every unread incoming message in the chat as read in one update. */
+    suspend fun markChatRead(chatId: String, currentUserId: String) {
+        supabase.postgrest.from("messages")
+            .update({ set("read_at", java.time.Instant.now().toString()) }) {
+                filter {
+                    eq("chat_id", chatId)
+                    neq("sender_id", currentUserId)
+                    filter("read_at", FilterOperator.IS, "null")
+                }
             }
     }
 }

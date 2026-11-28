@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +43,7 @@ import io.github.dsyphr.data.repo.AccountRepository
 import io.github.dsyphr.data.repo.AuthRepository
 import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.data.repo.PushRepository
+import io.github.dsyphr.translation.TranslationLanguage
 import kotlinx.coroutines.launch
 
 private val USERNAME_PATTERN = Regex("^[A-Za-z0-9._+-]{3,32}$")
@@ -52,6 +55,10 @@ fun SettingsScreen(navController: NavController) {
     var username by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
     var signingOut by remember { mutableStateOf(false) }
+    var language by remember { mutableStateOf(TranslationLanguage.HINDI) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    var languageSaving by remember { mutableStateOf(false) }
+    var languageError by remember { mutableStateOf<String?>(null) }
     var showUsernameDialog by remember { mutableStateOf(false) }
     var usernameDraft by remember { mutableStateOf("") }
     var usernameSaving by remember { mutableStateOf(false) }
@@ -69,7 +76,11 @@ fun SettingsScreen(navController: NavController) {
     LaunchedEffect(Unit) {
         val user = auth.currentUser()
         email = user?.email.orEmpty()
-        username = runCatching { profiles.currentProfile()?.username }.getOrNull().orEmpty()
+        val profile = runCatching { profiles.currentProfile() }.getOrNull()
+        username = profile?.username.orEmpty()
+        language = profile?.language
+            ?.let(TranslationLanguage::fromFlores)
+            ?: TranslationLanguage.HINDI
         isLoading = false
     }
 
@@ -118,6 +129,23 @@ fun SettingsScreen(navController: NavController) {
                         usernameDraft = username
                         usernameError = null
                         showUsernameDialog = true
+                    },
+                )
+                ListItem(
+                    headlineContent = { Text("Chat language") },
+                    supportingContent = {
+                        Text("${language.nativeLabel} (${language.label})")
+                    },
+                    trailingContent = {
+                        Text(
+                            "Change",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        languageError = null
+                        showLanguageDialog = true
                     },
                 )
                 ListItem(
@@ -191,6 +219,84 @@ fun SettingsScreen(navController: NavController) {
                 )
             }
         }
+    }
+
+    if (showLanguageDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!languageSaving) showLanguageDialog = false },
+            title = { Text("Chat language") },
+            text = {
+                Column {
+                    Text(
+                        "Messages you receive are translated into this language. " +
+                            "Messages you send are translated from it."
+                    )
+                    Column(
+                        modifier = Modifier
+                            .heightIn(max = 420.dp)
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 8.dp)
+                    ) {
+                        TranslationLanguage.entries
+                            .sortedBy { it.label }
+                            .forEach { candidate ->
+                                ListItem(
+                                    headlineContent = { Text(candidate.nativeLabel) },
+                                    supportingContent = { Text(candidate.label) },
+                                    leadingContent = {
+                                        RadioButton(
+                                            selected = candidate == language,
+                                            onClick = null,
+                                        )
+                                    },
+                                    modifier = Modifier.clickable(enabled = !languageSaving) {
+                                        if (candidate == language) {
+                                            showLanguageDialog = false
+                                            return@clickable
+                                        }
+                                        scope.launch {
+                                            languageSaving = true
+                                            languageError = null
+                                            runCatching {
+                                                profiles.updateLanguage(candidate.flores)
+                                            }.onSuccess {
+                                                language = candidate
+                                                languageSaving = false
+                                                showLanguageDialog = false
+                                                Toast.makeText(
+                                                    context,
+                                                    "Chat language updated",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            }.onFailure { error ->
+                                                languageSaving = false
+                                                languageError = error.message
+                                                    ?: "Could not update language."
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                    }
+                    languageError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { showLanguageDialog = false },
+                    enabled = !languageSaving,
+                ) {
+                    Text("Close")
+                }
+            },
+        )
     }
 
     if (showUsernameDialog) {

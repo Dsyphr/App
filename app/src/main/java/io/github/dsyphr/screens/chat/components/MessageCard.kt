@@ -46,8 +46,10 @@ fun MessageCard(messageItem: MessageItem, secondUser: User) { // 1
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    var sentText by remember { mutableStateOf(value = "Sent") }
-    var translatedOrOriginal by remember { mutableStateOf(value = messageItem.sender.username == secondUser.username) }
+    var translatedOrOriginal by remember {
+        mutableStateOf(messageItem.sender.username == secondUser.username)
+    }
+    val isMine = messageItem.sender.uid != secondUser.uid
 
     Column(
         modifier = Modifier
@@ -91,8 +93,17 @@ fun MessageCard(messageItem: MessageItem, secondUser: User) { // 1
                 text = customLocaleDateFormat(messageItem.seconds ?: 0),
                 fontSize = 12.sp,
             )
-            Text(text = "•", fontSize = 12.sp, modifier = Modifier.padding(horizontal = 3.dp))
-            Text(text = sentText, fontSize = 12.sp)
+            if (isMine) {
+                Text(
+                    text = "•",
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 3.dp),
+                )
+                Text(
+                    text = if (messageItem.read) "Read" else "Sent",
+                    fontSize = 12.sp,
+                )
+            }
         }
     }
 }

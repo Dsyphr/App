@@ -2,11 +2,12 @@ package io.github.dsyphr.translation
 
 /**
  * Kotlin port of the parts of AI4Bharat's `IndicProcessor` that the app needs
- * for Hindi, Bengali and English.
+ * for its 21 Indic languages plus English.
  *
- * IndicTrans2 uses a Devanagari-unified tokenizer: Bengali is transliterated
- * to Devanagari before encoding, and en→Bengali output is transliterated back
- * after decoding.  Hindi is already Devanagari, so it is a no-op.
+ * IndicTrans2 uses a Devanagari-unified tokenizer. Devanagari-script languages
+ * pass through, Bengali-script and other Brahmic scripts are transliterated to
+ * Devanagari before encoding and back after decoding, and Urdu is handled in
+ * its native Arabic script.
  */
 class IndicPreprocessor {
 
@@ -24,7 +25,15 @@ class IndicPreprocessor {
         val body = if (srcIso == "en") {
             englishTokenize(commonNormalize(s))
         } else {
-            val normalizer = if (srcIso == "bn") ::normalizeBengali else ::normalizeDevanagari
+            // Most Indic scripts are transliterated to the Devanagari-unified
+            // tokenizer space. Arabic-script Urdu is left in its native script
+            // because the model handles it directly.
+            val normalizer = when (srcIso) {
+                "bn", "as", "mni" -> ::normalizeBengali
+                "hi", "brx", "doi", "gom", "mai", "ne", "sa", "ks", "sd" ->
+                    ::normalizeDevanagari
+                else -> ::commonNormalize
+            }
             doIndicTokenizeAndTransliterate(
                 sentence = s,
                 normalizer = normalizer,
@@ -48,11 +57,8 @@ class IndicPreprocessor {
 
     // ---------------------------------------------------------------- language
 
-    private fun isoOf(flores: String): String = when (flores) {
-        "eng_Latn" -> "en"
-        "ben_Beng", "asm_Beng", "mni_Beng" -> "bn"
-        else -> "hi"
-    }
+    private fun isoOf(flores: String): String =
+        TranslationLanguage.fromFlores(flores)?.iso ?: "hi"
 
     // ------------------------------------------------------------ punctuation
 
@@ -244,7 +250,26 @@ class IndicPreprocessor {
         return joined
     }
 
-    private val scriptBases = mapOf("hi" to 0x0900, "bn" to 0x0980)
+    /**
+     * Brahmic scripts share the same Unicode block layout closely enough that
+     * a block-offset mapping to/from Devanagari is both fast and surprisingly
+     * accurate. This is the same trick the Bengali support used, generalised to
+     * the scripts IndicTrans2 needs (it expects Devanagari-unified input and
+     * emits Devanagari that must be transliterated back for the target).
+     */
+    private val scriptBases = mapOf(
+        "hi" to 0x0900,
+        "bn" to 0x0980,
+        "as" to 0x0980,
+        "mni" to 0x0980,
+        "pa" to 0x0A00,
+        "gu" to 0x0A80,
+        "or" to 0x0B00,
+        "ta" to 0x0B80,
+        "te" to 0x0C00,
+        "kn" to 0x0C80,
+        "ml" to 0x0D00,
+    )
 
     fun transliterate(text: String, from: String, to: String): String {
         val fromBase = scriptBases[from] ?: return text

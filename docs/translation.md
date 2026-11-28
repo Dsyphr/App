@@ -41,16 +41,30 @@ in the APK (~16 MB total).
 ## Pipeline
 
 1. `IndicPreprocessor` normalises punctuation/digits, masks URLs/emails/numbers,
-   applies the Hindi/Bengali normaliser, tokenises, and transliterates Bengali
+   applies the script normaliser, tokenises, and transliterates Brahmic scripts
    to Devanagari (and back after decoding).
 2. `BpeTokenizer` runs SentencePiece BPE with `Metaspace`/NFKC semantics and
    prepends the source/target FLORES tags plus EOS.
 3. `IndicTransEngine` runs the ONNX encoder, then greedy decoding with the KV
-   cache. Hindi↔English needs one model; Hindi↔Bengali pivots through English.
+   cache. Any Indic↔Indic pair pivots through English; one direction model is
+   loaded for Indic↔English.
 4. `TranslationCache` avoids re-running the model for repeated message text.
 
-Bengali is transliterated mechanically using the Unicode offset mapping from
-`indicnlp`; Hindi is already Devanagari and needs no transliteration.
+## Supported languages
+
+The bundled 200M model covers 21 Indic languages plus English. The app exposes:
+
+Assamese, Bengali, Bodo, Dogri, Gujarati, Hindi, Kannada, Kashmiri, Konkani,
+Maithili, Malayalam, Manipuri, Marathi, Nepali, Odia, Punjabi, Sanskrit,
+Sindhi, Tamil, Telugu and Urdu.
+
+Hindi, the other Devanagari-script languages and Urdu are processed in their
+native script. Bengali, Assamese, Manipuri (Bengali script), Gujarati,
+Gurmukhi, Odia, Tamil, Telugu, Kannada and Malayalam use the Unicode block
+offset mapping to/from Devanagari that IndicTrans2 expects. Santali (Ol Chiki)
+is supported by the model but not exposed yet because it needs a dedicated
+transliteration table. Each user's choice is stored in `profiles.language` and
+edited in Settings; there is no per-chat language switcher.
 
 ## Threading, batches and UI
 
@@ -146,8 +160,8 @@ Memory on the same device:
 | Both directions | ~866 MB | ~632 MB |
 
 The first session load takes 1–3 s and hashes the downloaded files once. The
-app loads directions lazily, so an English-only reader loads no model and a
-Hindi/Bengali user ends up with both directions for reading + sending.
+app loads directions lazily, so an English-only reader loads no model and any
+Indic-language user loads both directions for reading + sending.
 
 ## Limitations
 
@@ -155,8 +169,8 @@ Hindi/Bengali user ends up with both directions for reading + sending.
   reports. Validate on real chat text before switching the default manifest.
 - Two decoder graphs share a weight file on disk but ONNX Runtime keeps a
   separate copy per session; expect higher RSS than the bundle size.
-- Bengali needs the Deva↔Beng transliteration tables; keeping only Hindi and
-  English would remove that code path.
+- Non-Devanagari scripts need the Deva↔script transliteration path. Santali
+  (Ol Chiki) is not exposed yet because it needs a dedicated table.
 - 32-bit ABIs are not supported by the model path; the apps ship
   `arm64-v8a`/`x86_64`.
 - The chat backend is still the old Firebase code. The Supabase/FCM migration

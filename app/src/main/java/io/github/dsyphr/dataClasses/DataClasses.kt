@@ -21,4 +21,6 @@ data class MessageItem(
     val pivotMessage: String? = null,
     /** Supabase message id. */
     val id: String = "",
+    /** True when the recipient has read this message. */
+    val read: Boolean = false,
 )

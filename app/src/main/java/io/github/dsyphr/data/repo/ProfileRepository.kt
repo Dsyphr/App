@@ -14,7 +14,7 @@ class ProfileRepository {
     suspend fun currentProfile(): ProfileDto? {
         val id = SupabaseProvider.currentUserId() ?: return null
         return supabase.postgrest.from("profiles")
-            .select(Columns.list("id", "username")) { filter { eq("id", id) } }
+            .select(Columns.list("id", "username", "language")) { filter { eq("id", id) } }
             .decodeSingleOrNull()
     }
 
@@ -33,6 +33,14 @@ class ProfileRepository {
         val id = SupabaseProvider.currentUserId() ?: return
         supabase.postgrest.from("profiles")
             .update({ set("username", username.trim()) }) {
+                filter { eq("id", id) }
+            }
+    }
+
+    suspend fun updateLanguage(floresTag: String) {
+        val id = SupabaseProvider.currentUserId() ?: return
+        supabase.postgrest.from("profiles")
+            .update({ set("language", floresTag) }) {
                 filter { eq("id", id) }
             }
     }

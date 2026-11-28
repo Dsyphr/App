@@ -58,15 +58,50 @@ object ModelFiles {
     )
 }
 
-/** FLORES-200 language tags used by IndicTrans2. */
-enum class TranslationLanguage(val flores: String, val label: String, val iso: String) {
-    HINDI("hin_Deva", "Hindi", "hi"),
-    BENGALI("ben_Beng", "Bengali", "bn"),
-    ENGLISH("eng_Latn", "English", "en"),
+/**
+ * FLORES-200 language tags used by IndicTrans2.
+ *
+ * The bundled 200M model covers 21 Indic languages plus English. Script
+ * variants that would duplicate a language (for example Kashmiri in Arabic vs
+ * Devanagari) use the variant that the current preprocessor can round-trip.
+ * Santali (Ol Chiki) is not exposed yet because its script needs a dedicated
+ * transliteration table.
+ */
+enum class TranslationLanguage(
+    val flores: String,
+    val label: String,
+    val nativeLabel: String,
+    val iso: String,
+) {
+    ASSAMESE("asm_Beng", "Assamese", "অসমীয়া", "as"),
+    BENGALI("ben_Beng", "Bengali", "বাংলা", "bn"),
+    BODO("brx_Deva", "Bodo", "बड़ो", "brx"),
+    DOGRI("doi_Deva", "Dogri", "डोगरी", "doi"),
+    GUJARATI("guj_Gujr", "Gujarati", "ગુજરાતી", "gu"),
+    HINDI("hin_Deva", "Hindi", "हिन्दी", "hi"),
+    KANNADA("kan_Knda", "Kannada", "ಕನ್ನಡ", "kn"),
+    KASHMIRI("kas_Deva", "Kashmiri", "कॉशुर", "ks"),
+    KONKANI("gom_Deva", "Konkani", "कोंकणी", "gom"),
+    MAITHILI("mai_Deva", "Maithili", "मैथिली", "mai"),
+    MALAYALAM("mal_Mlym", "Malayalam", "മലയാളം", "ml"),
+    MANIPURI("mni_Beng", "Manipuri", "মৈতৈলোন্", "mni"),
+    MARATHI("mar_Deva", "Marathi", "मराठी", "mr"),
+    NEPALI("npi_Deva", "Nepali", "नेपाली", "ne"),
+    ODIA("ory_Orya", "Odia", "ଓଡ଼ିଆ", "or"),
+    PUNJABI("pan_Guru", "Punjabi", "ਪੰਜਾਬੀ", "pa"),
+    SANSKRIT("san_Deva", "Sanskrit", "संस्कृतम्", "sa"),
+    SINDHI("snd_Deva", "Sindhi", "सिन्धी", "sd"),
+    TAMIL("tam_Taml", "Tamil", "தமிழ்", "ta"),
+    TELUGU("tel_Telu", "Telugu", "తెలుగు", "te"),
+    URDU("urd_Arab", "Urdu", "اردو", "ur"),
+    ENGLISH("eng_Latn", "English", "English", "en"),
     ;
 
     companion object {
         fun fromFlores(tag: String): TranslationLanguage? = entries.firstOrNull { it.flores == tag }
+
+        fun fromIso(iso: String): TranslationLanguage? =
+            entries.firstOrNull { it.iso == iso }
     }
 }
 
