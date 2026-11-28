@@ -1,0 +1,107 @@
+# Release signing
+
+The upload keystore is **not in the repository**. On this machine it lives at:
+
+```
+/home/fine/keystores/dsyphr-upload.jks
+/home/fine/keystores/dsyphr-upload.password
+```
+
+Back both files up somewhere safe offline. Losing the upload key means you cannot
+update an already-published app unless Google Play App Signing can reset it.
+
+## Keystore details
+
+| Field | Value |
+|---|---|
+| Alias | `dsyphr` |
+| Key algorithm | RSA 4096 |
+| Validity | 10,000 days |
+| Certificate subject | `CN=Animesh Pathak, O=Dsyphr, C=IN` |
+| Certificate SHA-256 | `0E:49:D1:44:75:CB:19:3E:1F:0C:4B:22:FC:CD:52:3C:86:5A:D6:8D:43:B5:3F:E0:64:DA:55:A9:83:68:DB:C6` |
+
+Inspect it with:
+
+```bash
+keytool -list -v \
+  -keystore /path/to/dsyphr-upload.jks \
+  -alias dsyphr
+```
+
+## GitHub secrets
+
+The **Release** workflow reads these repository secrets:
+
+- `RELEASE_KEYSTORE_BASE64` — base64 of the JKS file
+- `RELEASE_KEYSTORE_PASSWORD`
+- `RELEASE_KEY_ALIAS` — `dsyphr`
+- `RELEASE_KEY_PASSWORD`
+- `GOOGLE_SERVICES_JSON` — raw or base64 Firebase Android config
+- `SUPABASE_ACCESS_TOKEN` — not needed for the app build, but already used by
+  the migration workflows
+
+Do not put the keystore, passwords or service-account JSON in the repository.
+
+## Local signed build
+
+Do not paste passwords into shell history. Read them from the password file:
+
+```bash
+cd /var/home/fine/gitclones/App
+export ANDROID_HOME=/home/fine/Android/Sdk
+PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
+
+VERSION_CODE=10000 VERSION_NAME=1.0.0 \
+RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
+RELEASE_KEYSTORE_PASSWORD="$PW" \
+RELEASE_KEY_ALIAS=dsyphr \
+RELEASE_KEY_PASSWORD="$PW" \
+./gradlew :app:assembleRelease :app:bundleRelease
+```
+
+Outputs:
+
+```
+app/build/outputs/apk/release/app-release.apk
+app/build/outputs/bundle/release/app-release.aab
+```
+
+Verify the APK:
+
+```bash
+"$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+The debug and release APKs use different signing keys, so installing release
+over debug requires uninstalling the debug build first.
+
+## Version codes
+
+`versionCode` and `versionName` are read from `VERSION_CODE` / `VERSION_NAME`
+(environment or `local.properties`). The release workflow derives a stable code
+from a tag:
+
+| Tag | versionName | versionCode |
+|---|---|---|
+| `v1.0.0` | `1.0.0` | `10000` |
+| `v1.0.1` | `1.0.1` | `10001` |
+| `v1.1.0` | `1.1.0` | `10100` |
+
+Manual runs use the supplied `version_code`. Never reuse a code for a Play
+upload.
+
+## Release workflow
+
+`.github/workflows/release.yml`:
+
+- runs on a `v*` tag or manually;
+- decodes the Firebase config and keystore from secrets;
+- builds a signed APK and AAB;
+- verifies both signatures;
+- writes `SHA256SUMS`;
+- uploads artifacts and creates a GitHub Release.
+
+Manual runs default to a **draft** release. Tag pushes publish the release.
+
+Play Console upload is intentionally not part of this workflow yet.

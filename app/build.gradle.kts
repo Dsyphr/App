@@ -20,6 +20,8 @@ fun secret(name: String, default: String = ""): String {
     return default
 }
 
+val releaseKeystorePath = secret("RELEASE_KEYSTORE_PATH")
+
 // The chat/auth backend is being moved off Firebase.  FCM still needs a
 // Firebase project, but compilation and the translation modules must not.
 if (file("google-services.json").exists()) {
@@ -38,8 +40,8 @@ android {
         applicationId = "io.github.dsyphr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = secret("VERSION_CODE", "1").toIntOrNull() ?: 1
+        versionName = secret("VERSION_NAME", "1.0")
 
         buildConfigField(
             "String",
@@ -64,10 +66,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (releaseKeystorePath.isNotBlank()) {
+            create("release") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = secret("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = secret("RELEASE_KEY_ALIAS")
+                keyPassword = secret("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            signingConfigs.findByName("release")?.let { signingConfig = it }
         }
     }
 
@@ -117,6 +131,7 @@ dependencies {
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.material3)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.fragment)
     implementation(libs.androidx.foundation.layout)
 
     testImplementation(libs.junit)

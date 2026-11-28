@@ -61,6 +61,13 @@ IndicTrans2.
 See [docs/translation.md](docs/translation.md) for the pipeline, export workflow,
 performance numbers, and limitations.
 
+## Releases
+
+See [RELEASE_SIGNING.md](RELEASE_SIGNING.md) for the keystore and secrets
+checklist. The **Release** workflow builds a signed APK + AAB, verifies both
+signatures, writes checksums, uploads artifacts and creates a GitHub Release.
+It runs on `v*` tags or manually (manual runs default to a draft).
+
 ## Tech stack
 
 | Layer | Technology |
