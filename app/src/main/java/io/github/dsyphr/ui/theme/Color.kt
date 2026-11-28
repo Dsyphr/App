@@ -21,4 +21,8 @@ object DsyphrColors {
     val Success = Color(0xFF34D399)
 
     val BrandGradient = listOf(Violet, Fuchsia)
+
+    /** Deeper bubble gradient with white text: 5.4–6.0:1 contrast. */
+    val OwnBubbleGradient = listOf(Color(0xFF7C3AED), Color(0xFFA21CAF))
+    val OnOwnBubble = Color(0xFFFFF7FF)
 }

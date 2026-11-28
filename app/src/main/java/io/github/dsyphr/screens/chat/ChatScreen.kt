@@ -24,6 +24,7 @@ import io.github.dsyphr.translation.TranslationLanguage
 import io.github.dsyphr.ui.chat.ChatEvent
 import io.github.dsyphr.ui.chat.ChatUiState
 import io.github.dsyphr.ui.chat.ChatViewModel
+import io.github.dsyphr.ui.components.Avatar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 
@@ -80,15 +81,22 @@ fun ChatScreen(
             TopAppBar(
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = secondUser.profileImg,
-                            contentDescription = secondUser.username,
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Text(
-                            text = secondUser.username,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        )
+                        Avatar(secondUser.username, size = 38.dp)
+                        Column(modifier = Modifier.padding(start = 10.dp)) {
+                            Text(
+                                text = secondUser.username,
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                text = if (state.currentLanguage == TranslationLanguage.ENGLISH) {
+                                    "English conversation"
+                                } else {
+                                    "Translated to ${state.currentLanguage.label}"
+                                },
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 },
                 navigationIcon = {
@@ -181,7 +189,11 @@ fun ChatScreen(
                 ),
             ) {
                 items(state.visibleMessages, key = { it.id }) { messageItem ->
-                    MessageCard(messageItem, secondUser)
+                    MessageCard(
+                        messageItem = messageItem,
+                        secondUser = secondUser,
+                        modifier = Modifier.animateItem(),
+                    )
                 }
                 if (state.isLoadingOlder && !state.searchOpen) {
                     item {
@@ -254,11 +266,17 @@ private fun ChatInputBar(
             .padding(vertical = 15.dp, horizontal = 15.dp),
     ) {
         OutlinedTextField(
-            shape = MaterialTheme.shapes.extraLarge,
+            shape = MaterialTheme.shapes.large,
             value = state.draft,
             onValueChange = onDraftChange,
             modifier = Modifier.weight(1f),
             enabled = !state.sending,
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+            ),
             placeholder = {
                 Text(
                     if (state.currentLanguage == TranslationLanguage.ENGLISH) {

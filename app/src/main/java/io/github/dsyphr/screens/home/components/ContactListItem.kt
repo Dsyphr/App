@@ -1,84 +1,81 @@
 package io.github.dsyphr.screens.home.components
 
-
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Done
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.dsyphr.data.model.ChatMessage
 import io.github.dsyphr.enums.ReadStatus
 import io.github.dsyphr.screens.chat.components.customLocaleDateFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import io.github.dsyphr.ui.components.Avatar
+import io.github.dsyphr.ui.components.StatusTicks
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrShapes
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 
 @Composable
 fun ContactListItem(
     modifier: Modifier,
     name: String = "Default Contact",
     last: ChatMessage?,
-
-    readStatus: Enum<ReadStatus> = ReadStatus.RECEIVED
+    readStatus: Enum<ReadStatus> = ReadStatus.RECEIVED,
 ) {
-    var lastMessageTime = System.currentTimeMillis() / 1000
-    var lastMessage = ""
-    if (last == null) {
-        lastMessageTime = System.currentTimeMillis() / 1000
-        lastMessage = ""
-    } else {
-        lastMessage = last.body
-        lastMessageTime = last.createdAt / 1000
-    }
-
-    ListItem(modifier = modifier.padding(vertical = 2.dp), headlineContent = { Text(name) }, supportingContent = {
-        Text(
-            softWrap = true, maxLines = 1, overflow = TextOverflow.Ellipsis, text = lastMessage
-        )
-    }, leadingContent = {
-        Icon(
-            Icons.Filled.AccountCircle, contentDescription = null, modifier = Modifier.size(60.dp)
-        )
-    }, trailingContent = {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.SpaceEvenly) {
-            Text( customLocaleDateFormat(lastMessageTime) )
-            when (readStatus) {
-                ReadStatus.RECEIVED -> {
-                    val primaryColor = MaterialTheme.colorScheme.primary
-                    Text(
-                        "1", modifier = Modifier.padding(10.dp).drawBehind {
-                            drawCircle(
-                                radius = this.size.maxDimension / 1.5f, color = primaryColor
-                            )
-                        }, color = MaterialTheme.colorScheme.onPrimary )
-                }
-
-                ReadStatus.RECEIVED_READ -> {
-                }
-
-                else -> {
-                    Icon(
-                        if (readStatus == ReadStatus.SENT) Icons.Filled.Done else Icons.Filled.DoneAll,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = if (readStatus == ReadStatus.READ) Color.Cyan else Color.Gray
-                    )
+    val timestamp = (last?.createdAt ?: (System.currentTimeMillis() / 1000)) / 1000
+    val ownMessage = readStatus == ReadStatus.SENT || readStatus == ReadStatus.READ
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.xs)
+            .clip(DsyphrShapes.large)
+            .background(DsyphrColors.Surface)
+            .border(1.dp, DsyphrColors.Border, DsyphrShapes.large)
+            .padding(DsyphrSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(DsyphrSpacing.md),
+    ) {
+        Avatar(name, size = 52.dp)
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = DsyphrColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    customLocaleDateFormat(timestamp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DsyphrColors.TextMuted,
+                )
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    last?.body.orEmpty(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DsyphrColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (ownMessage) {
+                    StatusTicks(isRead = readStatus == ReadStatus.READ)
                 }
             }
         }
-    })
+    }
 }
