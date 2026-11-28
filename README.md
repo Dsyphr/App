@@ -134,18 +134,21 @@ INT8, benchmarks, and can publish the bundle + manifest to Hugging Face.
 - Model download is large (~234–282 MB per direction) and the first load adds
   1–3 s; on-device latency is roughly 0.5–2 s per short message.
 - INT8 quantisation is lossy; the export workflow records parity reports.
-- Bengali requires Deva↔Beng transliteration; Hindi/English do not.
+- Non-Devanagari scripts use the Deva↔script transliteration path (21 Indic
+  languages are exposed; Santali is not yet).
 - 32-bit ABIs are excluded from the model path.
-- The database migration must be applied before signup/chat works; the current
-  Supabase project still has no `profiles` table.
-- Email confirmation is enabled in the Supabase project, so signup returns
-  "check your email" until the link is confirmed.
-- The Google provider is disabled in Supabase; enable/configure it for the
-  "Continue with Google" button.
-- FCM requires a Firebase project and `app/google-services.json`; the Supabase
-  Edge Function needs the FCM service-account secret.
+- The beta uses email auto-confirm. Re-enable confirmation with custom SMTP
+  before public launch.
+- Google sign-in is enabled and uses the PKCE deep link.
+- FCM requires a Firebase project and `app/google-services.json`; see
+  [docs/fcm-setup.md](docs/fcm-setup.md).
 
 ## License
 
 GPL-3.0 — see [LICENSE](LICENSE). IndicTrans2 and the ONNX conversion are MIT;
 see [docs/translation.md](docs/translation.md).
+
+## Copyright
+
+Copyright (C) 2026 Animesh Pathak. Dsyphr is a project name used by Animesh
+Pathak; it is not a separate legal entity.
