@@ -72,6 +72,7 @@ fun HomeScreen(
     val scope = rememberCoroutineScope()
     val repository = remember { ContactsRepository() }
     val supabase = remember { SupabaseProvider.supabase }
+    val channelName = remember(userId) { "home:$userId:${java.util.UUID.randomUUID()}" }
 
     suspend fun refresh() {
         val rows = repository.getContacts()
@@ -96,7 +97,7 @@ fun HomeScreen(
         if (userId.isBlank()) {
             onDispose {}
         } else {
-            val channel = supabase.channel("home:$userId")
+            val channel = supabase.channel(channelName)
             val changes = channel.postgresChangeFlow<PostgresAction>("public") {
                 table = "messages"
             }
@@ -108,7 +109,9 @@ fun HomeScreen(
             }
             onDispose {
                 job.cancel()
-                scope.launch { runCatching { channel.unsubscribe() } }
+                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                    runCatching { channel.unsubscribe() }
+                }
             }
         }
     }
