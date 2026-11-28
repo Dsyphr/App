@@ -3,6 +3,7 @@ package io.github.dsyphr.data.repo
 import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.data.model.ProfileDto
 import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -13,13 +14,13 @@ class ProfileRepository {
     suspend fun currentProfile(): ProfileDto? {
         val id = SupabaseProvider.currentUserId() ?: return null
         return supabase.postgrest.from("profiles")
-            .select { filter { eq("id", id) } }
+            .select(Columns.list("id", "username")) { filter { eq("id", id) } }
             .decodeSingleOrNull()
     }
 
     suspend fun findByUsername(username: String): ProfileDto? =
         supabase.postgrest.from("profiles")
-            .select { filter { eq("username", username.trim()) } }
+            .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
             .decodeSingleOrNull()
 
     suspend fun isUsernameAvailable(username: String): Boolean =

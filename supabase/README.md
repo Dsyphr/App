@@ -26,9 +26,12 @@ supabase link --project-ref svqrtnsbkmhynbnohzya
 supabase db push
 ```
 
-The migration creates `profiles`, `contacts`, `chats`, `messages`,
-`device_tokens`, the `get_contacts()` RPC, RLS policies, and Realtime
-publication entries.
+Migrations run in filename order. `20261128120000_dsyphr_init.sql` creates the
+tables/RPCs/RLS/Realtime setup; `20261128140000_security_hardening.sql` removes
+`profiles.email` (emails are only available to the owner via Auth) and adds
+immutability guards for profiles, messages, and chat membership.
+
+The migration script is idempotent and can re-run all files safety.
 
 ## 2. Auth
 
@@ -113,6 +116,21 @@ a configuration screen instead of crashing.
 The app still uses Firebase Cloud Messaging, so it needs a real Firebase
 project with the Android app `io.github.dsyphr` and `app/google-services.json`.
 The FCM service account JSON goes only into the Edge Function secret above.
+
+## Security verification
+
+After applying the migrations, run the RLS/immutability checks with two real
+sessions (tokens come from the clients or from password sign-in; do not commit
+them):
+
+```bash
+SUPABASE_TOKEN_A=... SUPABASE_TOKEN_B=... SUPABASE_CHAT_ID=... \
+  python3 tools/verify_supabase_security.py
+```
+
+It verifies that profile emails are not selectable, A cannot update B's profile,
+A cannot insert as B, A cannot edit B's message body, A cannot change chat
+membership, and A can read the chat.
 
 ## 6. What is still manual
 
