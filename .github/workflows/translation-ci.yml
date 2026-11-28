@@ -26,7 +26,11 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+          cmdline-tools-version: "13114758"
+          packages: "platform-tools build-tools;36.0.0"
+
+      - name: Install API 37.2 platform (latest androidx/Compose requirement)
+        run: yes | sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -54,19 +58,28 @@ jobs:
           java-version: "17"
           cache: gradle
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          cmdline-tools-version: "13114758"
+          packages: "platform-tools build-tools;36.0.0"
+
+      - name: Install API 37.2 platform
+        run: yes | sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+
       - name: Cache INT8 bundles
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/it2-models
-          key: it2-int8-community-2026-11-28
+          key: it2-int8-official-2026-11-28
 
       - name: Download INT8 bundles
         run: |
           set -euo pipefail
           root="$RUNNER_TEMP/it2-models"
           mkdir -p "$root/indic_en" "$root/en_indic"
-          base1="https://huggingface.co/hari31416/indictrans2-indic-en-dist-200M-ONNX-int8/resolve/main"
-          base2="https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8/resolve/main"
+          base1="https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/indic-en"
+          base2="https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/en-indic"
           for f in encoder_model.onnx encoder_model.onnx.data decoder_model.onnx decoder_with_past_model.onnx decoder_shared.onnx.data; do
             [ -s "$root/indic_en/$f" ] || curl -fL --retry 3 -o "$root/indic_en/$f" "$base1/$f"
             [ -s "$root/en_indic/$f" ] || curl -fL --retry 3 -o "$root/en_indic/$f" "$base2/$f"

@@ -39,7 +39,6 @@ import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.FirebaseDatabase
 import com.google.firebase.database.ValueEventListener
-import com.google.firebase.database.database
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +47,7 @@ fun SettingsScreen(navController: NavController) {
     var username by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
 
-    val database = Firebase.database.reference
+    val database = FirebaseDatabase.getInstance().reference
     val currentUid = FirebaseAuth.getInstance().currentUser?.uid
 
     LaunchedEffect(Unit) {

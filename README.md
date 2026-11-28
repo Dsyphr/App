@@ -51,8 +51,8 @@ representation used by IndicTrans2.
 
 | Direction | Size | Source |
 |---|---|---|
-| Indic→English 200M INT8 | ~234 MB | community INT8 ONNX (MIT); official weights can be exported by CI |
-| English→Indic 200M INT8 | ~282 MB | community INT8 ONNX (MIT); official weights can be exported by CI |
+| Indic→English 200M INT8 | ~234 MB | official export: `animeshpthk/dsyphr-indictrans2-mobile` |
+| English→Indic 200M INT8 | ~282 MB | official export: `animeshpthk/dsyphr-indictrans2-mobile` |
 
 See [docs/translation.md](docs/translation.md) for the pipeline, export workflow,
 performance numbers, and limitations.
@@ -61,7 +61,8 @@ performance numbers, and limitations.
 
 | Layer | Technology |
 |---|---|
-| UI | Kotlin, Jetpack Compose, Material 3 |
+| Build | AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21, compileSdk 37.2 / targetSdk 36 |
+| UI | Kotlin, Jetpack Compose 1.13, Material3 1.5 |
 | Translation | IndicTrans2 200M (distilled), INT8 ONNX, ONNX Runtime Android |
 | Tokenisation | Pure-Kotlin SentencePiece BPE + Indic normalisation/transliteration |
 | Chat backend | Firebase today; Supabase migration planned |
@@ -69,7 +70,14 @@ performance numbers, and limitations.
 
 ## Getting started
 
-Prerequisites: Android Studio or Android SDK 35, build-tools 35, JDK 17+.
+Prerequisites: JDK 17+ and Android SDK **platform 37.2** + build-tools 37.0.0
+(API 37.2 is the current requirement for latest AndroidX/Compose; install it
+from the preview channel):
+
+```bash
+yes | sdkmanager --licenses
+sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+```
 
 ```bash
 # Translation unit tests (tokenizer/preprocessor; engine tests skip without models)
