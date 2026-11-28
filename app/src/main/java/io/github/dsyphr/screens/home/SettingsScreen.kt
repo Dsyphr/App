@@ -1,27 +1,35 @@
 package io.github.dsyphr.screens.home
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.components.DsyphrLinks
 import io.github.dsyphr.translation.TranslationLanguage
+import io.github.dsyphr.ui.components.*
 import io.github.dsyphr.ui.settings.SettingsEvent
 import io.github.dsyphr.ui.settings.SettingsViewModel
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrShapes
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(navController: NavController) {
     val context = LocalContext.current
@@ -32,201 +40,186 @@ fun SettingsScreen(navController: NavController) {
 
     var showUsernameDialog by remember { mutableStateOf(false) }
     var usernameDraft by remember { mutableStateOf("") }
-    var showLanguageDialog by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
+    var languageQuery by remember { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deleteText by remember { mutableStateOf("") }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                SettingsEvent.LoggedOut, SettingsEvent.Deleted -> {
-                    navController.navigate("login") {
-                        popUpTo(0) { inclusive = true }
-                    }
+                SettingsEvent.LoggedOut, SettingsEvent.Deleted -> navController.navigate("login") {
+                    popUpTo(0) { inclusive = true }
                 }
-
                 SettingsEvent.UsernameUpdated -> {
                     showUsernameDialog = false
                     Toast.makeText(context, "Username updated", Toast.LENGTH_SHORT).show()
                 }
-
                 SettingsEvent.LanguageUpdated -> {
-                    showLanguageDialog = false
+                    showLanguageSheet = false
                     Toast.makeText(context, "Chat language updated", Toast.LENGTH_SHORT).show()
                 }
-
-                is SettingsEvent.Error ->
-                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                is SettingsEvent.Error -> Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     Scaffold(
-        topBar = {
-            Column(modifier = Modifier.padding(bottom = 10.dp)) {
-                TopAppBar(
-                    title = {
-                        Text("Settings", fontSize = 30.sp, fontWeight = FontWeight.ExtraBold)
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(),
-                )
-            }
-        },
-    ) { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            if (state.isLoading) {
-                CircularProgressIndicator()
-            } else {
-                ListItem(
-                    headlineContent = { Text("Email") },
-                    supportingContent = { Text(state.email) },
-                )
-                ListItem(
-                    headlineContent = { Text("Username") },
-                    supportingContent = { Text(state.username) },
-                    trailingContent = { Text("Change", color = MaterialTheme.colorScheme.primary) },
-                    modifier = Modifier.clickable {
-                        usernameDraft = state.username
-                        showUsernameDialog = true
-                    },
-                )
-                ListItem(
-                    headlineContent = { Text("Chat language") },
-                    supportingContent = {
-                        Text("${state.language.nativeLabel} (${state.language.label})")
-                    },
-                    trailingContent = { Text("Change", color = MaterialTheme.colorScheme.primary) },
-                    modifier = Modifier.clickable { showLanguageDialog = true },
-                )
-                ListItem(
-                    headlineContent = { Text("Log out") },
-                    supportingContent = { Text("Sign out") },
-                    modifier = Modifier.clickable(enabled = !state.signingOut) {
-                        viewModel.logout()
-                    },
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                ListItem(
-                    headlineContent = { Text("Privacy policy") },
-                    supportingContent = { Text("How Dsyphr handles your data") },
-                    modifier = Modifier.clickable {
-                        DsyphrLinks.open(context, DsyphrLinks.PRIVACY)
-                    },
-                )
-                ListItem(
-                    headlineContent = { Text("Terms of service") },
-                    supportingContent = { Text("The rules for using Dsyphr") },
-                    modifier = Modifier.clickable {
-                        DsyphrLinks.open(context, DsyphrLinks.TERMS)
-                    },
-                )
-                ListItem(
-                    headlineContent = { Text("Support") },
-                    supportingContent = { Text("Help, reports and data requests") },
-                    modifier = Modifier.clickable {
-                        DsyphrLinks.open(context, DsyphrLinks.SUPPORT)
-                    },
-                )
-
-                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-
-                ListItem(
-                    headlineContent = {
-                        Text("Delete account", color = MaterialTheme.colorScheme.error)
-                    },
-                    supportingContent = { Text("Permanently delete your account and data") },
-                    modifier = Modifier.clickable(enabled = !state.deleting) {
-                        deleteText = ""
-                        showDeleteDialog = true
-                    },
-                )
-                ListItem(
-                    headlineContent = { Text("Version") },
-                    supportingContent = {
-                        Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
-                    },
-                )
+        topBar = { DsyphrTopBar(title = "Settings") },
+        containerColor = DsyphrColors.Canvas,
+    ) { padding ->
+        if (state.isLoading) {
+            LoadingState("Loading your account…", Modifier.padding(padding))
+        } else {
+            LazyColumn(
+                modifier = Modifier.padding(padding),
+                contentPadding = PaddingValues(bottom = DsyphrSpacing.xxl),
+            ) {
+                item {
+                    AccountCard(
+                        username = state.username,
+                        email = state.email,
+                    )
+                }
+                item { SectionHeader("Preferences") }
+                item {
+                    SettingsCard {
+                        ListRow(
+                            title = "Username",
+                            subtitle = "Change how people find you",
+                            onClick = {
+                                usernameDraft = state.username
+                                showUsernameDialog = true
+                            },
+                            trailing = { Chevron() },
+                        )
+                        ListRow(
+                            title = "Chat language",
+                            subtitle = "${state.language.nativeLabel} (${state.language.label})",
+                            onClick = { showLanguageSheet = true },
+                            trailing = { Chevron() },
+                        )
+                        ListRow(
+                            title = "Sign out",
+                            subtitle = "You can sign back in anytime",
+                            onClick = viewModel::logout,
+                            trailing = {
+                                Icon(Icons.AutoMirrored.Filled.Logout, null, tint = DsyphrColors.TextMuted)
+                            },
+                        )
+                    }
+                }
+                item { SectionHeader("Legal") }
+                item {
+                    SettingsCard {
+                        ListRow("Privacy policy", "How Dsyphr handles your data", onClick = {
+                            DsyphrLinks.open(context, DsyphrLinks.PRIVACY)
+                        }, trailing = { Chevron() })
+                        ListRow("Terms of service", "The rules for using Dsyphr", onClick = {
+                            DsyphrLinks.open(context, DsyphrLinks.TERMS)
+                        }, trailing = { Chevron() })
+                        ListRow("Support", "Help, reports and data requests", onClick = {
+                            DsyphrLinks.open(context, DsyphrLinks.SUPPORT)
+                        }, trailing = { Chevron() })
+                    }
+                }
+                item { SectionHeader("Danger zone") }
+                item {
+                    SettingsCard {
+                        ListRow(
+                            title = "Delete account",
+                            subtitle = "Permanently delete your profile and data",
+                            onClick = {
+                                deleteText = ""
+                                showDeleteDialog = true
+                            },
+                            trailing = {
+                                Icon(
+                                    Icons.Filled.DeleteOutline,
+                                    null,
+                                    tint = DsyphrColors.Danger,
+                                )
+                            },
+                        )
+                    }
+                }
+                item {
+                    Text(
+                        "Dsyphr ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = DsyphrColors.TextMuted,
+                        modifier = Modifier.padding(
+                            horizontal = DsyphrSpacing.xxl,
+                            vertical = DsyphrSpacing.xl,
+                        ),
+                    )
+                }
             }
         }
     }
 
-    if (showLanguageDialog) {
-        AlertDialog(
-            onDismissRequest = { if (!state.savingLanguage) showLanguageDialog = false },
-            title = { Text("Chat language") },
-            text = {
-                Column {
-                    Text(
-                        "Messages you receive are translated into this language. " +
-                            "Messages you send are translated from it."
-                    )
-                    Column(
-                        modifier = Modifier
-                            .heightIn(max = 420.dp)
-                            .verticalScroll(rememberScrollState())
-                            .padding(top = 8.dp)
-                    ) {
-                        TranslationLanguage.entries.sortedBy { it.label }.forEach { candidate ->
-                            ListItem(
-                                headlineContent = { Text(candidate.nativeLabel) },
-                                supportingContent = { Text(candidate.label) },
-                                leadingContent = {
-                                    RadioButton(
-                                        selected = candidate == state.language,
-                                        onClick = null,
-                                    )
-                                },
-                                modifier = Modifier.clickable(enabled = !state.savingLanguage) {
-                                    viewModel.updateLanguage(candidate)
-                                },
-                            )
-                        }
-                    }
-                    state.languageError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
+    if (showLanguageSheet) {
+        DsyphrBottomSheet(
+            onDismissRequest = { if (!state.savingLanguage) showLanguageSheet = false },
+        ) {
+            Text(
+                "Chat language",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = DsyphrSpacing.xxl),
+            )
+            Text(
+                "Incoming messages are translated into this language.",
+                style = MaterialTheme.typography.bodySmall,
+                color = DsyphrColors.TextSecondary,
+                modifier = Modifier.padding(
+                    start = DsyphrSpacing.xxl,
+                    end = DsyphrSpacing.xxl,
+                    top = 4.dp,
+                    bottom = DsyphrSpacing.md,
+                ),
+            )
+            DsyphrTextField(
+                value = languageQuery,
+                onValueChange = { languageQuery = it },
+                label = "Search languages",
+                modifier = Modifier.padding(horizontal = DsyphrSpacing.xxl),
+            )
+            val languages = TranslationLanguage.entries
+                .filter {
+                    languageQuery.isBlank() ||
+                        it.label.contains(languageQuery, true) ||
+                        it.nativeLabel.contains(languageQuery, true)
                 }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = { showLanguageDialog = false },
-                    enabled = !state.savingLanguage,
-                ) { Text("Close") }
-            },
-        )
+                .sortedBy { it.label }
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 430.dp)
+                    .padding(top = DsyphrSpacing.sm),
+            ) {
+                items(languages, key = { it.flores }) { candidate ->
+                    ListRow(
+                        title = candidate.nativeLabel,
+                        subtitle = candidate.label,
+                        onClick = { viewModel.updateLanguage(candidate) },
+                        trailing = {
+                            if (candidate == state.language) {
+                                Icon(Icons.Filled.Check, null, tint = DsyphrColors.Primary)
+                            }
+                        },
+                    )
+                }
+            }
+            AnimatedVisibility(visible = state.languageError != null) {
+                state.languageError?.let { ErrorBanner(it, Modifier.padding(horizontal = DsyphrSpacing.xxl)) }
+            }
+        }
     }
 
     if (showUsernameDialog) {
-        AlertDialog(
+        DsyphrDialog(
             onDismissRequest = { if (!state.savingUsername) showUsernameDialog = false },
-            title = { Text("Change username") },
-            text = {
-                Column {
-                    Text(
-                        "Other people find you by this username. Use 3–32 letters, " +
-                            "numbers, dots, underscores, plus signs or hyphens."
-                    )
-                    OutlinedTextField(
-                        value = usernameDraft,
-                        onValueChange = { usernameDraft = it },
-                        label = { Text("Username") },
-                        singleLine = true,
-                        enabled = !state.savingUsername,
-                        isError = state.usernameError != null,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                    state.usernameError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            },
+            title = "Change username",
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.updateUsername(usernameDraft) },
@@ -234,49 +227,96 @@ fun SettingsScreen(navController: NavController) {
                 ) { Text(if (state.savingUsername) "Saving…" else "Save") }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showUsernameDialog = false },
-                    enabled = !state.savingUsername,
-                ) { Text("Cancel") }
+                TextButton(onClick = { showUsernameDialog = false }, enabled = !state.savingUsername) {
+                    Text("Cancel")
+                }
             },
-        )
+        ) {
+            Text("Other people find you by this username.", color = DsyphrColors.TextSecondary)
+            DsyphrTextField(
+                value = usernameDraft,
+                onValueChange = { usernameDraft = it },
+                label = "Username",
+                enabled = !state.savingUsername,
+                isError = state.usernameError != null,
+                modifier = Modifier.padding(top = DsyphrSpacing.md),
+            )
+            AnimatedVisibility(visible = state.usernameError != null) {
+                state.usernameError?.let { ErrorBanner(it, Modifier.padding(top = DsyphrSpacing.sm)) }
+            }
+        }
     }
 
     if (showDeleteDialog) {
-        AlertDialog(
+        DsyphrDialog(
             onDismissRequest = { if (!state.deleting) showDeleteDialog = false },
-            title = { Text("Delete account?") },
-            text = {
-                Column {
-                    Text(
-                        "This permanently deletes your profile, contacts, chats " +
-                            "and the messages you sent. It cannot be undone."
-                    )
-                    OutlinedTextField(
-                        value = deleteText,
-                        onValueChange = { deleteText = it },
-                        label = { Text("Type DELETE to confirm") },
-                        singleLine = true,
-                        enabled = !state.deleting,
-                        modifier = Modifier.padding(top = 12.dp),
-                    )
-                    state.deleteError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                }
-            },
+            title = "Delete account?",
             confirmButton = {
                 TextButton(
                     onClick = { viewModel.deleteAccount() },
                     enabled = deleteText == "DELETE" && !state.deleting,
-                ) { Text(if (state.deleting) "Deleting…" else "Delete account") }
+                ) {
+                    Text(
+                        if (state.deleting) "Deleting…" else "Delete account",
+                        color = DsyphrColors.Danger,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
             },
             dismissButton = {
-                TextButton(
-                    onClick = { showDeleteDialog = false },
-                    enabled = !state.deleting,
-                ) { Text("Cancel") }
+                TextButton(onClick = { showDeleteDialog = false }, enabled = !state.deleting) {
+                    Text("Cancel")
+                }
             },
-        )
+        ) {
+            Text(
+                "This permanently deletes your profile, contacts, chats and messages. It cannot be undone.",
+                color = DsyphrColors.TextSecondary,
+            )
+            DsyphrTextField(
+                value = deleteText,
+                onValueChange = { deleteText = it },
+                label = "Type DELETE to confirm",
+                enabled = !state.deleting,
+                modifier = Modifier.padding(top = DsyphrSpacing.md),
+            )
+            AnimatedVisibility(visible = state.deleteError != null) {
+                state.deleteError?.let { ErrorBanner(it, Modifier.padding(top = DsyphrSpacing.sm)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountCard(
+    username: String,
+    email: String,
+) {
+    SurfaceCard(
+        modifier = Modifier
+            .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.md)
+            .fillMaxWidth(),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(DsyphrSpacing.md),
+        ) {
+            Avatar(username.ifBlank { "?" }, size = 58.dp)
+            Column(modifier = Modifier.weight(1f)) {
+                Text(username, style = MaterialTheme.typography.titleLarge)
+                Text(email, style = MaterialTheme.typography.bodySmall, color = DsyphrColors.TextSecondary)
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+    SurfaceCard(
+        modifier = Modifier
+            .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.xs)
+            .fillMaxWidth(),
+    ) {
+        Column(content = content)
     }
 }
