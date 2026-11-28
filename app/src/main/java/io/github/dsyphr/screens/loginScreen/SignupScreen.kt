@@ -1,68 +1,55 @@
 package io.github.dsyphr.screens.loginScreen
 
-import android.annotation.SuppressLint
 import android.widget.Toast
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import androidx.lifecycle.viewmodel.compose.viewModel
-import io.github.dsyphr.R
-import io.github.dsyphr.components.LegalFooter
+import androidx.navigation.NavController
 import io.github.dsyphr.DsyphrApplication
+import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.ui.auth.SignupEvent
 import io.github.dsyphr.ui.auth.SignupViewModel
+import io.github.dsyphr.ui.components.DsyphrTextField
+import io.github.dsyphr.ui.components.ErrorBanner
+import io.github.dsyphr.ui.components.PrimaryButton
+import io.github.dsyphr.ui.components.SurfaceCard
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 
-@SuppressLint("SuspiciousIndentation")
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignupScreen(navController: NavController) {
+    var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var username by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var visible by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val app = context.applicationContext as DsyphrApplication
     val factory = remember { SignupViewModel.factory(app.container) }
     val viewModel: SignupViewModel = viewModel(key = "signup", factory = factory)
     val state by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(Unit) { visible = true }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -74,114 +61,118 @@ fun SignupScreen(navController: NavController) {
                     ).show()
                     navController.popBackStack()
                 }
-                is SignupEvent.Error -> Toast.makeText(
-                    context,
-                    event.message,
-                    Toast.LENGTH_LONG,
-                ).show()
+                is SignupEvent.Error -> errorMessage = event.message
             }
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.width(8.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.logo2),
-                            contentDescription = "Logo of Dsyphr",
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Box(modifier = Modifier.width(12.dp))
-                        Text(
-                            "Dsyphr",
-                            style = TextStyle(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
-                                )
-                            ),
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    AuthBackground {
         Column(
             modifier = Modifier
-                .padding(padding)
-                .background(color = MaterialTheme.colorScheme.background)
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = DsyphrSpacing.xxl, vertical = DsyphrSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                "Create an account",
-                style = TextStyle(color = MaterialTheme.colorScheme.primary, fontSize = 20.sp),
-            )
-            Spacer(modifier = Modifier.size(16.dp))
-
-            OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
-                label = { Text("Username") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-            OutlinedTextField(
-                value = password,
-                visualTransformation = PasswordVisualTransformation(),
-                onValueChange = { password = it },
-                label = { Text("Password") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-            OutlinedTextField(
-                value = confirmPassword,
-                visualTransformation = PasswordVisualTransformation(),
-                onValueChange = { confirmPassword = it },
-                label = { Text("Confirm Password") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-
-            Spacer(modifier = Modifier.padding(16.dp))
-            Button(
-                onClick = {
-                    viewModel.signUp(username, email, password, confirmPassword)
-                },
-                enabled = username.isNotEmpty() && email.isNotEmpty() &&
-                    password.isNotEmpty() && password == confirmPassword && !state.loading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (state.loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = DsyphrColors.TextPrimary,
                     )
-                } else {
-                    Text("Sign up", color = MaterialTheme.colorScheme.onPrimary)
                 }
             }
+            DsyphrBrand()
+            Spacer(Modifier.height(DsyphrSpacing.xl))
+
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(tween(320)) +
+                    slideInVertically(tween(360)) { it / 10 },
+            ) {
+                SurfaceCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .animateContentSize(),
+                ) {
+                    Text("Create your account", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "One account. Every conversation in your language.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DsyphrColors.TextSecondary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+
+                    Spacer(Modifier.height(DsyphrSpacing.xl))
+                    DsyphrTextField(
+                        value = username,
+                        onValueChange = { username = it; errorMessage = null },
+                        label = "Username",
+                        enabled = !state.loading,
+                    )
+                    Spacer(Modifier.height(DsyphrSpacing.md))
+                    DsyphrTextField(
+                        value = email,
+                        onValueChange = { email = it; errorMessage = null },
+                        label = "Email",
+                        enabled = !state.loading,
+                    )
+                    Spacer(Modifier.height(DsyphrSpacing.md))
+                    DsyphrTextField(
+                        value = password,
+                        onValueChange = { password = it; errorMessage = null },
+                        label = "Password",
+                        enabled = !state.loading,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+                    Spacer(Modifier.height(DsyphrSpacing.md))
+                    DsyphrTextField(
+                        value = confirmPassword,
+                        onValueChange = { confirmPassword = it; errorMessage = null },
+                        label = "Confirm password",
+                        enabled = !state.loading,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+
+                    AnimatedVisibility(visible = errorMessage != null) {
+                        errorMessage?.let {
+                            ErrorBanner(it, modifier = Modifier.padding(top = DsyphrSpacing.md))
+                        }
+                    }
+
+                    Spacer(Modifier.height(DsyphrSpacing.xl))
+                    PrimaryButton(
+                        text = "Create account",
+                        onClick = {
+                            viewModel.signUp(username, email, password, confirmPassword)
+                        },
+                        enabled = username.isNotBlank() && email.isNotBlank() &&
+                            password.isNotBlank() && password == confirmPassword,
+                        loading = state.loading,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = { navController.popBackStack() },
+                        enabled = !state.loading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = DsyphrSpacing.sm),
+                    ) {
+                        Text("Already have an account? Sign in", color = DsyphrColors.TextSecondary)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(DsyphrSpacing.lg))
             Text(
-                "No email confirmation is required during the beta. " +
-                    "You can start chatting right away.",
+                "No email confirmation is required during the beta.",
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(top = 12.dp),
+                color = DsyphrColors.TextMuted,
             )
-            LegalFooter(modifier = Modifier.padding(top = 8.dp))
+            LegalFooter()
         }
     }
 }

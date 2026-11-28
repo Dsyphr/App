@@ -1,66 +1,57 @@
 package io.github.dsyphr.screens.loginScreen
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.R
 import io.github.dsyphr.components.LegalFooter
-import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.ui.auth.LoginEvent
 import io.github.dsyphr.ui.auth.LoginViewModel
+import io.github.dsyphr.ui.components.DsyphrTextField
+import io.github.dsyphr.ui.components.ErrorBanner
+import io.github.dsyphr.ui.components.PrimaryButton
+import io.github.dsyphr.ui.components.SecondaryButton
+import io.github.dsyphr.ui.components.SurfaceCard
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var visible by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val app = context.applicationContext as DsyphrApplication
     val factory = remember { LoginViewModel.factory(app.container) }
     val viewModel: LoginViewModel = viewModel(key = "login", factory = factory)
     val state by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(Unit) { visible = true }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -69,109 +60,138 @@ fun LoginScreen(navController: NavController) {
                     "Please verify your email before signing in.",
                     Toast.LENGTH_LONG,
                 ).show()
-                is LoginEvent.Error -> Toast.makeText(
-                    context,
-                    event.message,
-                    Toast.LENGTH_LONG,
-                ).show()
+                is LoginEvent.Error -> errorMessage = event.message
             }
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.width(8.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.logo2),
-                            contentDescription = "Logo of Dsyphr",
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Box(modifier = Modifier.width(12.dp))
-                        Text(
-                            "Dsyphr",
-                            style = TextStyle(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
-                                )
-                            ),
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                },
-            )
-        },
-    ) { padding ->
+    AuthBackground {
         Column(
             modifier = Modifier
-                .padding(padding)
-                .background(color = MaterialTheme.colorScheme.background)
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = DsyphrSpacing.xxl, vertical = DsyphrSpacing.xxxl),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Text(
-                "Log in to your account",
-                style = TextStyle(color = MaterialTheme.colorScheme.primary, fontSize = 20.sp),
-            )
-            Spacer(modifier = Modifier.size(16.dp))
+            DsyphrBrand()
+            Spacer(Modifier.height(DsyphrSpacing.xxxl))
 
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-            OutlinedTextField(
-                value = password,
-                onValueChange = { password = it },
-                label = { Text("Password") },
-                modifier = Modifier.fillMaxWidth(),
-                visualTransformation = PasswordVisualTransformation(),
-                enabled = !state.loading,
-            )
-            Spacer(modifier = Modifier.padding(16.dp))
-
-            Button(
-                onClick = { viewModel.signIn(email, password) },
-                enabled = password.isNotEmpty() && email.isNotEmpty() && !state.loading,
-                modifier = Modifier.fillMaxWidth(),
+            AnimatedVisibility(
+                visible = visible,
+                enter = fadeIn(tween(320)) +
+                    slideInVertically(tween(360)) { it / 10 },
             ) {
-                if (state.loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
+                SurfaceCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .animateContentSize(),
+                ) {
+                    Text("Welcome back", style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        "Sign in to keep the conversation going.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = DsyphrColors.TextSecondary,
+                        modifier = Modifier.padding(top = 4.dp),
                     )
-                } else {
-                    Text("Sign in", color = MaterialTheme.colorScheme.onPrimary)
+
+                    Spacer(Modifier.height(DsyphrSpacing.xxl))
+                    DsyphrTextField(
+                        value = email,
+                        onValueChange = {
+                            email = it
+                            errorMessage = null
+                        },
+                        label = "Email",
+                        enabled = !state.loading,
+                    )
+                    Spacer(Modifier.height(DsyphrSpacing.md))
+                    DsyphrTextField(
+                        value = password,
+                        onValueChange = {
+                            password = it
+                            errorMessage = null
+                        },
+                        label = "Password",
+                        enabled = !state.loading,
+                        visualTransformation = PasswordVisualTransformation(),
+                    )
+
+                    AnimatedVisibility(visible = errorMessage != null) {
+                        errorMessage?.let {
+                            ErrorBanner(it, modifier = Modifier.padding(top = DsyphrSpacing.md))
+                        }
+                    }
+
+                    Spacer(Modifier.height(DsyphrSpacing.xl))
+                    PrimaryButton(
+                        text = "Sign in",
+                        onClick = { viewModel.signIn(email, password) },
+                        enabled = email.isNotBlank() && password.isNotBlank(),
+                        loading = state.loading,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(DsyphrSpacing.md))
+                    SecondaryButton(
+                        text = "Continue with Google",
+                        onClick = viewModel::signInWithGoogle,
+                        enabled = !state.loading,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    TextButton(
+                        onClick = { navController.navigate("signup") },
+                        enabled = !state.loading,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = DsyphrSpacing.sm),
+                    ) {
+                        Text(
+                            "Don't have an account? Sign up",
+                            color = DsyphrColors.TextSecondary,
+                        )
+                    }
                 }
             }
 
-            OutlinedButton(
-                onClick = { viewModel.signInWithGoogle() },
-                enabled = !state.loading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-            ) {
-                Text("Continue with Google")
-            }
-
-            TextButton(
-                modifier = Modifier.fillMaxWidth(),
-                onClick = { navController.navigate("signup") },
-                enabled = !state.loading,
-            ) {
-                Text("Don't have an account? Sign up")
-            }
-
-            LegalFooter(modifier = Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(DsyphrSpacing.xl))
+            LegalFooter()
         }
+    }
+}
+
+@Composable
+internal fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        DsyphrColors.Canvas,
+                        Color(0xFF130C1D),
+                        DsyphrColors.Canvas,
+                    )
+                )
+            ),
+        content = content,
+    )
+}
+
+@Composable
+internal fun DsyphrBrand() {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Image(
+            painter = painterResource(id = R.drawable.logo2),
+            contentDescription = "Logo of Dsyphr",
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.width(DsyphrSpacing.md))
+        Text(
+            "Dsyphr",
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.ExtraBold,
+            color = DsyphrColors.Primary,
+        )
     }
 }
