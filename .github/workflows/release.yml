@@ -141,8 +141,9 @@ jobs:
           NAME="${{ steps.version.outputs.name }}"
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr-${NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr.apk"
           cp app/build/outputs/bundle/release/app-release.aab "release/Dsyphr-${NAME}.aab"
-          (cd release && sha256sum "Dsyphr-${NAME}.apk" "Dsyphr-${NAME}.aab" > SHA256SUMS)
+          (cd release && sha256sum "Dsyphr-${NAME}.apk" "Dsyphr.apk" "Dsyphr-${NAME}.aab" > SHA256SUMS)
           ls -lh release
 
       - name: Upload build artifacts

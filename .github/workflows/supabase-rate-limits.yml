@@ -1,0 +1,34 @@
+name: Apply Supabase auth limits
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the limits without applying them
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Apply hosted Auth rate limits
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Refuse non-main runs
+        if: github.ref_name != 'main'
+        run: |
+          echo "::error::Apply auth limits from main only."
+          exit 1
+
+      - name: Apply limits
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: svqrtnsbkmhynbnohzya
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python3 tools/apply_supabase_rate_limits.py

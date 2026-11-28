@@ -132,6 +132,9 @@ Manual runs use the supplied `version_code`; the workflow defaults are
 `v0.9.99` is the current beta. `v1.0.0` is intentionally still a draft and
 should stay unpublished until the launch checklist in the README is complete.
 
+`v1.0.0` ships as a signed APK on GitHub Releases. Play Store submission is not
+part of 1.0; the AAB is built and retained for a later store release.
+
 ## Release workflow
 
 `.github/workflows/release.yml`:
@@ -145,4 +148,5 @@ should stay unpublished until the launch checklist in the README is complete.
 
 Manual runs default to a **draft** release. Tag pushes publish the release.
 
-Play Console upload is intentionally not part of this workflow yet.
+Play Console upload is not part of the 1.0 workflow. The signed APK is the
+distribution artifact; the AAB is kept for a future Play submission.

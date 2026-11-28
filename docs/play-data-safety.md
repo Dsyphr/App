@@ -1,5 +1,9 @@
 # Google Play Data Safety mapping
 
+> **Deferred:** Play Store submission is not part of Dsyphr 1.0. The 1.0
+> distribution is a signed APK on GitHub Releases. This sheet is retained so the
+> future Play submission does not have to start from scratch.
+
 This is the working answer sheet for **Play Console → App content → Data
 safety**. Update it whenever the app, SDKs or backend change.
 

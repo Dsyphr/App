@@ -61,12 +61,35 @@ The Android client sets the same scheme/host and uses PKCE. If the app scheme is
 missing from the allow list, Supabase falls back to the Site URL and the OAuth
 code is lost (for example, a redirect to `localhost:3000`).
 
-**Email confirmation:** for the beta, the project has
+**Email confirmation:** for the current beta, the project has
 `mailer_autoconfirm: true`, so signup returns a session immediately and no auth
-email is sent. This avoids the default mailer's bounce and rate limits. The app
-does **not** resend confirmation emails on every login attempt. Before public
-launch, configure custom SMTP and turn confirmation back on; the app already
-handles the unconfirmed state.
+email is sent. This avoids the default mailer's bounce and rate limits. Before
+public launch, configure custom SMTP and turn confirmation back on; the app
+handles the unconfirmed state and exposes a 60-second resend action. The signup
+and resend calls pass `io.github.dsyphr://login-callback` as the redirect.
+
+### Resend SMTP
+
+Resend is the intended production sender:
+
+| Field | Value |
+|---|---|
+| Host | `smtp.resend.com` |
+| Port | `465` (SSL) or `587` (STARTTLS) |
+| Username | `resend` |
+| Password | Resend API key |
+| Sender | An address on a domain verified in Resend |
+| Frequency | 60 seconds per address (`smtp_max_frequency`) |
+
+Verify the domain in Resend and publish its SPF/DKIM records, plus a DMARC
+policy. The free plan is 100 emails/day and 3,000/month; upgrade before opening
+signup publicly. After changing SMTP, send a real confirmation email and check
+Resend → Emails and Supabase Auth logs before turning `mailer_autoconfirm` off.
+
+Rate limits and the launch capacity checklist are in
+[docs/rate-limits.md](../docs/rate-limits.md). The **Apply Supabase auth limits**
+workflow (`supabase-rate-limits.yml`) applies the hosted Auth limits from
+`main`.
 
 ### Email deliverability
 
@@ -177,5 +200,8 @@ membership, and A can read the chat.
   into the Android app, `local.properties`, git, or chat.
 - Deploy `delete-account` and `send-push`, and create the Database Webhook.
 - Enable Google in Supabase Auth and add the redirect URL above.
+- Configure Resend SMTP, turn off `mailer_autoconfirm`, and run the auth-limits
+  workflow.
+- Apply `20261129180000_traffic_guards.sql` on `main`.
 - Keep the Play Data Safety answers in `docs/play-data-safety.md` in sync with
   the shipped app.

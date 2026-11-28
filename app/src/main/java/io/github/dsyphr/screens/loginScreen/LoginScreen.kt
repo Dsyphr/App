@@ -60,6 +60,11 @@ fun LoginScreen(navController: NavController) {
                     "Please verify your email before signing in.",
                     Toast.LENGTH_LONG,
                 ).show()
+                LoginEvent.ConfirmationResent -> Toast.makeText(
+                    context,
+                    "Confirmation email sent. Check your inbox.",
+                    Toast.LENGTH_SHORT,
+                ).show()
                 is LoginEvent.Error -> errorMessage = event.message
             }
         }
@@ -151,6 +156,34 @@ fun LoginScreen(navController: NavController) {
                             "Don't have an account? Sign up",
                             color = DsyphrColors.TextSecondary,
                         )
+                    }
+
+                    AnimatedVisibility(visible = state.needsConfirmation) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = DsyphrSpacing.md),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                "Check your inbox for the confirmation link.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = DsyphrColors.TextSecondary,
+                            )
+                            TextButton(
+                                onClick = { viewModel.resendConfirmation(email) },
+                                enabled = !state.resending && state.resendCooldownSeconds == 0,
+                            ) {
+                                Text(
+                                    when {
+                                        state.resending -> "Sending…"
+                                        state.resendCooldownSeconds > 0 ->
+                                            "Resend in ${state.resendCooldownSeconds}s"
+                                        else -> "Resend confirmation email"
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -31,7 +31,7 @@ class AuthRepository : AuthSessionSource, SettingsAuthSource, AuthActions {
     }
 
     override suspend fun signUp(email: String, password: String, username: String): UserInfo? =
-        supabase.auth.signUpWith(Email) {
+        supabase.auth.signUpWith(Email, redirectUrl = SupabaseProvider.AUTH_REDIRECT) {
             this.email = email.trim()
             this.password = password
             data = buildJsonObject {
@@ -48,6 +48,7 @@ class AuthRepository : AuthSessionSource, SettingsAuthSource, AuthActions {
         supabase.auth.resendEmail(
             type = io.github.jan.supabase.auth.OtpType.Email.SIGNUP,
             email = email.trim(),
+            redirectUrl = SupabaseProvider.AUTH_REDIRECT,
         )
     }
 

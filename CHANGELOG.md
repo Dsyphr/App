@@ -51,19 +51,31 @@ public-launch work.
 - Seven seeded demo profiles and a cropped screenshot set in
   `docs/design/demo/`, also used on the website.
 
-### Build and release
+### Build, distribution and traffic
 
 - Signed APK/AAB release workflow with signature verification, checksums and
-  draft/tag releases.
+  draft/tag releases. The signed APK is the 1.0 distribution artifact via
+  GitHub Releases; Play Store submission is deferred.
 - Version defaults moved to `0.9.99` (`versionCode` 999).
 - CI builds both apps, runs app and translation tests, and uploads reports.
+- Supabase Auth rate limits are applied by workflow; Resend SMTP guidance and
+  the 300 emails/hour project limit are documented.
+- A database migration caps messages at 60 per sender per minute and keeps the
+  10 newest device tokens per user.
+- FCM fan-out is capped at 10 tokens, 5 concurrent sends and a 10s timeout;
+  transient 429/5xx responses keep the token.
+- FCM token registration is debounced to once per 24h unless the token rotates.
+- Confirmation resend has a 60-second client cooldown and a friendly 429 error.
 - Website gallery and social preview updated.
 
 ### Known limitations
 
-- Email auto-confirm is still enabled for the beta; custom SMTP, confirmation
-  and CAPTCHA are required before public signup.
-- Play Console listing and data-safety submission are pending.
+- Email auto-confirm is still enabled until Resend SMTP and confirmation are
+  switched on in Supabase; the 1.0 APK must not be distributed before then.
+- Play Store listing is deferred until after 1.0; signed APKs ship through
+  GitHub Releases.
+- CAPTCHA is deferred because Supabase's global toggle needs a native token on
+  sign-up and sign-in; email confirmation and rate limits are the 1.0 gate.
 - Santali is not exposed yet; 32-bit ABIs are unsupported.
 - Translation is automated and may make mistakes.
 

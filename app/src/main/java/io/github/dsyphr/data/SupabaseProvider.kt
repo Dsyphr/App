@@ -14,6 +14,10 @@ import io.github.jan.supabase.realtime.Realtime
 
 object SupabaseProvider {
 
+    const val AUTH_SCHEME = "io.github.dsyphr"
+    const val AUTH_HOST = "login-callback"
+    const val AUTH_REDIRECT = "$AUTH_SCHEME://$AUTH_HOST"
+
     @Volatile
     private var client: SupabaseClient? = null
 
@@ -30,8 +34,8 @@ object SupabaseProvider {
             supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY,
         ) {
             install(Auth) {
-                scheme = "io.github.dsyphr"
-                host = "login-callback"
+                scheme = AUTH_SCHEME
+                host = AUTH_HOST
                 flowType = FlowType.PKCE
             }
             install(Postgrest)

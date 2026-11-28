@@ -21,6 +21,10 @@ type MessageRecord = {
   body: string;
 };
 
+const MAX_TOKENS = 10;
+const FCM_CONCURRENCY = 5;
+const FCM_TIMEOUT_MS = 10_000;
+
 type WebhookPayload = {
   type?: string;
   table?: string;
@@ -78,7 +82,12 @@ Deno.serve(async (req) => {
 
   const [{ data: sender }, { data: tokens }] = await Promise.all([
     supabase.from("profiles").select("username").eq("id", record.sender_id).maybeSingle(),
-    supabase.from("device_tokens").select("token").eq("user_id", recipient),
+    supabase
+      .from("device_tokens")
+      .select("token")
+      .eq("user_id", recipient)
+      .order("updated_at", { ascending: false })
+      .limit(MAX_TOKENS),
   ]);
 
   if (!tokens || tokens.length === 0) return json({ sent: 0, reason: "no tokens" });
@@ -97,11 +106,13 @@ Deno.serve(async (req) => {
 
   const projectId = credentials.project_id;
   const title = sender?.username ?? "New message";
+  const body = record.body.length > 180 ? `${record.body.slice(0, 177)}...` : record.body;
   const invalidTokens: string[] = [];
   let sent = 0;
+  let throttled = 0;
 
-  await Promise.all(
-    tokens.map(async ({ token }) => {
+  async function sendToToken(token: string) {
+    try {
       const response = await fetch(
         `https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`,
         {
@@ -110,12 +121,16 @@ Deno.serve(async (req) => {
             Authorization: `Bearer ${accessToken.token}`,
             "Content-Type": "application/json",
           },
+          signal: AbortSignal.timeout(FCM_TIMEOUT_MS),
           body: JSON.stringify({
             message: {
               token,
-              notification: { title, body: record.body },
+              notification: { title, body },
               android: {
-                notification: { channel_id: "dsyphr_messages" },
+                notification: {
+                  channel_id: "dsyphr_messages",
+                  tag: record.chat_id,
+                },
               },
               data: {
                 chat_id: record.chat_id,
@@ -128,16 +143,36 @@ Deno.serve(async (req) => {
 
       if (response.ok) {
         sent += 1;
-      } else if (response.status === 400 || response.status === 404) {
+        return;
+      }
+
+      if (response.status === 429 || response.status >= 500) {
+        // Transient. Do not drop the token; FCM asks callers to back off.
+        throttled += 1;
+        return;
+      }
+
+      if (response.status === 400 || response.status === 404 || response.status === 410) {
         // Unregistered/invalid token: remove it so we stop retrying.
         invalidTokens.push(token);
       }
-    }),
-  );
+    } catch {
+      // Network/timeouts are transient too.
+      throttled += 1;
+    }
+  }
+
+  // Cap concurrency so a user with several devices cannot create a burst and
+  // so the function stays inside its CPU/time budget.
+  for (let i = 0; i < tokens.length; i += FCM_CONCURRENCY) {
+    await Promise.all(
+      tokens.slice(i, i + FCM_CONCURRENCY).map(({ token }) => sendToToken(token)),
+    );
+  }
 
   if (invalidTokens.length > 0) {
     await supabase.from("device_tokens").delete().in("token", invalidTokens);
   }
 
-  return json({ sent, invalid: invalidTokens.length });
+  return json({ sent, invalid: invalidTokens.length, throttled });
 });
