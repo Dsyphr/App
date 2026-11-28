@@ -70,6 +70,7 @@ fun SignupScreen(navController: NavController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = DsyphrSpacing.xxl, vertical = DsyphrSpacing.xl),

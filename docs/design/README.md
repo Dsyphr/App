@@ -33,8 +33,15 @@ theme pass; shipped layouts assume the dark canvas.
 | 2 | Home / Chat | `after-stage2-home.png`, `after-stage2-chat.png` |
 | 3 | Settings / language sheet / delete dialog | `after-stage3-*.png` |
 | 4 | Accessibility, motion and final gallery | — |
+| 5 | Add contact, auth insets and legal footer | `demo/add-contact.png` |
 
 `before/` contains the original captures.
+
+## Demo screenshots
+
+`demo/` holds the seeded marketing set, cropped to remove the status bar:
+home, both chat variants, language picker, settings, add contact, login and
+signup. See `demo/README.md` for the demo profiles and capture notes.
 
 ## Accessibility and motion
 
