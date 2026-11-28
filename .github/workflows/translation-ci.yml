@@ -35,13 +35,34 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Decode Firebase config
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import base64, json, os
+          raw = os.environ.get("GOOGLE_SERVICES_JSON", "").strip()
+          if not raw:
+              print("GOOGLE_SERVICES_JSON not set; building without FCM")
+              raise SystemExit(0)
+          try:
+              data = raw
+              json.loads(data)
+          except json.JSONDecodeError:
+              data = base64.b64decode(raw).decode()
+              json.loads(data)
+          with open("app/google-services.json", "w") as f:
+              f.write(data)
+          print("Firebase config written")
+          PY
+
       - name: Tokenizer + preprocessor tests
         run: ./gradlew :translation-core:test --console=plain
 
       - name: Translation demo APK
         run: ./gradlew :translation-demo:assembleDebug --console=plain
 
-      - name: Chat app APK (Firebase plugin is conditional)
+      - name: Chat app APK (with Firebase config when the secret is set)
         run: ./gradlew :app:assembleDebug --console=plain
 
   model-parity:

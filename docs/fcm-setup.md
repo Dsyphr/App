@@ -139,12 +139,13 @@ The function removes tokens that FCM reports as invalid/unregistered.
 
 ## 8. CI and release builds
 
-`google-services.json` is not in the repository, so CI release builds have push
-disabled. To build a release APK/AAB with FCM:
+The **Translation CI** workflow reads the repository secret
+`GOOGLE_SERVICES_JSON` and writes it to `app/google-services.json` before the
+build. The secret may contain either the raw JSON or a base64-encoded copy of
+the file. If the secret is absent, CI still builds with push disabled.
 
-- store the JSON as a base64 CI secret, decode it to `app/google-services.json`
-  in the workflow before `assembleRelease`, or
-- inject the file from your release environment.
+For release APK/AAB builds, keep the same secret available to the release
+workflow; never commit the file.
 
 Do not commit the file. If it leaks, rotate the Firebase Android app config and
 the service-account key.
