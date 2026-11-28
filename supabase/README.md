@@ -1,0 +1,108 @@
+# Supabase + FCM setup
+
+Project URL: `https://svqrtnsbkmhynbnohzya.supabase.co`
+
+## 1. Database
+
+Apply the migration in `supabase/migrations/20261128120000_dsyphr_init.sql`
+with the Supabase SQL editor, or with the CLI:
+
+```bash
+supabase link --project-ref svqrtnsbkmhynbnohzya
+supabase db push
+```
+
+The migration creates `profiles`, `contacts`, `chats`, `messages`,
+`device_tokens`, the `get_contacts()` RPC, RLS policies, and Realtime
+publication entries.
+
+## 2. Auth
+
+Enable **Email** and **Google** providers in Authentication → Providers.
+
+For Google, Google Cloud needs an OAuth web client whose authorized redirect URI
+is:
+
+```
+https://svqrtnsbkmhynbnohzya.supabase.co/auth/v1/callback
+```
+
+Add the app redirect URL in Supabase Authentication → URL Configuration →
+Redirect URLs:
+
+```
+io.github.dsyphr://login-callback
+```
+
+The Android client sets the same scheme/host and uses PKCE.
+
+**Email confirmation:** the first version is simplest with confirmation
+disabled, so signup can immediately set the username. If confirmation is
+enabled, the trigger creates a username from the email prefix and the user can
+rename it later.
+
+## 3. Edge Function
+
+```bash
+supabase functions deploy send-push --no-verify-jwt
+supabase secrets set \
+  FCM_SERVICE_ACCOUNT="$(cat /path/to/firebase-service-account.json)" \
+  WEBHOOK_SECRET="$(openssl rand -hex 24)"
+```
+
+The function reads `SUPABASE_SECRET_KEY` and falls back to the legacy
+`SUPABASE_SERVICE_ROLE_KEY` if the runtime injects it. If your project does not
+inject either, set `SUPABASE_SECRET_KEY` explicitly with `supabase secrets set`
+(never commit it). `FCM_SERVICE_ACCOUNT` is the Firebase service-account JSON
+with the Firebase Cloud Messaging API enabled.
+
+`--no-verify-jwt` is used because the new secret key is not necessarily a JWT;
+the function is protected by `WEBHOOK_SECRET` instead.
+
+Create a Database Webhook (Database → Webhooks):
+
+- Table: `public.messages`
+- Events: `INSERT`
+- Type: HTTP Request, `POST`
+- URL: `https://svqrtnsbkmhynbnohzya.supabase.co/functions/v1/send-push`
+- Headers:
+  - `x-webhook-secret: <WEBHOOK_SECRET>`
+
+If you prefer JWT verification on the function, use a service-role JWT instead
+of the new secret key in an `Authorization: Bearer ...` header and deploy
+without `--no-verify-jwt`.
+
+## 4. API keys (publishable vs secret)
+
+Supabase now issues **publishable** keys (`sb_publishable_...`) and **secret**
+keys (`sb_secret_...`). Legacy anon/service-role JWTs are being retired.
+
+- **Publishable key** → Android client. It is designed to be public; RLS still
+  protects every row.
+- **Secret key** → server-side only: Edge Function / Database Webhook. It
+  bypasses RLS. Never put it in the app, `local.properties`, a commit, or chat.
+
+Add the URL and publishable key to the git-ignored `local.properties` (or CI
+secrets):
+
+```properties
+SUPABASE_URL=https://svqrtnsbkmhynbnohzya.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+The app reads them into `BuildConfig` (`SUPABASE_PUBLISHABLE_KEY`; a legacy
+`SUPABASE_ANON_KEY` is accepted as a fallback). If the key is blank the app shows
+a configuration screen instead of crashing.
+
+## 5. FCM
+
+The app still uses Firebase Cloud Messaging, so it needs a real Firebase
+project with the Android app `io.github.dsyphr` and `app/google-services.json`.
+The FCM service account JSON goes only into the Edge Function secret above.
+
+## 6. What is still manual
+
+- Copy the project **publishable key** from Settings → API.
+- Add the **secret key** only to the Edge Function secrets/webhook header; never
+  into the Android app, `local.properties`, git, or chat.
+- Deploy the function and create the Database Webhook.

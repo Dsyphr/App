@@ -2,9 +2,6 @@
 
 package io.github.dsyphr.screens.home
 
-import com.google.firebase.database.FirebaseDatabase
-
-
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -22,10 +19,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -34,143 +32,134 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.google.firebase.Firebase
-import com.google.firebase.Timestamp
-import com.google.firebase.database.DataSnapshot
-import com.google.firebase.database.DatabaseError
-import com.google.firebase.database.ValueEventListener
-import io.github.dsyphr.dataClasses.DatabaseMessageItem
+import io.github.dsyphr.data.SupabaseProvider
+import io.github.dsyphr.data.model.ChatMessage
+import io.github.dsyphr.data.model.ContactSummaryDto
+import io.github.dsyphr.data.model.toEpochMillis
+import io.github.dsyphr.data.repo.ContactsRepository
 import io.github.dsyphr.enums.ReadStatus
-import io.github.dsyphr.screens.chat.current_userID
-import io.github.dsyphr.screens.chat.generateChatId
 import io.github.dsyphr.screens.home.components.ChatSearchBar
 import io.github.dsyphr.screens.home.components.ContactListItem
-
+import io.github.jan.supabase.realtime.PostgresAction
+import io.github.jan.supabase.realtime.channel
+import io.github.jan.supabase.realtime.postgresChangeFlow
+import kotlinx.coroutines.launch
 
 data class ContactWithLastMessage(
     val username: String,
     val contactId: String,
-    var lastMessage: DatabaseMessageItem?
+    val lastMessage: ChatMessage?,
 )
 
+private fun ContactSummaryDto.toChatMessage(): ChatMessage? {
+    val body = lastBody ?: return null
+    return ChatMessage(
+        body = body,
+        senderId = lastSenderId.orEmpty(),
+        createdAt = lastCreatedAt?.toEpochMillis() ?: 0L,
+        engBody = lastEngBody,
+    )
+}
+
 @Composable
-fun HomeScreen(onContactClick: (String, String) -> Unit = {_, _ ->}, navController: NavController, uid: String?) {
-    val db = FirebaseDatabase.getInstance().reference.child("users").child(uid!!).child("contacts")
+fun HomeScreen(
+    onContactClick: (String, String) -> Unit = { _, _ -> },
+    navController: NavController,
+    uid: String?,
+) {
+    val userId = uid ?: SupabaseProvider.currentUserId().orEmpty()
     val contactsWithMessages = remember { mutableStateListOf<ContactWithLastMessage>() }
+    val scope = rememberCoroutineScope()
+    val repository = remember { ContactsRepository() }
+    val supabase = remember { SupabaseProvider.supabase }
 
-    db.addValueEventListener(object : ValueEventListener {
-        override fun onDataChange(dataSnapshot: DataSnapshot) {
-            val tempContacts = mutableListOf<ContactWithLastMessage>()
-
-            // First, collect all contacts
-            for (contact in dataSnapshot.children) {
-                val username = contact.value as String
-                val contactId = contact.key as String
-                tempContacts.add(ContactWithLastMessage(username, contactId, null))
+    suspend fun refresh() {
+        val rows = repository.getContacts()
+        contactsWithMessages.clear()
+        contactsWithMessages.addAll(
+            rows.map {
+                ContactWithLastMessage(
+                    username = it.username,
+                    contactId = it.contactId,
+                    lastMessage = it.toChatMessage(),
+                )
             }
+        )
+    }
 
-            // Update the state with contacts (without last messages yet)
-            contactsWithMessages.clear()
-            contactsWithMessages.addAll(tempContacts)
+    LaunchedEffect(userId) {
+        runCatching { refresh() }
+    }
 
-            // Then fetch last messages for each contact
-            tempContacts.forEach { contact ->
-                val chatId = generateChatId(current_userID, contact.contactId)
-
-                FirebaseDatabase.getInstance().reference
-                    .child("chats")
-                    .child(chatId)
-                    .child("lastmessage")
-                    .get()
-                    .addOnSuccessListener { dataSnapshot ->
-                        if (dataSnapshot.exists()) {
-                            try {
-                                val senderId = dataSnapshot.child("senderID").value?.toString() ?: ""
-                                val messageText = dataSnapshot.child("message").value?.toString() ?: ""
-                                val engMessage = dataSnapshot.child("engMessage").value?.toString() ?: ""
-                                val seconds = dataSnapshot.child("timestamp").child("seconds").value
-                                val messageItem = DatabaseMessageItem(
-                                    message = messageText,
-                                    senderID = senderId,
-                                    timestamp = Timestamp(
-                                        seconds = seconds as Long,
-                                        nanoseconds = 0
-                                    ),
-                                    engMessage = engMessage,
-
-                                )
-
-                                // Find and update the specific contact in the state list
-                                val index = contactsWithMessages.indexOfFirst {
-                                    it.contactId == contact.contactId
-                                }
-                                if (index != -1) {
-                                    contactsWithMessages[index] = contactsWithMessages[index].copy(
-                                        lastMessage = messageItem
-                                    )
-                                }
-                            } catch (e: Exception) {
-                            }
-                        }
-                    }
-                    .addOnFailureListener {
-                    }
+    // A new message anywhere the user can see should refresh the summaries.
+    DisposableEffect(userId) {
+        if (userId.isBlank()) {
+            onDispose {}
+        } else {
+            val channel = supabase.channel("home:$userId")
+            val changes = channel.postgresChangeFlow<PostgresAction>("public") {
+                table = "messages"
+            }
+            val job = scope.launch {
+                runCatching {
+                    channel.subscribe(blockUntilSubscribed = true)
+                    changes.collect { runCatching { refresh() } }
+                }
+            }
+            onDispose {
+                job.cancel()
+                scope.launch { runCatching { channel.unsubscribe() } }
             }
         }
-
-        override fun onCancelled(databaseError: DatabaseError) {
-        }
-    })
-
+    }
 
     Scaffold(
         topBar = {
             Column(modifier = Modifier.padding(bottom = 10.dp)) {
                 TopAppBar(
                     title = {
-
                         Text(
-                            "Dsyphr", style = TextStyle(
+                            "Dsyphr",
+                            style = TextStyle(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color(0xFFF45DFF), Color(0xFF7907FF),
-                                    )
+                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
                                 )
-                            ), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold
+                            ),
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
-                    }, colors = TopAppBarDefaults.topAppBarColors(
-                    ),
-
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(),
                     actions = {
                         IconButton(onClick = { navController.navigate("settings") }) {
                             Icon(
-                                imageVector = Icons.Filled.Settings, contentDescription = "Settings"
+                                imageVector = Icons.Filled.Settings,
+                                contentDescription = "Settings",
                             )
                         }
-                    }, navigationIcon = {
-                        // logo
-                    })
-
+                    },
+                )
                 ChatSearchBar()
             }
         },
         floatingActionButton = {
             FloatingActionButton(
-                containerColor = MaterialTheme.colorScheme.primary, onClick = {
-                    navController.navigate("addContact")
-                }) {
+                containerColor = MaterialTheme.colorScheme.primary,
+                onClick = { navController.navigate("addContact") },
+            ) {
                 Icon(Icons.Filled.Create, contentDescription = "Create a chat")
             }
         },
-
-        ) { innerPadding ->
-
+    ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
             LazyColumn {
                 items(contactsWithMessages.size) { contact ->
                     ContactListItem(
                         modifier = Modifier.combinedClickable {
-                            onContactClick(contactsWithMessages[contact].username, contactsWithMessages[contact].contactId)
+                            onContactClick(
+                                contactsWithMessages[contact].username,
+                                contactsWithMessages[contact].contactId,
+                            )
                         },
                         name = contactsWithMessages[contact].username,
                         last = contactsWithMessages[contact].lastMessage,
@@ -179,8 +168,5 @@ fun HomeScreen(onContactClick: (String, String) -> Unit = {_, _ ->}, navControll
                 }
             }
         }
-
-
     }
-
 }

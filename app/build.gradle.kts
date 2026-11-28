@@ -1,8 +1,23 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
     // firebase (applied conditionally below so CI can build without a project)
     id("com.google.gms.google-services") apply false
+}
+
+fun secret(name: String, default: String = ""): String {
+    System.getenv(name)?.takeIf { it.isNotBlank() }?.let { return it }
+    providers.gradleProperty(name).orNull?.takeIf { it.isNotBlank() }?.let { return it }
+    val local = rootProject.file("local.properties")
+    if (local.isFile) {
+        val props = Properties()
+        local.inputStream().use { props.load(it) }
+        props.getProperty(name)?.takeIf { it.isNotBlank() }?.let { return it }
+    }
+    return default
 }
 
 // The chat/auth backend is being moved off Firebase.  FCM still needs a
@@ -25,6 +40,20 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+
+        buildConfigField(
+            "String",
+            "SUPABASE_URL",
+            "\"" + secret("SUPABASE_URL", "https://svqrtnsbkmhynbnohzya.supabase.co") + "\""
+        )
+        buildConfigField(
+            "String",
+            "SUPABASE_PUBLISHABLE_KEY",
+            "\"" + secret(
+                "SUPABASE_PUBLISHABLE_KEY",
+                secret("SUPABASE_ANON_KEY", "sb_publishable_c_AlnYNOfB59We0LFty7cw_DD1PUoLb")
+            ) + "\""
+        )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -49,6 +78,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -60,11 +90,19 @@ kotlin {
 
 dependencies {
     implementation(platform(libs.firebase.bom))
-    implementation("com.google.firebase:firebase-analytics")
-    implementation("com.google.firebase:firebase-database")
-    implementation("com.google.firebase:firebase-auth")
     implementation(libs.kotlinx.coroutines.play.services)
     implementation("com.google.firebase:firebase-messaging")
+
+    // Supabase backend
+    implementation(libs.supabase.auth)
+    implementation(libs.supabase.postgrest)
+    implementation(libs.supabase.realtime)
+    implementation(libs.ktor.client.okhttp)
+    implementation(libs.ktor.client.content.negotiation)
+    implementation(libs.ktor.serialization.kotlinx.json)
+    implementation(libs.ktor.client.websockets)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
 
     implementation(project(":translation-android"))
 

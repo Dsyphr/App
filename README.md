@@ -15,9 +15,10 @@ ONNX Runtime, so the conversation itself never goes to a translation service.
 - The chat UI is wired to the new translation manager: messages render
   immediately and are translated in the background; sending does not wait for
   the English pivot.
-- The existing Firebase-based auth/chat screens still compile, but the Firebase
-  project/config was removed. The Supabase + FCM backend migration is the next
-  milestone; `google-services.json` is now optional for compilation.
+- **Supabase** provides email/Google auth, Postgres data, RLS, and Realtime
+  message subscriptions. Firebase is retained only for **FCM push**.
+- The database schema/RLS/Realtime setup lives in `supabase/` (see
+  [supabase/README.md](supabase/README.md)).
 
 ## How it works
 
@@ -29,7 +30,7 @@ flowchart LR
   ITM --> ENG[IndicTransEngine]
   ENG --> ORT[ONNX Runtime<br/>IndicTrans2 INT8]
   ITM --> CACHE[LRU translation cache]
-  UI --> DB[(Chat database<br/>Firebase today, Supabase next)]
+  UI --> DB[(Supabase Postgres<br/>Auth + RLS + Realtime)]
   UI --> FCM[Firebase Cloud Messaging]
 ```
 
@@ -65,8 +66,8 @@ performance numbers, and limitations.
 | UI | Kotlin, Jetpack Compose 1.13, Material3 1.5 |
 | Translation | IndicTrans2 200M (distilled), INT8 ONNX, ONNX Runtime Android |
 | Tokenisation | Pure-Kotlin SentencePiece BPE + Indic normalisation/transliteration |
-| Chat backend | Firebase today; Supabase migration planned |
-| Push | Firebase Cloud Messaging |
+| Chat backend | Supabase Auth + Postgres + RLS + Realtime |
+| Push | Firebase Cloud Messaging (only Firebase component) |
 
 ## Getting started
 
@@ -86,9 +87,25 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 # Standalone translation demo
 ./gradlew :translation-demo:assembleDebug
 
-# Chat app (compiles without google-services.json; FCM needs a real Firebase project)
+# Chat app (compiles with the built-in publishable key; FCM needs a Firebase project)
 ./gradlew :app:assembleDebug
 ```
+
+### Supabase setup
+
+The project URL and client-safe publishable key are built in as defaults; they
+can be overridden with `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` in the
+git-ignored `local.properties` or CI secrets.
+
+1. Run `supabase/migrations/20261128120000_dsyphr_init.sql` in the Supabase SQL
+   editor (or `supabase db push`).
+2. Enable Email + Google auth. Add `io.github.dsyphr://login-callback` to the
+   Supabase redirect URLs; the Google provider is currently disabled.
+3. Deploy `supabase/functions/send-push` and configure the FCM service account
+   and database webhook. See [supabase/README.md](supabase/README.md).
+
+The publishable key is public by design. Never put the Supabase **secret** key
+in the app, `local.properties`, git, or chat.
 
 Install the demo and watch its timings:
 
@@ -114,7 +131,14 @@ INT8, benchmarks, and can publish the bundle + manifest to Hugging Face.
 - INT8 quantisation is lossy; the export workflow records parity reports.
 - Bengali requires Deva↔Beng transliteration; Hindi/English do not.
 - 32-bit ABIs are excluded from the model path.
-- The chat backend is not functional until the Supabase/FCM migration lands.
+- The database migration must be applied before signup/chat works; the current
+  Supabase project still has no `profiles` table.
+- Email confirmation is enabled in the Supabase project, so signup returns
+  "check your email" until the link is confirmed.
+- The Google provider is disabled in Supabase; enable/configure it for the
+  "Continue with Google" button.
+- FCM requires a Firebase project and `app/google-services.json`; the Supabase
+  Edge Function needs the FCM service-account secret.
 
 ## License
 
