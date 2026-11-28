@@ -90,6 +90,7 @@ fun HomeScreen(
     val supabase = remember { SupabaseProvider.supabase }
     val channelName = remember(userId) { "home:$userId:${java.util.UUID.randomUUID()}" }
     var currentLanguage by remember { mutableStateOf(TranslationLanguage.HINDI) }
+    var searchQuery by remember { mutableStateOf("") }
     val batchProgress by translationManager.batchProgressFlow().collectAsState()
     val modelState by translationManager.modelState().collectAsState()
     val activeDownload = modelState.values
@@ -204,7 +205,10 @@ fun HomeScreen(
                         }
                     },
                 )
-                ChatSearchBar()
+                ChatSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                )
                 if (activeDownload != null) {
                     Text(
                         "Preparing translation… " +
@@ -241,9 +245,33 @@ fun HomeScreen(
         },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
+            val query = searchQuery.trim()
+            val visibleContacts = if (query.isBlank()) {
+                contactsWithMessages
+            } else {
+                contactsWithMessages.filter { item ->
+                    item.username.contains(query, ignoreCase = true) ||
+                        item.lastMessage?.body?.contains(query, ignoreCase = true) == true ||
+                        translatedPreviews[item.contactId]
+                            ?.contains(query, ignoreCase = true) == true
+                }
+            }
             LazyColumn {
-                items(contactsWithMessages.size) { contact ->
-                    val item = contactsWithMessages[contact]
+                if (visibleContacts.isEmpty()) {
+                    item {
+                        Text(
+                            if (query.isBlank()) {
+                                "No contacts yet."
+                            } else {
+                                "No contacts match \"$query\"."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.padding(24.dp),
+                        )
+                    }
+                }
+                items(visibleContacts.size) { contact ->
+                    val item = visibleContacts[contact]
                     val readStatus = when {
                         item.lastMessage == null -> ReadStatus.RECEIVED_READ
                         item.lastMessage.senderId == userId ->
