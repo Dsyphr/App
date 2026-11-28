@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class AuthRepository : AuthSessionSource, SettingsAuthSource {
+class AuthRepository : AuthSessionSource, SettingsAuthSource, AuthActions {
 
     private val supabase = SupabaseProvider.supabase
 
@@ -19,18 +19,18 @@ class AuthRepository : AuthSessionSource, SettingsAuthSource {
 
     override fun currentEmail(): String? = currentUser()?.email
 
-    fun currentUser(): UserInfo? = supabase.auth.currentUserOrNull()
+    override fun currentUser(): UserInfo? = supabase.auth.currentUserOrNull()
 
     override fun currentUserId(): String? = currentUser()?.id
 
-    suspend fun signIn(email: String, password: String) {
+    override suspend fun signIn(email: String, password: String) {
         supabase.auth.signInWith(Email) {
             this.email = email.trim()
             this.password = password
         }
     }
 
-    suspend fun signUp(email: String, password: String, username: String): UserInfo? =
+    override suspend fun signUp(email: String, password: String, username: String): UserInfo? =
         supabase.auth.signUpWith(Email) {
             this.email = email.trim()
             this.password = password
@@ -40,11 +40,11 @@ class AuthRepository : AuthSessionSource, SettingsAuthSource {
         }
 
     /** Opens the Supabase Google OAuth URL in a Custom Tab (PKCE flow). */
-    suspend fun signInWithGoogle() {
+    override suspend fun signInWithGoogle() {
         supabase.auth.signInWith(OAuthProvider("google"))
     }
 
-    suspend fun resendSignupConfirmation(email: String) {
+    override suspend fun resendSignupConfirmation(email: String) {
         supabase.auth.resendEmail(
             type = io.github.jan.supabase.auth.OtpType.Email.SIGNUP,
             email = email.trim(),

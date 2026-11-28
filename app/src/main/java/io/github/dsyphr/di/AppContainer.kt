@@ -4,6 +4,7 @@ import android.content.Context
 import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.TranslationProvider
 import io.github.dsyphr.data.SupabaseProvider
+import io.github.dsyphr.data.repo.AuthActions
 import io.github.dsyphr.data.repo.AuthRepository
 import io.github.dsyphr.data.repo.AuthSessionSource
 import io.github.dsyphr.data.repo.ChatProfileSource
@@ -34,6 +35,8 @@ class AppContainer(context: Context) {
     val authRepository: AuthRepository by lazy { AuthRepository() }
 
     val authSession: AuthSessionSource get() = authRepository
+
+    val authActions: AuthActions get() = authRepository
 
     val profileRepository: ProfileRepository by lazy { ProfileRepository() }
 
