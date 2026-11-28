@@ -27,7 +27,10 @@ should return a clear 429/retry error, not take down chat for everyone.
 | Confirmation resend | 60-second client cooldown + Supabase per-user window | `LoginViewModel` |
 
 The Auth values can be applied with the **Apply Supabase auth limits** workflow
-from `main`, or manually:
+from `main`, or manually. Supabase rejects `rate_limit_email_sent` and
+`smtp_max_frequency` until custom SMTP exists, so the script applies the other
+limits now and prints a warning; rerun it after adding Resend SMTP to apply the
+email limits.
 
 ```bash
 SUPABASE_ACCESS_TOKEN=... python3 tools/apply_supabase_rate_limits.py

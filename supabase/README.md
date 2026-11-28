@@ -89,7 +89,8 @@ Resend → Emails and Supabase Auth logs before turning `mailer_autoconfirm` off
 Rate limits and the launch capacity checklist are in
 [docs/rate-limits.md](../docs/rate-limits.md). The **Apply Supabase auth limits**
 workflow (`supabase-rate-limits.yml`) applies the hosted Auth limits from
-`main`.
+`main`. Until the dashboard has SMTP_HOST/SMTP_PASS, the workflow skips the
+email-related fields and applies the rest; rerun it after adding Resend.
 
 ### Email deliverability
 
