@@ -3,30 +3,13 @@ package io.github.dsyphr.screens.home
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -37,22 +20,44 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.R
-import io.github.dsyphr.data.SupabaseProvider
-import io.github.dsyphr.data.repo.ContactsRepository
-import io.github.dsyphr.data.repo.ProfileRepository
-import kotlinx.coroutines.launch
+import io.github.dsyphr.ui.home.AddContactEvent
+import io.github.dsyphr.ui.home.AddContactViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddContact(navController: NavController, currentUid: String?) {
-    var username by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val profiles = remember { ProfileRepository() }
-    val contacts = remember { ContactsRepository() }
+    val app = context.applicationContext as DsyphrApplication
+    val factory = remember(currentUid) {
+        AddContactViewModel.factory(app.container, currentUid.orEmpty())
+    }
+    val viewModel: AddContactViewModel = viewModel(
+        key = "addContact:${currentUid.orEmpty()}",
+        factory = factory,
+    )
+    val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is AddContactEvent.Added -> {
+                    Toast.makeText(
+                        context,
+                        "Added ${event.username} to your contacts",
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                    navController.popBackStack()
+                }
+
+                is AddContactEvent.Error ->
+                    Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -97,59 +102,20 @@ fun AddContact(navController: NavController, currentUid: String?) {
             Spacer(modifier = Modifier.size(16.dp))
 
             OutlinedTextField(
-                value = username,
-                onValueChange = { username = it },
+                value = state.username,
+                onValueChange = viewModel::onUsernameChange,
                 label = { Text("Username") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             Spacer(modifier = Modifier.padding(16.dp))
 
             Button(
-                onClick = {
-                    scope.launch {
-                        loading = true
-                        try {
-                            val profile = profiles.findByUsername(username.trim())
-                            when {
-                                profile == null -> Toast.makeText(
-                                    context,
-                                    "User might not exist",
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-
-                                profile.id == (currentUid ?: SupabaseProvider.currentUserId()) ->
-                                    Toast.makeText(
-                                        context,
-                                        "That's your own username",
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-
-                                else -> {
-                                    contacts.addContact(profile.id)
-                                    Toast.makeText(
-                                        context,
-                                        "Added ${profile.username} to your contacts",
-                                        Toast.LENGTH_SHORT,
-                                    ).show()
-                                    navController.popBackStack()
-                                }
-                            }
-                        } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Could not add contact: ${e.message}",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
-                },
-                enabled = username.isNotEmpty() && !loading,
+                onClick = viewModel::addContact,
+                enabled = state.username.isNotEmpty() && !state.loading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (loading) {
+                if (state.loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,

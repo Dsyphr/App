@@ -17,6 +17,7 @@ import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.di.AppContainer
 import io.github.dsyphr.translation.TranslationLanguage
 import io.github.dsyphr.translation.android.ModelDownloadState
+import io.github.dsyphr.ui.TransferProgress
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -29,8 +30,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-
-data class TransferProgress(val downloaded: Long, val total: Long)
 
 data class ChatUiState(
     val otherUser: User,
