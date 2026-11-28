@@ -5,6 +5,7 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -39,6 +40,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.data.repo.AuthRepository
+import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.data.repo.PushRepository
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.screens.chat.ChatScreen
@@ -49,9 +51,12 @@ import io.github.dsyphr.screens.loginScreen.LoginScreen
 import io.github.dsyphr.screens.loginScreen.SignupScreen
 import io.github.dsyphr.ui.theme.DsyphrTheme
 import io.github.jan.supabase.auth.status.SessionStatus
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 
 class MainActivity : ComponentActivity() {
+
+    private val pendingChatId = MutableStateFlow<String?>(null)
 
     private val requestPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -62,6 +67,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         SupabaseProvider.init()
+        pendingChatId.value = intent.getStringExtra("chat_id")
+        intent.removeExtra("chat_id")
         if (SupabaseProvider.isConfigured) {
             SupabaseProvider.handleDeeplinks(intent)
         }
@@ -74,7 +81,7 @@ class MainActivity : ComponentActivity() {
                     if (!SupabaseProvider.isConfigured) {
                         ConfigurationScreen()
                     } else {
-                        AppRoot()
+                        AppRoot(pendingChatId)
                     }
                 }
             }
@@ -84,6 +91,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra("chat_id")?.let {
+            pendingChatId.value = it
+            intent.removeExtra("chat_id")
+        }
         if (SupabaseProvider.isConfigured) {
             SupabaseProvider.handleDeeplinks(intent)
         }
@@ -112,23 +123,52 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun AppRoot() {
+private fun AppRoot(pendingChatId: MutableStateFlow<String?>) {
     val context = LocalContext.current
     val navController = rememberNavController()
     val auth = remember { AuthRepository() }
+    val profiles = remember { ProfileRepository() }
     val status by auth.sessionStatus.collectAsState()
+    val pendingChat by pendingChatId.collectAsState()
 
-    LaunchedEffect(status) {
+    LaunchedEffect(status, pendingChat) {
         // The effect can run before NavHost attaches its graph; wait for the
         // first destination before navigating.
         navController.currentBackStackEntryFlow.first()
 
-        when (val current = status) {
+        when (status) {
             is SessionStatus.Authenticated -> {
                 runCatching { PushRepository.registerCurrentToken(context) }
-                if (navController.currentDestination?.route != "home") {
-                    navController.navigate("home") {
-                        popUpTo(0) { inclusive = true }
+                val target = pendingChat
+                if (target != null) {
+                    // chat_id is "<uid_a>_<uid_b>"; open the other participant.
+                    val me = SupabaseProvider.currentUserId().orEmpty()
+                    val otherUid = target.split('_')
+                        .firstOrNull { it.isNotBlank() && it != me }
+                    if (otherUid == null) {
+                        pendingChatId.value = null
+                        navController.navigate("home") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    } else {
+                        val username = runCatching {
+                            profiles.findById(otherUid)?.username
+                        }.getOrNull() ?: otherUid
+                        navController.navigate(
+                            "contact/${Uri.encode(username)}/$otherUid"
+                        ) {
+                            launchSingleTop = true
+                        }
+                        // Clear only after resolving and navigating; clearing
+                        // earlier would cancel this effect at the next suspend.
+                        pendingChatId.value = null
+                    }
+                } else {
+                    val route = navController.currentDestination?.route
+                    if (route == null || route == "login" || route == "signup") {
+                        navController.navigate("home") {
+                            popUpTo(0) { inclusive = true }
+                        }
                     }
                 }
             }

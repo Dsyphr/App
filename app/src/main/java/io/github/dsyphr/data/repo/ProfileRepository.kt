@@ -18,6 +18,11 @@ class ProfileRepository {
             .decodeSingleOrNull()
     }
 
+    suspend fun findById(id: String): ProfileDto? =
+        supabase.postgrest.from("profiles")
+            .select(Columns.list("id", "username")) { filter { eq("id", id) } }
+            .decodeSingleOrNull()
+
     suspend fun findByUsername(username: String): ProfileDto? =
         supabase.postgrest.from("profiles")
             .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
