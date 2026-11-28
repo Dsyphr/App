@@ -229,6 +229,7 @@ private fun AppRoot(pendingChatId: MutableStateFlow<String?>) {
                     val uid = entry.arguments?.getString("uid").orEmpty()
                     ChatScreen(
                         secondUser = User(username, uid),
+                        currentUserId = SupabaseProvider.currentUserId().orEmpty(),
                         onBack = { navController.popBackStack() },
                     )
                 }

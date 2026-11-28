@@ -13,7 +13,7 @@ import io.github.dsyphr.translation.android.IndicTranslationManager
  * `:translation-android` (model download/state).  All entry points suspend and
  * run off the caller's (main) thread.
  */
-class TranslationManager private constructor(context: Context) {
+class TranslationManager private constructor(context: Context) : TranslationProvider {
 
     companion object {
         @Volatile
@@ -33,32 +33,20 @@ class TranslationManager private constructor(context: Context) {
     val batchProgress: BatchProgress
         get() = manager.batchProgress.value
 
-    fun batchProgressFlow() = manager.batchProgress
+    override fun batchProgressFlow() = manager.batchProgress
 
-    suspend fun translate(
+    override suspend fun translate(
         text: String,
         from: TranslationLanguage,
         to: TranslationLanguage,
     ): Result<String> = manager.translate(text, from, to)
-
-    suspend fun translateHindiToEnglish(text: String): Result<String> =
-        translate(text, TranslationLanguage.HINDI, TranslationLanguage.ENGLISH)
-
-    suspend fun translateEnglishToHindi(text: String): Result<String> =
-        translate(text, TranslationLanguage.ENGLISH, TranslationLanguage.HINDI)
-
-    suspend fun translateBengaliToEnglish(text: String): Result<String> =
-        translate(text, TranslationLanguage.BENGALI, TranslationLanguage.ENGLISH)
-
-    suspend fun translateEnglishToBengali(text: String): Result<String> =
-        translate(text, TranslationLanguage.ENGLISH, TranslationLanguage.BENGALI)
 
     /**
      * Translate a list sequentially, preserving order.  Intended for the chat
      * list: cache hits are instant and progress is exposed through
      * [batchProgressFlow].
      */
-    suspend fun translateBatch(
+    override suspend fun translateBatch(
         texts: List<String>,
         from: TranslationLanguage,
         to: TranslationLanguage,
@@ -74,7 +62,7 @@ class TranslationManager private constructor(context: Context) {
         manager.prepare(language, TranslationLanguage.ENGLISH)
     }
 
-    fun modelState() = manager.modelState
+    override fun modelState() = manager.modelState
 
     fun isReady(language: TranslationLanguage): Boolean =
         language == TranslationLanguage.ENGLISH ||
