@@ -1,11 +1,7 @@
 package io.github.dsyphr.screens.loginScreen
 
-import com.google.firebase.database.FirebaseDatabase
-
-
 import android.annotation.SuppressLint
 import android.widget.Toast
-import io.github.dsyphr.R
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,24 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Shapes
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ModifierLocalBeyondBoundsLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -45,158 +40,157 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.google.firebase.Firebase
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.database.DatabaseReference
-import io.github.dsyphr.dataClasses.UserProfile
-
-
-private val db = FirebaseDatabase.getInstance().reference
-
-fun writeNewUser(userId: String, name: String, email: String) {
-    val user = UserProfile(name, email = email)
-
-    db.child("users").child(userId).setValue(user)
-
-}
-
-
+import io.github.dsyphr.R
+import io.github.dsyphr.data.repo.AuthRepository
+import io.github.dsyphr.data.repo.ProfileRepository
+import kotlinx.coroutines.launch
 
 @SuppressLint("SuspiciousIndentation")
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SignupScreen(navController: NavController) {
-
-
-    var email by remember() {
-        mutableStateOf("")
-    }
-    var password by remember() {
-        mutableStateOf("")
-    }
-    var confirm_password by remember() {
-        mutableStateOf("")
-    }
-    var username by remember() {
-        mutableStateOf("")
-    }
-
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var confirmPassword by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val auth = remember { AuthRepository() }
+    val profiles = remember { ProfileRepository() }
 
-        Scaffold(
-        modifier = Modifier,
+    Scaffold(
         topBar = {
             TopAppBar(
                 title = {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.width(8.dp)) {  }
+                        Box(modifier = Modifier.width(8.dp))
                         Image(
                             painter = painterResource(id = R.drawable.logo2),
                             contentDescription = "Logo of Dsyphr",
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(40.dp),
                         )
-                        Box(modifier = Modifier.width(12.dp)) {  }
+                        Box(modifier = Modifier.width(12.dp))
                         Text(
-                            "Dsyphr", style = TextStyle(
+                            "Dsyphr",
+                            style = TextStyle(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color(0xFFF45DFF), Color(0xFF7907FF),
-                                    )
+                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
                                 )
-                            ), fontSize = 30.sp, fontWeight = FontWeight.ExtraBold
+                            ),
+                            fontSize = 30.sp,
+                            fontWeight = FontWeight.ExtraBold,
                         )
-
-
                     }
                 },
             )
-
         },
-
-
-        )  {
+    ) { padding ->
         Column(
             modifier = Modifier
-                .padding(it)
+                .padding(padding)
                 .background(color = MaterialTheme.colorScheme.background)
                 .fillMaxSize()
                 .padding(16.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
-
-            ) {
-            Text("Create an account", style = TextStyle(color = MaterialTheme.colorScheme.primary, fontSize = 20.sp))
+        ) {
+            Text(
+                "Create an account",
+                style = TextStyle(color = MaterialTheme.colorScheme.primary, fontSize = 20.sp),
+            )
             Spacer(modifier = Modifier.size(16.dp))
-
 
             OutlinedTextField(
                 value = username,
                 onValueChange = { username = it },
                 label = { Text("Username") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !loading,
             )
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
                 label = { Text("Email") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(
-                modifier = Modifier
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !loading,
             )
             OutlinedTextField(
                 value = password,
                 visualTransformation = PasswordVisualTransformation(),
                 onValueChange = { password = it },
                 label = { Text("Password") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !loading,
             )
             OutlinedTextField(
-                value = confirm_password,
+                value = confirmPassword,
                 visualTransformation = PasswordVisualTransformation(),
-                onValueChange = { confirm_password = it },
+                onValueChange = { confirmPassword = it },
                 label = { Text("Confirm Password") },
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                enabled = !loading,
             )
 
-            Spacer(
-                modifier = Modifier.padding(16.dp)
-            )
+            Spacer(modifier = Modifier.padding(16.dp))
             Button(
                 onClick = {
+                    if (password != confirmPassword) {
+                        Toast.makeText(context, "Passwords do not match", Toast.LENGTH_SHORT).show()
+                        return@Button
+                    }
+                    scope.launch {
+                        loading = true
+                        try {
+                            if (!profiles.isUsernameAvailable(username.trim())) {
+                                Toast.makeText(context, "Username is already taken", Toast.LENGTH_SHORT).show()
+                                return@launch
+                            }
 
-                    FirebaseAuth.getInstance().createUserWithEmailAndPassword(email.trim(), password.trim())
-                        .addOnCompleteListener { task ->
-                            val user = FirebaseAuth.getInstance().currentUser
-                            if (task.isSuccessful) {
-                                // Get the newly created user from the task result
-                                val user = FirebaseAuth.getInstance().currentUser
-
-                                // Ensure the user is not null and get the UID
-                                user?.let {
-                                    val userId = it.uid
-                                    // Pass the retrieved userId to your database function
-                                    writeNewUser(userId = userId, email = email, name = username.trim())
-
-                                    Toast.makeText(context, "Sign up was successful", Toast.LENGTH_SHORT).show()
-                                    navController.popBackStack()
-                                } ?: run {
-                                    Toast.makeText(context, "Failed to retrieve user data.", Toast.LENGTH_SHORT).show()
-                                    navController.popBackStack()
+                            auth.signUp(email.trim(), password, username.trim())
+                            if (auth.currentUser() != null) {
+                                Toast.makeText(context, "Sign up successful", Toast.LENGTH_SHORT).show()
+                                navController.navigate("home") {
+                                    popUpTo(0) { inclusive = true }
                                 }
                             } else {
-                                Toast.makeText(context, "Sign up was not successful: ${task.exception?.message}", Toast.LENGTH_LONG).show()
-
+                                Toast.makeText(
+                                    context,
+                                    "Check your email to confirm your account, then log in.",
+                                    Toast.LENGTH_LONG,
+                                ).show()
+                                navController.popBackStack()
                             }
+                        } catch (e: Exception) {
+                            Toast.makeText(
+                                context,
+                                "Sign up failed: ${e.message}",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        } finally {
+                            loading = false
                         }
-                    
-
+                    }
                 },
-                enabled = username.isNotEmpty() && email.isNotEmpty() && password.isNotEmpty() && password == confirm_password,
-                modifier = Modifier.fillMaxWidth()
+                enabled = username.isNotEmpty() && email.isNotEmpty() &&
+                    password.isNotEmpty() && password == confirmPassword && !loading,
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Text("Sign up", color = MaterialTheme.colorScheme.onPrimary)
+                if (loading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                    )
+                } else {
+                    Text("Sign up", color = MaterialTheme.colorScheme.onPrimary)
+                }
             }
+            Text(
+                "Email confirmation is enabled in this project; you will receive a link.",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
     }
 }

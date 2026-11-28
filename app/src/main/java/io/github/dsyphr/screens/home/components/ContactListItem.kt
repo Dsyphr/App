@@ -20,9 +20,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.google.firebase.Timestamp
-import io.github.dsyphr.dataClasses.DatabaseMessageItem
-import io.github.dsyphr.dataClasses.MessageItem
+import io.github.dsyphr.data.model.ChatMessage
 import io.github.dsyphr.enums.ReadStatus
 import io.github.dsyphr.screens.chat.components.customLocaleDateFormat
 import java.text.SimpleDateFormat
@@ -33,18 +31,18 @@ import java.util.Locale
 fun ContactListItem(
     modifier: Modifier,
     name: String = "Default Contact",
-    last: DatabaseMessageItem?,
+    last: ChatMessage?,
 
     readStatus: Enum<ReadStatus> = ReadStatus.RECEIVED
 ) {
-    var lastMessageTime = Timestamp.now().seconds
+    var lastMessageTime = System.currentTimeMillis() / 1000
     var lastMessage = ""
-    if(last == null){
-        lastMessageTime = Timestamp.now().seconds
+    if (last == null) {
+        lastMessageTime = System.currentTimeMillis() / 1000
         lastMessage = ""
-    }else {
-        lastMessage = last.message
-        lastMessageTime = last.timestamp?.seconds?: 0
+    } else {
+        lastMessage = last.body
+        lastMessageTime = last.createdAt / 1000
     }
 
     ListItem(modifier = modifier.padding(vertical = 2.dp), headlineContent = { Text(name) }, supportingContent = {

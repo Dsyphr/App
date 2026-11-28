@@ -1,0 +1,38 @@
+package io.github.dsyphr.data.repo
+
+import io.github.dsyphr.data.SupabaseProvider
+import io.github.dsyphr.data.model.ProfileDto
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+class ProfileRepository {
+
+    private val supabase = SupabaseProvider.supabase
+
+    suspend fun currentProfile(): ProfileDto? {
+        val id = SupabaseProvider.currentUserId() ?: return null
+        return supabase.postgrest.from("profiles")
+            .select { filter { eq("id", id) } }
+            .decodeSingleOrNull()
+    }
+
+    suspend fun findByUsername(username: String): ProfileDto? =
+        supabase.postgrest.from("profiles")
+            .select { filter { eq("username", username.trim()) } }
+            .decodeSingleOrNull()
+
+    suspend fun isUsernameAvailable(username: String): Boolean =
+        supabase.postgrest.rpc(
+            "username_available",
+            buildJsonObject { put("candidate", username.trim()) },
+        ).decodeAs()
+
+    suspend fun updateUsername(username: String) {
+        val id = SupabaseProvider.currentUserId() ?: return
+        supabase.postgrest.from("profiles")
+            .update({ set("username", username.trim()) }) {
+                filter { eq("id", id) }
+            }
+    }
+}
