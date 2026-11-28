@@ -1,0 +1,154 @@
+name: Export IndicTrans2 ONNX models
+
+on:
+  workflow_dispatch:
+    inputs:
+      direction:
+        description: "Which direction to export"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - indic-en
+          - en-indic
+      hf_repo:
+        description: "Hugging Face repo to publish to (e.g. org/dsyphr-indictrans2-mobile)"
+        required: false
+        default: ""
+      publish:
+        description: "Upload the INT8 bundle + manifest to Hugging Face"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    name: Export ${{ matrix.direction }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        direction: ${{ fromJSON(inputs.direction == 'both' && '["indic-en","en-indic"]' || format('["{0}"]', inputs.direction)) }}
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
+      DIRECTION: ${{ matrix.direction }}
+      HF_REPO: ${{ inputs.hf_repo }}
+      PUBLISH: ${{ inputs.publish }}
+    steps:
+      - name: Checkout app (for manifest/tokenizer tools)
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned export pipeline
+        uses: actions/checkout@v4
+        with:
+          repository: Hari31416/indictrans2-onnx-export
+          ref: c488d66bd1a59bcd419d246e6c2b85c17384d9bc
+          path: export-pipeline
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install export dependencies (CPU torch)
+        working-directory: export-pipeline
+        env:
+          UV_TORCH_BACKEND: cpu
+        run: uv sync --frozen
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/lib/android/sdk/ndk || true
+          df -h
+
+      - name: Select model and fixture
+        working-directory: export-pipeline
+        run: |
+          if [ "$DIRECTION" = "indic-en" ]; then
+            echo "MODEL=ai4bharat/indictrans2-indic-en-dist-200M" >> "$GITHUB_ENV"
+            echo "FIXTURES=fixtures/indic-en-golden.jsonl" >> "$GITHUB_ENV"
+          else
+            echo "MODEL=ai4bharat/indictrans2-en-indic-dist-200M" >> "$GITHUB_ENV"
+            echo "FIXTURES=fixtures/en-indic-golden.jsonl" >> "$GITHUB_ENV"
+          fi
+
+      - name: Export fp32 ONNX
+        working-directory: export-pipeline
+        run: |
+          uv run python src/01_export_encoder_decoder.py \
+            --model "$MODEL" --output "scratch/$DIRECTION-onnx"
+
+      - name: Build fast tokenizers
+        working-directory: export-pipeline
+        run: |
+          uv run python src/02_build_fast_tokenizers.py \
+            --model "$MODEL" --output "scratch/$DIRECTION-onnx"
+
+      - name: Validate PyTorch ↔ ONNX parity
+        working-directory: export-pipeline
+        run: |
+          uv run python src/03_validate_parity.py \
+            --onnx-dir "scratch/$DIRECTION-onnx" \
+            --pytorch-model "$MODEL" \
+            --fixtures "$FIXTURES" \
+            --report "fixtures/parity-report-$DIRECTION.json"
+
+      - name: INT8 quantize
+        working-directory: export-pipeline
+        run: |
+          uv run python src/04_quantize_int8.py \
+            --input "scratch/$DIRECTION-onnx" \
+            --output "scratch/$DIRECTION-onnx-int8"
+
+      - name: Benchmark INT8 vs FP32
+        working-directory: export-pipeline
+        run: |
+          uv run python src/07_benchmark_precision.py \
+            --fp32-dir "scratch/$DIRECTION-onnx" \
+            --cmp-dir "scratch/$DIRECTION-onnx-int8" \
+            --fixtures "$FIXTURES" \
+            --pytorch-model "$MODEL" \
+            --label int8 \
+            --report "fixtures/benchmark-$DIRECTION-int8.json"
+
+      - name: Build mobile manifest
+        working-directory: export-pipeline
+        env:
+          BASE_URL: ${{ inputs.hf_repo != '' && format('https://huggingface.co/{0}/resolve/main/{1}/', inputs.hf_repo, matrix.direction) || format('https://example.invalid/{0}/', matrix.direction) }}
+        run: |
+          uv run python ../tools/build_manifest.py \
+            --direction "$DIRECTION" \
+            --bundle "scratch/$DIRECTION-onnx-int8" \
+            --base-url "$BASE_URL" \
+            --version "export-${GITHUB_SHA::12}" \
+            --out "scratch/manifest-$DIRECTION.json"
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: indictrans2-${{ matrix.direction }}-int8
+          path: |
+            export-pipeline/scratch/${{ matrix.direction }}-onnx-int8
+            export-pipeline/fixtures/parity-report-${{ matrix.direction }}.json
+            export-pipeline/fixtures/benchmark-${{ matrix.direction }}-int8.json
+            export-pipeline/scratch/manifest-${{ matrix.direction }}.json
+          retention-days: 30
+
+      - name: Publish to Hugging Face
+        if: ${{ inputs.publish && inputs.hf_repo != '' }}
+        working-directory: export-pipeline
+        run: |
+          uv run huggingface-cli repo create "$HF_REPO" --repo-type model --exist-ok
+          uv run huggingface-cli upload "$HF_REPO" \
+            "scratch/$DIRECTION-onnx-int8" "$DIRECTION" --repo-type model
+          uv run huggingface-cli upload "$HF_REPO" \
+            "scratch/manifest-$DIRECTION.json" "manifest-$DIRECTION.json" --repo-type model

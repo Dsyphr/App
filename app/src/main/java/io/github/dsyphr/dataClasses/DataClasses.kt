@@ -22,6 +22,8 @@ data class MessageItem(
     val sender: User,
     val seconds: Long?=0,
     val originalMessage: String,
+    /** English pivot stored with the message, if any. */
+    val pivotMessage: String? = null,
 )
 
 data class DatabaseMessageItem(

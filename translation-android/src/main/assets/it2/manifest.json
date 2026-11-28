@@ -1,0 +1,67 @@
+{
+  "version": "community-int8-2026-11-28",
+  "license": "MIT",
+  "attribution": "AI4Bharat IndicTrans2 (MIT). INT8 ONNX conversion by hari31416 (MIT).",
+  "directions": {
+    "indic-en": {
+      "baseUrl": "https://huggingface.co/hari31416/indictrans2-indic-en-dist-200M-ONNX-int8/resolve/main/",
+      "files": [
+        {
+          "path": "encoder_model.onnx",
+          "size": 831436,
+          "sha256": "79dd1c3d9f90f8bbd48effcc2d150616ac3a97525c8081481f14cd5095567ca6"
+        },
+        {
+          "path": "encoder_model.onnx.data",
+          "size": 120068096,
+          "sha256": "6c402df00dfc45a69607e0231e1e5fd884508b19ca664836c94dd61bfa1ba137"
+        },
+        {
+          "path": "decoder_model.onnx",
+          "size": 1585382,
+          "sha256": "845cdbaf0ee97d3c8ddff249a2e2d6e475d7ae1781157fcc6d0d651405bb8dd6"
+        },
+        {
+          "path": "decoder_with_past_model.onnx",
+          "size": 1398395,
+          "sha256": "bcc818db56bc681fab2d50ca31b99dbcb5f82abbce4dccc92946edf5906fa86e"
+        },
+        {
+          "path": "decoder_shared.onnx.data",
+          "size": 110052040,
+          "sha256": "abe939ce4d60bcbb9744790640188686c8af084083eb50d63bdbb7266a325d9a"
+        }
+      ]
+    },
+    "en-indic": {
+      "baseUrl": "https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8/resolve/main/",
+      "files": [
+        {
+          "path": "encoder_model.onnx",
+          "size": 831399,
+          "sha256": "87c3d6c6fbc48d9d7081927f3bd59915d5443a06cb63460e0d3705bae74de5a9"
+        },
+        {
+          "path": "encoder_model.onnx.data",
+          "size": 73791488,
+          "sha256": "71a4d119514411a3cb3f9d76d2d88d5c4eac7c8e907397d62d5b29e2468a0c16"
+        },
+        {
+          "path": "decoder_model.onnx",
+          "size": 2037502,
+          "sha256": "58c0fafb7ba0f343acba8643a386fab08143d49ef24472cefaecc87080f44e75"
+        },
+        {
+          "path": "decoder_with_past_model.onnx",
+          "size": 1850479,
+          "sha256": "a2e9a87ff7563f5fc87fe8102188be37fb66771cf30970e649ca67be7f895497"
+        },
+        {
+          "path": "decoder_shared.onnx.data",
+          "size": 203048944,
+          "sha256": "902314746ac629ae2ff584709c03eecdb0b3f7be4fb70ce0ff1bfbe66f14e574"
+        }
+      ]
+    }
+  }
+}

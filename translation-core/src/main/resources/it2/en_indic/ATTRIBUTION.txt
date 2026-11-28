@@ -1,0 +1,2 @@
+Derived from AI4Bharat IndicTrans2 tokenizers (MIT).
+AI4Bharat, IndicTrans2, TMLR 2023: https://github.com/AI4Bharat/IndicTrans2
