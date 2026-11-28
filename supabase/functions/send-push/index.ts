@@ -114,6 +114,9 @@ Deno.serve(async (req) => {
             message: {
               token,
               notification: { title, body: record.body },
+              android: {
+                notification: { channel_id: "dsyphr_messages" },
+              },
               data: {
                 chat_id: record.chat_id,
                 message_id: record.id,
