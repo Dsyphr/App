@@ -173,8 +173,8 @@ Indic-language user loads both directions for reading + sending.
   (Ol Chiki) is not exposed yet because it needs a dedicated table.
 - 32-bit ABIs are not supported by the model path; the apps ship
   `arm64-v8a`/`x86_64`.
-- The chat backend is still the old Firebase code. The Supabase/FCM migration
-  is a separate milestone.
+- The chat backend runs on Supabase (Auth, Postgres, RLS, Realtime); Firebase
+  is used only for FCM push.
 
 ## Licensing
 

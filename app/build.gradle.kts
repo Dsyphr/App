@@ -40,8 +40,8 @@ android {
         applicationId = "io.github.dsyphr"
         minSdk = 26
         targetSdk = 36
-        versionCode = secret("VERSION_CODE", "1").toIntOrNull() ?: 1
-        versionName = secret("VERSION_NAME", "1.0")
+        versionCode = secret("VERSION_CODE", "999").toIntOrNull() ?: 999
+        versionName = secret("VERSION_NAME", "0.9.99")
 
         buildConfigField(
             "String",
