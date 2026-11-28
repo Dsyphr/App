@@ -37,7 +37,7 @@ public-launch work.
 - Manual `AppContainer` dependency injection.
 - Repository interfaces for testable auth, chat, contacts, profile and push
   flows.
-- App tests cover Auth, Home, Chat, Root and Settings ViewModels (29 tests).
+- App tests cover Auth, Home, Chat, Root and Settings ViewModels (30 tests).
 
 ### Design
 
