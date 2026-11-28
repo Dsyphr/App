@@ -31,6 +31,7 @@ private class FakeDirectory : ProfileDirectory {
 private class FakePush : PushTokenRegistrar {
     var registrations = 0
     override suspend fun register() { registrations += 1 }
+    override suspend fun unregister() = Unit
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
