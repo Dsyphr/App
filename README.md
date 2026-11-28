@@ -94,6 +94,9 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 # Translation unit tests (tokenizer/preprocessor; engine tests skip without models)
 ./gradlew :translation-core:test
 
+# App ViewModel/unit tests + feature integration tests
+./gradlew :app:testDebugUnitTest
+
 # Standalone translation demo
 ./gradlew :translation-demo:assembleDebug
 

@@ -59,6 +59,17 @@ jobs:
       - name: Tokenizer + preprocessor tests
         run: ./gradlew :translation-core:test --console=plain
 
+      - name: Chat ViewModel unit + feature integration tests
+        run: ./gradlew :app:testDebugUnitTest --console=plain
+
+      - name: Upload app test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-test-reports
+          path: app/build/reports/tests/testDebugUnitTest
+          retention-days: 7
+
       - name: Translation demo APK
         run: ./gradlew :translation-demo:assembleDebug --console=plain
 
