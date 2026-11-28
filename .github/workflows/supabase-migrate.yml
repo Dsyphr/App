@@ -13,6 +13,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Refuse non-main migrations
+        if: github.ref_name != 'main'
+        run: |
+          echo "::error::Apply migrations from main only (this run used $GITHUB_REF_NAME). Re-running an old branch can reapply stale SQL and break auth."
+          exit 1
+
       - name: Apply migrations
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

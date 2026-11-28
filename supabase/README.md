@@ -4,17 +4,22 @@ Project URL: `https://svqrtnsbkmhynbnohzya.supabase.co`
 
 ## 1. Database
 
-Apply the migration in `supabase/migrations/20261128120000_dsyphr_init.sql`
-with the Supabase SQL editor, the CI workflow below, or the CLI:
+Apply the files in `supabase/migrations/` with the Supabase SQL editor, the CI
+workflow below, or the CLI:
 
 **Option A — SQL editor:** open
 `https://supabase.com/dashboard/project/svqrtnsbkmhynbnohzya/sql/new`, paste the
-migration, and Run.
+migration files in order, and Run.
 
 **Option B — GitHub Actions (no secret shared with anyone):**
 1. Create a Supabase personal access token at Account → Access Tokens.
 2. Add it to the repository secret `SUPABASE_ACCESS_TOKEN`.
-3. Run the **Apply Supabase migrations** workflow.
+3. Run the **Apply Supabase migrations** workflow **from `main`**.
+
+The workflow refuses to run from other branches. Re-running an old branch can
+reapply stale SQL (this previously restored a signup trigger that referenced the
+removed `profiles.email` column and broke new signups). Treat applied migrations
+as immutable: add a new file instead of editing one that has run.
 
 The token needs database write access; revoke it after the migration. The
 workflow calls the Management API and does not need the database password.
@@ -31,7 +36,8 @@ tables/RPCs/RLS/Realtime setup; `20261128140000_security_hardening.sql` removes
 `profiles.email` (emails are only available to the owner via Auth) and adds
 immutability guards for profiles, messages, and chat membership.
 
-The migration script is idempotent and can re-run all files safety.
+The files are written to be idempotent, but do not edit a migration that has
+already run; add a new file instead.
 
 ## 2. Auth
 
@@ -44,19 +50,38 @@ is:
 https://svqrtnsbkmhynbnohzya.supabase.co/auth/v1/callback
 ```
 
-Add the app redirect URL in Supabase Authentication → URL Configuration →
-Redirect URLs:
+In Supabase Authentication → URL Configuration:
 
-```
-io.github.dsyphr://login-callback
-```
+- **Site URL:** `https://dsyphr.github.io`
+- **Redirect URLs:** `https://dsyphr.github.io/**` and
+  `io.github.dsyphr://login-callback`
 
-The Android client sets the same scheme/host and uses PKCE.
+The Android client sets the same scheme/host and uses PKCE. If the app scheme is
+missing from the allow list, Supabase falls back to the Site URL and the OAuth
+code is lost (for example, a redirect to `localhost:3000`).
 
-**Email confirmation:** the first version is simplest with confirmation
-disabled, so signup can immediately set the username. If confirmation is
-enabled, the trigger creates a username from the email prefix and the user can
-rename it later.
+**Email confirmation:** the project currently has confirmation enabled, so the
+signup trigger creates a username from the email prefix and the user confirms
+before signing in. The app does **not** resend confirmation emails on every
+login attempt; repeated sends to invalid addresses cause bounce-backs.
+
+### Email deliverability
+
+Supabase's built-in SMTP service is for testing only: it has a very low rate
+limit and can restrict delivery to organization members. Before opening email
+signup to the public:
+
+1. Configure a custom SMTP provider (Brevo, Resend, Postmark, SES, SendGrid or
+   similar) under Authentication → Emails → SMTP Settings.
+2. Verify the sender domain and set SPF, DKIM and DMARC.
+3. Keep email confirmation enabled.
+4. Add CAPTCHA (hCaptcha or Cloudflare Turnstile) to signup.
+5. Never test with made-up addresses at `gmail.com` or other real domains; use
+   addresses you control or an email sandbox such as Mailtrap.
+
+While using the default mailer, only test with addresses that belong to the
+Supabase organization. Bounce-backs can get the project's email sending
+restricted.
 
 ## 3. Edge Functions
 
