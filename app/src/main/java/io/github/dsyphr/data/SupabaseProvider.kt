@@ -8,6 +8,7 @@ import io.github.jan.supabase.auth.FlowType
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.handleDeeplinks
 import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.functions.Functions
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.realtime.Realtime
 
@@ -35,6 +36,7 @@ object SupabaseProvider {
             }
             install(Postgrest)
             install(Realtime)
+            install(Functions)
         }
     }
 

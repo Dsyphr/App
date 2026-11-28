@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import io.github.dsyphr.R
+import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.data.repo.AuthRepository
 import io.github.dsyphr.data.repo.ProfileRepository
 import kotlinx.coroutines.launch
@@ -191,6 +192,7 @@ fun SignupScreen(navController: NavController) {
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 12.dp),
             )
+            LegalFooter(modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
