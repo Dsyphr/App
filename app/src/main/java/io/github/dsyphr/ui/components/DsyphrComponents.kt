@@ -1,5 +1,10 @@
 package io.github.dsyphr.ui.components
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -93,14 +98,20 @@ fun PrimaryButton(
             .heightIn(min = 52.dp)
             .background(brush, shape),
     ) {
-        if (loading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(20.dp),
-                strokeWidth = 2.dp,
-                color = DsyphrColors.TextMuted,
-            )
-        } else {
-            Text(text, style = MaterialTheme.typography.labelLarge)
+        AnimatedContent(
+            targetState = loading,
+            transitionSpec = { fadeIn(tween(160)) togetherWith fadeOut(tween(120)) },
+            label = "primary-button-content",
+        ) { isLoading ->
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp,
+                    color = DsyphrColors.TextMuted,
+                )
+            } else {
+                Text(text, style = MaterialTheme.typography.labelLarge)
+            }
         }
     }
 }

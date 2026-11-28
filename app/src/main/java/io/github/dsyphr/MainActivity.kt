@@ -14,6 +14,8 @@ import androidx.activity.viewModels
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Arrangement
@@ -160,7 +162,22 @@ private fun AppRoot(rootViewModel: RootViewModel) {
         SessionStatus.Initializing -> LoadingScreen()
         else -> {
             val start = if (status is SessionStatus.Authenticated) "home" else "login"
-            NavHost(navController, startDestination = start) {
+            NavHost(
+                navController = navController,
+                startDestination = start,
+                enterTransition = {
+                    fadeIn(tween(220)) + slideInHorizontally(tween(300)) { it / 6 }
+                },
+                exitTransition = {
+                    fadeOut(tween(180)) + slideOutHorizontally(tween(300)) { -it / 8 }
+                },
+                popEnterTransition = {
+                    fadeIn(tween(220)) + slideInHorizontally(tween(300)) { -it / 8 }
+                },
+                popExitTransition = {
+                    fadeOut(tween(180)) + slideOutHorizontally(tween(300)) { it / 6 }
+                },
+            ) {
                 composable("login") { LoginScreen(navController) }
                 composable("signup") { SignupScreen(navController) }
                 composable("settings") { SettingsScreen(navController) }
@@ -182,18 +199,6 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                         navArgument("username") { type = NavType.StringType },
                         navArgument("uid") { type = NavType.StringType },
                     ),
-                    enterTransition = {
-                        slideInHorizontally(
-                            initialOffsetX = { it },
-                            animationSpec = tween(durationMillis = 300),
-                        )
-                    },
-                    exitTransition = {
-                        slideOutHorizontally(
-                            targetOffsetX = { it },
-                            animationSpec = tween(durationMillis = 300),
-                        )
-                    },
                 ) { entry ->
                     val username = entry.arguments?.getString("username").orEmpty()
                     val uid = entry.arguments?.getString("uid").orEmpty()
