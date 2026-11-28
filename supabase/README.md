@@ -58,9 +58,12 @@ disabled, so signup can immediately set the username. If confirmation is
 enabled, the trigger creates a username from the email prefix and the user can
 rename it later.
 
-## 3. Edge Function
+## 3. Edge Functions
+
+Deploy both functions (or use the **Deploy Supabase functions** workflow):
 
 ```bash
+supabase functions deploy delete-account
 supabase functions deploy send-push --no-verify-jwt
 supabase secrets set \
   FCM_SERVICE_ACCOUNT="$(cat /path/to/firebase-service-account.json)" \
@@ -73,8 +76,13 @@ inject either, set `SUPABASE_SECRET_KEY` explicitly with `supabase secrets set`
 (never commit it). `FCM_SERVICE_ACCOUNT` is the Firebase service-account JSON
 with the Firebase Cloud Messaging API enabled.
 
-`--no-verify-jwt` is used because the new secret key is not necessarily a JWT;
-the function is protected by `WEBHOOK_SECRET` instead.
+`--no-verify-jwt` is used for `send-push` because the new secret key is not
+necessarily a JWT; the function is protected by `WEBHOOK_SECRET` instead.
+
+`delete-account` keeps JWT verification enabled. It reads the caller's session
+token, verifies it with Supabase Auth, and deletes only that user. Foreign keys
+cascade to `profiles`, `contacts`, `chats`, `messages` and `device_tokens`. It
+needs no extra secrets beyond the service key that Supabase injects.
 
 Create a Database Webhook (Database → Webhooks):
 
@@ -137,4 +145,7 @@ membership, and A can read the chat.
 - Copy the project **publishable key** from Settings → API.
 - Add the **secret key** only to the Edge Function secrets/webhook header; never
   into the Android app, `local.properties`, git, or chat.
-- Deploy the function and create the Database Webhook.
+- Deploy `delete-account` and `send-push`, and create the Database Webhook.
+- Enable Google in Supabase Auth and add the redirect URL above.
+- Keep the Play Data Safety answers in `docs/play-data-safety.md` in sync with
+  the shipped app.

@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import io.github.dsyphr.R
+import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.data.repo.AuthRepository
 import kotlinx.coroutines.launch
 
@@ -200,6 +201,8 @@ fun LoginScreen(navController: NavController) {
             ) {
                 Text("Don't have an account? Sign up")
             }
+
+            LegalFooter(modifier = Modifier.padding(top = 8.dp))
         }
     }
 }
