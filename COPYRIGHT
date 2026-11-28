@@ -1,0 +1,11 @@
+Dsyphr
+Copyright (C) 2026 Animesh Pathak and Aarav Singh
+
+Dsyphr is a project name used by Animesh Pathak and Aarav Singh. It is not a
+separate legal entity.
+
+The source code in this repository is distributed under the GNU General Public
+License, version 3. See LICENSE for the verbatim license text.
+
+The IndicTrans2 model files and the ONNX conversion pipeline are MIT licensed;
+see docs/translation.md and the upstream AI4Bharat/exported model terms.
