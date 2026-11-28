@@ -35,8 +35,8 @@ jobs:
             # The database webhook authenticates with WEBHOOK_SECRET, not a JWT.
             supabase functions deploy send-push \
               --no-verify-jwt \
-              --project-ref "$PROJECT_REF"
+              --remote="$PROJECT_REF" --yes
           else
             supabase functions deploy "${{ inputs.function }}" \
-              --project-ref "$PROJECT_REF"
+              --remote="$PROJECT_REF" --yes
           fi
