@@ -327,7 +327,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 reverseLayout = true,
                 contentPadding = innerPadding,
             ) {
-                items(displayItems) { messageItem ->
+                items(displayItems, key = { it.id }) { messageItem ->
                     MessageCard(messageItem, secondUser)
                 }
             }
