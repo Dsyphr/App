@@ -8,6 +8,7 @@ import java.time.Instant
 data class ProfileDto(
     val id: String,
     val username: String,
+    val language: String = "hin_Deva",
 )
 
 @Serializable
@@ -18,6 +19,7 @@ data class ContactSummaryDto(
     @SerialName("last_eng_body") val lastEngBody: String? = null,
     @SerialName("last_sender_id") val lastSenderId: String? = null,
     @SerialName("last_created_at") val lastCreatedAt: String? = null,
+    @SerialName("last_read_at") val lastReadAt: String? = null,
 )
 
 @Serializable
@@ -66,6 +68,7 @@ data class ChatMessage(
     val senderId: String,
     val createdAt: Long,
     val engBody: String? = null,
+    val readAt: String? = null,
 )
 
 fun MessageDto.toChatMessage(): ChatMessage = ChatMessage(
@@ -74,6 +77,7 @@ fun MessageDto.toChatMessage(): ChatMessage = ChatMessage(
     senderId = senderId,
     createdAt = createdAt.toEpochMillis(),
     engBody = engBody,
+    readAt = readAt,
 )
 
 fun String.toEpochMillis(): Long =

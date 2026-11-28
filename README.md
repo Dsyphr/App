@@ -8,7 +8,8 @@ ONNX Runtime, so the conversation itself never goes to a translation service.
 
 ## What works now
 
-- On-device translation for Hindi, Bengali and English through an English pivot.
+- On-device translation for **21 Indic languages plus English** through an
+  English pivot. Each user chooses their chat language in Settings.
 - `:translation-demo` APK for standalone translation/benchmarking, with single
   and sequential batch translation and progress reporting.
 - Resumable, SHA-256-verified model downloads from Hugging Face.
@@ -35,9 +36,11 @@ flowchart LR
 ```
 
 Each message stores its original text and an English pivot. Readers translate
-the pivot into their language on the device. Hindi/English need no script
-transliteration; Bengali is transliterated through the shared Devanagari
-representation used by IndicTrans2.
+the pivot into the language saved in their profile on the device. Hindi,
+Devanagari-script languages and Urdu are processed natively; Bengali, Assamese,
+Manipuri (Bengali script), Gujarati, Gurmukhi, Odia, Tamil, Telugu, Kannada and
+Malayalam are transliterated to/from the Devanagari-unified space used by
+IndicTrans2.
 
 ## Modules
 
@@ -97,12 +100,14 @@ The project URL and client-safe publishable key are built in as defaults; they
 can be overridden with `SUPABASE_URL` / `SUPABASE_PUBLISHABLE_KEY` in the
 git-ignored `local.properties` or CI secrets.
 
-1. Run `supabase/migrations/20261128120000_dsyphr_init.sql` in the Supabase SQL
-   editor (or `supabase db push`).
-2. Enable Email + Google auth. Add `io.github.dsyphr://login-callback` to the
-   Supabase redirect URLs; the Google provider is currently disabled.
-3. Deploy `supabase/functions/send-push` and configure the FCM service account
-   and database webhook. See [supabase/README.md](supabase/README.md).
+1. Apply all files in `supabase/migrations/` (SQL editor, or the **Apply
+   Supabase migrations** workflow from `main`).
+2. Enable Email + Google auth. Set the Site URL to `https://dsyphr.github.io`
+   and add `io.github.dsyphr://login-callback` to the redirect URLs.
+3. The beta uses email auto-confirm (`mailer_autoconfirm: true`); re-enable
+   confirmation with custom SMTP before public launch.
+4. Deploy `supabase/functions/send-push` and configure FCM using
+   [docs/fcm-setup.md](docs/fcm-setup.md).
 
 The publishable key is public by design. Never put the Supabase **secret** key
 in the app, `local.properties`, git, or chat.

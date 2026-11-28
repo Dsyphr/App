@@ -34,7 +34,8 @@ supabase db push
 Migrations run in filename order. `20261128120000_dsyphr_init.sql` creates the
 tables/RPCs/RLS/Realtime setup; `20261128140000_security_hardening.sql` removes
 `profiles.email` (emails are only available to the owner via Auth) and adds
-immutability guards for profiles, messages, and chat membership.
+immutability guards; `20261128150000_profile_language_and_read_receipts.sql`
+adds the profile language and read timestamps on contact summaries.
 
 The files are written to be idempotent, but do not edit a migration that has
 already run; add a new file instead.
@@ -86,6 +87,8 @@ Supabase organization. Bounce-backs can get the project's email sending
 restricted.
 
 ## 3. Edge Functions
+
+Full FCM walkthrough: [docs/fcm-setup.md](../docs/fcm-setup.md).
 
 Deploy both functions (or use the **Deploy Supabase functions** workflow):
 

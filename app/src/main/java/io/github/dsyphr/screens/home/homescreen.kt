@@ -58,6 +58,7 @@ private fun ContactSummaryDto.toChatMessage(): ChatMessage? {
         senderId = lastSenderId.orEmpty(),
         createdAt = lastCreatedAt?.toEpochMillis() ?: 0L,
         engBody = lastEngBody,
+        readAt = lastReadAt,
     )
 }
 
@@ -157,16 +158,20 @@ fun HomeScreen(
         Column(modifier = Modifier.padding(innerPadding)) {
             LazyColumn {
                 items(contactsWithMessages.size) { contact ->
+                    val item = contactsWithMessages[contact]
+                    val readStatus = when {
+                        item.lastMessage == null -> ReadStatus.RECEIVED_READ
+                        item.lastMessage.senderId == userId ->
+                            if (item.lastMessage.readAt != null) ReadStatus.READ else ReadStatus.SENT
+                        else -> ReadStatus.RECEIVED_READ
+                    }
                     ContactListItem(
                         modifier = Modifier.combinedClickable {
-                            onContactClick(
-                                contactsWithMessages[contact].username,
-                                contactsWithMessages[contact].contactId,
-                            )
+                            onContactClick(item.username, item.contactId)
                         },
-                        name = contactsWithMessages[contact].username,
-                        last = contactsWithMessages[contact].lastMessage,
-                        readStatus = ReadStatus.READ,
+                        name = item.username,
+                        last = item.lastMessage,
+                        readStatus = readStatus,
                     )
                 }
             }

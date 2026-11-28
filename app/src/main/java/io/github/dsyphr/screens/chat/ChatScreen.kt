@@ -7,8 +7,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,6 +23,7 @@ import io.github.dsyphr.data.repo.generateChatId
 import io.github.dsyphr.dataClasses.MessageItem
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.screens.chat.components.MessageCard
+import io.github.dsyphr.translation.TranslationLanguage
 import io.github.dsyphr.translation.android.ModelDownloadState
 import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import io.github.jan.supabase.realtime.PostgresAction
@@ -33,10 +32,6 @@ import io.github.jan.supabase.realtime.decodeOldRecord
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
 import kotlinx.coroutines.launch
-
-enum class AppLanguage {
-    HINDI, BENGALI, ENGLISH
-}
 
 private fun MessageDto.toMessageItem(
     currentUserId: String,
@@ -51,6 +46,7 @@ private fun MessageDto.toMessageItem(
         originalMessage = body,
         pivotMessage = engBody,
         id = id,
+        read = readAt != null,
     )
 }
 
@@ -74,9 +70,8 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
     val channelName = remember(chatId) { "messages:$chatId:${java.util.UUID.randomUUID()}" }
     val displayItems = remember { mutableStateListOf<MessageItem>() }
     var currentUsername by remember { mutableStateOf("You") }
-    var displayLanguage by remember { mutableStateOf<AppLanguage?>(null) }
-    var currentLanguage by remember { mutableStateOf(AppLanguage.HINDI) }
-    var showLanguageMenu by remember { mutableStateOf(false) }
+    var displayLanguage by remember { mutableStateOf<TranslationLanguage?>(null) }
+    var currentLanguage by remember { mutableStateOf(TranslationLanguage.HINDI) }
 
     val batchProgress by translationManager.batchProgressFlow().collectAsState()
     val modelState by translationManager.modelState().collectAsState()
@@ -93,10 +88,11 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
 
     // Load the profile/initial messages, then subscribe to new/updated rows.
     LaunchedEffect(chatId) {
-        currentUsername = runCatching { profileRepository.currentProfile()?.username }
-            .getOrNull()
-            ?.takeIf { it.isNotBlank() }
-            ?: "You"
+        val profile = runCatching { profileRepository.currentProfile() }.getOrNull()
+        currentUsername = profile?.username?.takeIf { it.isNotBlank() } ?: "You"
+        currentLanguage = profile?.language
+            ?.let(TranslationLanguage::fromFlores)
+            ?: TranslationLanguage.HINDI
 
         runCatching {
             chatRepository.ensureChat(currentUserId, secondUser.uid)
@@ -106,6 +102,9 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 initial.map { it.toMessageItem(currentUserId, currentUsername, secondUser) }
                     .sortedByDescending { it.seconds ?: 0L }
             )
+            if (initial.any { it.senderId != currentUserId && it.readAt == null }) {
+                runCatching { chatRepository.markChatRead(chatId, currentUserId) }
+            }
         }.onFailure {
             Toast.makeText(context, "Failed to load messages", Toast.LENGTH_SHORT).show()
         }
@@ -123,11 +122,15 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 channel.subscribe(blockUntilSubscribed = true)
                 changes.collect { action ->
                     when (action) {
-                        is PostgresAction.Insert ->
+                        is PostgresAction.Insert -> {
+                            val dto = action.decodeRecord<MessageDto>()
                             upsertRaw(
-                                action.decodeRecord<MessageDto>()
-                                    .toMessageItem(currentUserId, currentUsername, secondUser)
+                                dto.toMessageItem(currentUserId, currentUsername, secondUser)
                             )
+                            if (dto.senderId != currentUserId && dto.readAt == null) {
+                                runCatching { chatRepository.markChatRead(chatId, currentUserId) }
+                            }
+                        }
 
                         is PostgresAction.Update ->
                             upsertRaw(
@@ -171,7 +174,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
             snapshot.map { item ->
                 val previous = prior[item.id]?.message
                 item.copy(
-                    message = previous ?: if (currentLanguage == AppLanguage.ENGLISH) {
+                    message = previous ?: if (currentLanguage == TranslationLanguage.ENGLISH) {
                         item.pivotMessage ?: item.originalMessage
                     } else {
                         item.originalMessage
@@ -181,7 +184,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
         )
         displayLanguage = currentLanguage
 
-        if (currentLanguage == AppLanguage.ENGLISH) return@LaunchedEffect
+        if (currentLanguage == TranslationLanguage.ENGLISH) return@LaunchedEffect
 
         val indices = ArrayList<Int>()
         val texts = ArrayList<String>()
@@ -196,7 +199,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
 
         val results = translationManager.translateBatch(
             texts = texts,
-            from = AppLanguage.ENGLISH,
+            from = TranslationLanguage.ENGLISH,
             to = currentLanguage,
         )
 
@@ -231,51 +234,6 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = { showLanguageMenu = true },
-                        colors = ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                    ) {
-                        Text(
-                            text = when (currentLanguage) {
-                                AppLanguage.HINDI -> "हिं"
-                                AppLanguage.BENGALI -> "বাং"
-                                AppLanguage.ENGLISH -> "En"
-                            },
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-
-                    DropdownMenu(
-                        expanded = showLanguageMenu,
-                        onDismissRequest = { showLanguageMenu = false },
-                    ) {
-                        listOf(
-                            Triple(AppLanguage.HINDI, "हिन्दी (Hindi)", "हिं"),
-                            Triple(AppLanguage.ENGLISH, "English", "En"),
-                            Triple(AppLanguage.BENGALI, "বাংলা (Bengali)", "বাং"),
-                        ).forEach { (language, label, _) ->
-                            DropdownMenuItem(
-                                text = { Text(label) },
-                                onClick = {
-                                    currentLanguage = language
-                                    showLanguageMenu = false
-                                },
-                                leadingIcon = {
-                                    if (currentLanguage == language) {
-                                        Icon(Icons.Default.Check, contentDescription = null)
-                                    }
-                                },
-                            )
-                        }
-                    }
-
-                    IconButton(onClick = {}) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "options")
                     }
                 },
             )
@@ -340,7 +298,7 @@ fun BasicChatInput(
     modifier: Modifier = Modifier,
     chatId: String,
     currentUserId: String,
-    currentLanguage: AppLanguage,
+    currentLanguage: TranslationLanguage,
     onMessageSent: (MessageDto) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -362,10 +320,10 @@ fun BasicChatInput(
             modifier = Modifier.weight(1f),
             placeholder = {
                 Text(
-                    when (currentLanguage) {
-                        AppLanguage.HINDI -> "संदेश लिखें..."
-                        AppLanguage.BENGALI -> "বার্তা লিখুন..."
-                        AppLanguage.ENGLISH -> "Send a message"
+                    if (currentLanguage == TranslationLanguage.ENGLISH) {
+                        "Send a message"
+                    } else {
+                        "Message in ${currentLanguage.label}"
                     }
                 )
             },
@@ -391,18 +349,11 @@ fun BasicChatInput(
 
                         // Compute the English pivot after delivery; never block
                         // the send button on the model.
-                        if (sentLanguage != AppLanguage.ENGLISH) {
+                        if (sentLanguage != TranslationLanguage.ENGLISH) {
                             scope.launch {
-                                val english = when (sentLanguage) {
-                                    AppLanguage.HINDI ->
-                                        translationManager.translateHindiToEnglish(text)
-
-                                    AppLanguage.BENGALI ->
-                                        translationManager.translateBengaliToEnglish(text)
-
-                                    AppLanguage.ENGLISH -> Result.success(text)
-                                }.getOrNull()
-
+                                val english = translationManager
+                                    .translate(text, sentLanguage, TranslationLanguage.ENGLISH)
+                                    .getOrNull()
                                 if (!english.isNullOrBlank()) {
                                     runCatching {
                                         chatRepository.updateEngBody(dto.id, english)
