@@ -1,11 +1,14 @@
 package io.github.dsyphr.screens.home
 
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,12 +35,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.components.DsyphrLinks
 import io.github.dsyphr.data.repo.AccountRepository
 import io.github.dsyphr.data.repo.AuthRepository
 import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.data.repo.PushRepository
 import kotlinx.coroutines.launch
+
+private val USERNAME_PATTERN = Regex("^[A-Za-z0-9._+-]{3,32}$")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,6 +52,10 @@ fun SettingsScreen(navController: NavController) {
     var username by remember { mutableStateOf("") }
     var isLoading by remember { mutableStateOf(true) }
     var signingOut by remember { mutableStateOf(false) }
+    var showUsernameDialog by remember { mutableStateOf(false) }
+    var usernameDraft by remember { mutableStateOf("") }
+    var usernameSaving by remember { mutableStateOf(false) }
+    var usernameError by remember { mutableStateOf<String?>(null) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deleteConfirmation by remember { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
@@ -82,7 +92,8 @@ fun SettingsScreen(navController: NavController) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(paddingValues),
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.Top,
             horizontalAlignment = Alignment.Start,
         ) {
@@ -96,6 +107,18 @@ fun SettingsScreen(navController: NavController) {
                 ListItem(
                     headlineContent = { Text("Username") },
                     supportingContent = { Text(username) },
+                    trailingContent = {
+                        Text(
+                            "Change",
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    },
+                    modifier = Modifier.clickable {
+                        usernameDraft = username
+                        usernameError = null
+                        showUsernameDialog = true
+                    },
                 )
                 ListItem(
                     headlineContent = { Text("Log out") },
@@ -159,8 +182,104 @@ fun SettingsScreen(navController: NavController) {
                         showDeleteDialog = true
                     },
                 )
+
+                ListItem(
+                    headlineContent = { Text("Version") },
+                    supportingContent = {
+                        Text("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+                    },
+                )
             }
         }
+    }
+
+    if (showUsernameDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!usernameSaving) showUsernameDialog = false },
+            title = { Text("Change username") },
+            text = {
+                Column {
+                    Text(
+                        "Other people find you by this username. Use 3–32 letters, " +
+                            "numbers, dots, underscores, plus signs or hyphens."
+                    )
+                    OutlinedTextField(
+                        value = usernameDraft,
+                        onValueChange = {
+                            usernameDraft = it
+                            usernameError = null
+                        },
+                        label = { Text("Username") },
+                        singleLine = true,
+                        enabled = !usernameSaving,
+                        isError = usernameError != null,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                    usernameError?.let { message ->
+                        Text(
+                            text = message,
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        val candidate = usernameDraft.trim()
+                        if (candidate == username) {
+                            showUsernameDialog = false
+                            return@TextButton
+                        }
+                        if (!USERNAME_PATTERN.matches(candidate)) {
+                            usernameError =
+                                "Use 3–32 letters, numbers, dots, underscores, plus signs or hyphens."
+                            return@TextButton
+                        }
+                        scope.launch {
+                            usernameSaving = true
+                            usernameError = null
+                            runCatching {
+                                if (!candidate.equals(username, ignoreCase = true) &&
+                                    !profiles.isUsernameAvailable(candidate)
+                                ) {
+                                    throw IllegalArgumentException("That username is already taken.")
+                                }
+                                profiles.updateUsername(candidate)
+                            }.onSuccess {
+                                username = candidate
+                                usernameSaving = false
+                                showUsernameDialog = false
+                                Toast.makeText(context, "Username updated", Toast.LENGTH_SHORT).show()
+                            }.onFailure { error ->
+                                val message = error.message.orEmpty()
+                                usernameSaving = false
+                                usernameError = when {
+                                    message.contains("duplicate", ignoreCase = true) ||
+                                        message.contains("unique", ignoreCase = true) ||
+                                        message.contains("already taken", ignoreCase = true) ->
+                                        "That username is already taken."
+                                    else -> error.message ?: "Could not update username. Try again."
+                                }
+                            }
+                        }
+                    },
+                    enabled = usernameDraft.trim().isNotEmpty() && !usernameSaving,
+                ) {
+                    Text(if (usernameSaving) "Saving…" else "Save")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showUsernameDialog = false },
+                    enabled = !usernameSaving,
+                ) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 
     if (showDeleteDialog) {
