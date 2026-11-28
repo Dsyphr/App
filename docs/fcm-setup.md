@@ -159,8 +159,9 @@ the service-account key.
 - Firebase is used only for FCM. Auth, messages and realtime updates stay in
   Supabase.
 
-## Current limitation
+## Notification taps
 
-Tapping a notification opens the app but does not yet navigate directly to the
-chat. The notification intent already carries `chat_id`; wiring it to the chat
-route is a separate UI change.
+The notification carries `chat_id` in its data payload. Tapping it opens the
+matching chat, both when the app is already running and when it is cold-started
+from the notification. The payload also sets the Android notification channel to
+`dsyphr_messages`.
