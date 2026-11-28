@@ -13,9 +13,9 @@ import java.nio.LongBuffer
  *   decoder_model.onnx          step 0, no past
  *   decoder_with_past_model.onnx steps 1..N with the 4 KV tensors per layer
  *
- * The model's tokenizer always emits a Devanagari-unified sequence, so the
- * preprocessor handles Bengali -> Devanagari before encoding and
- * Devanagari -> Bengali after decoding.
+ * The model's tokenizer expects a Devanagari-unified sequence, so the
+ * preprocessor transliterates the relevant scripts to Devanagari before
+ * encoding and back to the target script after decoding.
  */
 class IndicTransEngine(
     private val direction: TranslationDirection,

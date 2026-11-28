@@ -160,8 +160,8 @@ Memory on the same device:
 | Both directions | ~866 MB | ~632 MB |
 
 The first session load takes 1–3 s and hashes the downloaded files once. The
-app loads directions lazily, so an English-only reader loads no model and a
-Hindi/Bengali user ends up with both directions for reading + sending.
+app loads directions lazily, so an English-only reader loads no model and any
+Indic-language user loads both directions for reading + sending.
 
 ## Limitations
 
@@ -169,8 +169,8 @@ Hindi/Bengali user ends up with both directions for reading + sending.
   reports. Validate on real chat text before switching the default manifest.
 - Two decoder graphs share a weight file on disk but ONNX Runtime keeps a
   separate copy per session; expect higher RSS than the bundle size.
-- Bengali needs the Deva↔Beng transliteration tables; keeping only Hindi and
-  English would remove that code path.
+- Non-Devanagari scripts need the Deva↔script transliteration path. Santali
+  (Ol Chiki) is not exposed yet because it needs a dedicated table.
 - 32-bit ABIs are not supported by the model path; the apps ship
   `arm64-v8a`/`x86_64`.
 - The chat backend is still the old Firebase code. The Supabase/FCM migration

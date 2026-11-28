@@ -2,11 +2,12 @@ package io.github.dsyphr.translation
 
 /**
  * Kotlin port of the parts of AI4Bharat's `IndicProcessor` that the app needs
- * for Hindi, Bengali and English.
+ * for its 21 Indic languages plus English.
  *
- * IndicTrans2 uses a Devanagari-unified tokenizer: Bengali is transliterated
- * to Devanagari before encoding, and en→Bengali output is transliterated back
- * after decoding.  Hindi is already Devanagari, so it is a no-op.
+ * IndicTrans2 uses a Devanagari-unified tokenizer. Devanagari-script languages
+ * pass through, Bengali-script and other Brahmic scripts are transliterated to
+ * Devanagari before encoding and back after decoding, and Urdu is handled in
+ * its native Arabic script.
  */
 class IndicPreprocessor {
 
