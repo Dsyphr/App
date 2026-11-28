@@ -12,7 +12,11 @@ import io.github.dsyphr.data.repo.PushTokenRegistrar
 import io.github.dsyphr.data.repo.ContactsRepository
 import io.github.dsyphr.data.repo.ProfileDirectory
 import io.github.dsyphr.data.repo.SupabaseContactsRepository
+import io.github.dsyphr.data.repo.AccountDeleter
 import io.github.dsyphr.data.repo.ChatRepository
+import io.github.dsyphr.data.repo.SettingsAuthSource
+import io.github.dsyphr.data.repo.SettingsProfileSource
+import io.github.dsyphr.data.repo.SupabaseAccountRepository
 import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.data.repo.SupabaseChatRepository
 
@@ -40,6 +44,12 @@ class AppContainer(context: Context) {
     val profileSource: ChatProfileSource get() = profileRepository
 
     val profileDirectory: ProfileDirectory get() = profileRepository
+
+    val settingsProfile: SettingsProfileSource get() = profileRepository
+
+    val settingsAuth: SettingsAuthSource get() = authRepository
+
+    val accountDeleter: AccountDeleter by lazy { SupabaseAccountRepository() }
 
     val contactsRepository: ContactsRepository by lazy {
         SupabaseContactsRepository(SupabaseProvider.supabase) {

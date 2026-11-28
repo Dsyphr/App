@@ -12,9 +12,9 @@ import io.ktor.http.isSuccess
  * delete its own account. Deleting the auth user cascades the profile,
  * contacts, chats, messages and device tokens in the database.
  */
-class AccountRepository {
+class SupabaseAccountRepository : AccountDeleter {
 
-    suspend fun deleteAccount() {
+    override suspend fun deleteAccount() {
         val response = SupabaseProvider.supabase.functions.invoke("delete-account")
         if (!response.status.isSuccess()) {
             throw IllegalStateException(

@@ -7,7 +7,7 @@ import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class ProfileRepository : ChatProfileSource, ProfileDirectory {
+class ProfileRepository : ChatProfileSource, ProfileDirectory, SettingsProfileSource {
 
     private val supabase = SupabaseProvider.supabase
 
@@ -28,13 +28,13 @@ class ProfileRepository : ChatProfileSource, ProfileDirectory {
             .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
             .decodeSingleOrNull()
 
-    suspend fun isUsernameAvailable(username: String): Boolean =
+    override suspend fun isUsernameAvailable(username: String): Boolean =
         supabase.postgrest.rpc(
             "username_available",
             buildJsonObject { put("candidate", username.trim()) },
         ).decodeAs()
 
-    suspend fun updateUsername(username: String) {
+    override suspend fun updateUsername(username: String) {
         val id = SupabaseProvider.currentUserId() ?: return
         supabase.postgrest.from("profiles")
             .update({ set("username", username.trim()) }) {
@@ -42,7 +42,7 @@ class ProfileRepository : ChatProfileSource, ProfileDirectory {
             }
     }
 
-    suspend fun updateLanguage(floresTag: String) {
+    override suspend fun updateLanguage(floresTag: String) {
         val id = SupabaseProvider.currentUserId() ?: return
         supabase.postgrest.from("profiles")
             .update({ set("language", floresTag) }) {

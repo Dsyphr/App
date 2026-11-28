@@ -11,11 +11,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class AuthRepository : AuthSessionSource {
+class AuthRepository : AuthSessionSource, SettingsAuthSource {
 
     private val supabase = SupabaseProvider.supabase
 
     override val sessionStatus: StateFlow<SessionStatus> get() = supabase.auth.sessionStatus
+
+    override fun currentEmail(): String? = currentUser()?.email
 
     fun currentUser(): UserInfo? = supabase.auth.currentUserOrNull()
 
@@ -49,7 +51,7 @@ class AuthRepository : AuthSessionSource {
         )
     }
 
-    suspend fun signOut() {
+    override suspend fun signOut() {
         supabase.auth.signOut()
     }
 }

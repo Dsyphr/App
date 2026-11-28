@@ -4,6 +4,7 @@ import android.content.Context
 
 interface PushTokenRegistrar {
     suspend fun register()
+    suspend fun unregister()
 }
 
 class AndroidPushTokenRegistrar(
@@ -11,5 +12,9 @@ class AndroidPushTokenRegistrar(
 ) : PushTokenRegistrar {
     override suspend fun register() {
         PushRepository.registerCurrentToken(context.applicationContext)
+    }
+
+    override suspend fun unregister() {
+        PushRepository.unregisterCurrentToken(context.applicationContext)
     }
 }
