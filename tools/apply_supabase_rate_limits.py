@@ -92,12 +92,25 @@ def main() -> int:
     print("Auth config before:")
     print(json.dumps(summary(before), indent=2, sort_keys=True))
 
+    smtp_ready = bool(before.get("smtp_host") and before.get("smtp_pass"))
+    desired = dict(DESIRED)
+    if not smtp_ready:
+        # Supabase rejects these fields until SMTP_HOST/PORT/USER/PASS and
+        # SMTP_ADMIN_EMAIL exist. Apply the rest now; rerun after adding Resend.
+        for key in ("rate_limit_email_sent", "smtp_max_frequency"):
+            desired.pop(key, None)
+        print(
+            "WARNING: custom SMTP is not configured; skipping email limits "
+            "until SMTP_HOST/SMTP_PASS are set.",
+            file=sys.stderr,
+        )
+
     if DRY_RUN:
         print("DRY_RUN=1; would apply:")
-        print(json.dumps(DESIRED, indent=2, sort_keys=True))
+        print(json.dumps(desired, indent=2, sort_keys=True))
         return 0
 
-    request("PATCH", DESIRED)
+    request("PATCH", desired)
     after = request("GET")
     print("Auth config after:")
     print(json.dumps(summary(after), indent=2, sort_keys=True))
