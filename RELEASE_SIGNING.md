@@ -10,6 +10,43 @@ The upload keystore is **not in the repository**. On this machine it lives at:
 Back both files up somewhere safe offline. Losing the upload key means you cannot
 update an already-published app unless Google Play App Signing can reset it.
 
+## Backup checklist
+
+Keep the working copy at `/home/fine/keystores/` with permissions `700` for the
+directory and `600` for both files. Then create two independent backups:
+
+1. **Password manager** (Bitwarden, 1Password, Proton Pass, etc.):
+   - store the keystore password and alias in a secure note;
+   - attach the `.jks` file if the plan supports encrypted file attachments.
+2. **Encrypted archive**, stored in two places — for example an encrypted cloud
+   drive and an offline USB stick:
+
+   ```bash
+   cd /home/fine/keystores
+   tar -czf - dsyphr-upload.jks dsyphr-upload.password \
+     | gpg --symmetric --cipher-algo AES256 \
+         -o dsyphr-release-backup.tar.gz.gpg
+   ```
+
+   Use a **different** passphrase for the archive and store it in the password
+   manager. Verify the backup with:
+
+   ```bash
+   gpg -d dsyphr-release-backup.tar.gz.gpg | tar -tzf -
+   ```
+
+Do **not**:
+
+- commit the `.jks` or password to git;
+- paste them into chat, email, issue trackers or screenshots;
+- upload the raw files to an unencrypted cloud drive;
+- rely on GitHub Actions secrets as the only backup — GitHub does not let you
+  read a secret value back.
+
+The release workflow already has an encrypted copy of the keystore in
+`RELEASE_KEYSTORE_BASE64`, but that is for CI, not for restoring your own
+working copy.
+
 ## Keystore details
 
 | Field | Value |
