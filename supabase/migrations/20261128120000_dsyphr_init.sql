@@ -11,7 +11,6 @@ create extension if not exists pgcrypto;
 create table if not exists public.profiles (
     id         uuid primary key references auth.users(id) on delete cascade,
     username   text not null,
-    email      text,
     created_at timestamptz not null default now()
 );
 
@@ -43,8 +42,8 @@ begin
         suffix := suffix + 1;
     end loop;
 
-    insert into public.profiles (id, username, email)
-    values (new.id, candidate, new.email)
+    insert into public.profiles (id, username)
+    values (new.id, candidate)
     on conflict (id) do nothing;
 
     return new;

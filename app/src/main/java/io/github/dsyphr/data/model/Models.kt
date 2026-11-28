@@ -8,7 +8,6 @@ import java.time.Instant
 data class ProfileDto(
     val id: String,
     val username: String,
-    val email: String? = null,
 )
 
 @Serializable
