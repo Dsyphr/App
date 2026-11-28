@@ -7,6 +7,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -72,6 +74,8 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
     var currentUsername by remember { mutableStateOf("You") }
     var displayLanguage by remember { mutableStateOf<TranslationLanguage?>(null) }
     var currentLanguage by remember { mutableStateOf(TranslationLanguage.HINDI) }
+    var showSearch by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
 
     val batchProgress by translationManager.batchProgressFlow().collectAsState()
     val modelState by translationManager.modelState().collectAsState()
@@ -236,6 +240,23 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            showSearch = !showSearch
+                            if (!showSearch) searchQuery = ""
+                        },
+                    ) {
+                        Icon(
+                            imageVector = if (showSearch) Icons.Filled.Close else Icons.Filled.Search,
+                            contentDescription = if (showSearch) {
+                                "Close message search"
+                            } else {
+                                "Search messages"
+                            },
+                        )
+                    }
+                },
             )
         },
         bottomBar = {
@@ -250,7 +271,32 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
         },
         modifier = modifier.navigationBarsPadding(),
     ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(top = innerPadding.calculateTopPadding()),
+        ) {
+            if (showSearch) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search messages") },
+                    leadingIcon = {
+                        Icon(Icons.Filled.Search, contentDescription = null)
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            }
             if (activeDownload != null) {
                 val total = activeDownload.totalBytes.coerceAtLeast(1)
                 Text(
@@ -280,12 +326,30 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 )
             }
 
+            val query = searchQuery.trim()
+            val visibleItems = if (query.isBlank()) {
+                displayItems
+            } else {
+                displayItems.filter { item ->
+                    item.message.contains(query, ignoreCase = true) ||
+                        item.originalMessage.contains(query, ignoreCase = true)
+                }
+            }
+            if (visibleItems.isEmpty() && query.isNotBlank()) {
+                Text(
+                    "No messages match \"$query\".",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(24.dp),
+                )
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
                 reverseLayout = true,
-                contentPadding = innerPadding,
+                contentPadding = PaddingValues(
+                    bottom = innerPadding.calculateBottomPadding(),
+                ),
             ) {
-                items(displayItems, key = { it.id }) { messageItem ->
+                items(visibleItems, key = { it.id }) { messageItem ->
                     MessageCard(messageItem, secondUser)
                 }
             }
