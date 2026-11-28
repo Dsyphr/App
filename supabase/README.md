@@ -5,7 +5,21 @@ Project URL: `https://svqrtnsbkmhynbnohzya.supabase.co`
 ## 1. Database
 
 Apply the migration in `supabase/migrations/20261128120000_dsyphr_init.sql`
-with the Supabase SQL editor, or with the CLI:
+with the Supabase SQL editor, the CI workflow below, or the CLI:
+
+**Option A — SQL editor:** open
+`https://supabase.com/dashboard/project/svqrtnsbkmhynbnohzya/sql/new`, paste the
+migration, and Run.
+
+**Option B — GitHub Actions (no secret shared with anyone):**
+1. Create a Supabase personal access token at Account → Access Tokens.
+2. Add it to the repository secret `SUPABASE_ACCESS_TOKEN`.
+3. Run the **Apply Supabase migrations** workflow.
+
+The token needs database write access; revoke it after the migration. The
+workflow calls the Management API and does not need the database password.
+
+**Option C — CLI:**
 
 ```bash
 supabase link --project-ref svqrtnsbkmhynbnohzya
