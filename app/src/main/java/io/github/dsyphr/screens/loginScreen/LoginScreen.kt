@@ -128,10 +128,13 @@ fun LoginScreen(navController: NavController) {
                                 ).show()
 
                                 user.emailConfirmedAt == null -> {
-                                    runCatching { auth.resendSignupConfirmation(email) }
+                                    // Do not send another confirmation email on every
+                                    // login attempt: repeated sends to invalid or
+                                    // abandoned addresses cause bounce-backs and can
+                                    // get the project's email sending restricted.
                                     Toast.makeText(
                                         context,
-                                        "Please verify your email. A new link was sent.",
+                                        "Please verify your email before signing in.",
                                         Toast.LENGTH_LONG,
                                     ).show()
                                 }
@@ -143,10 +146,9 @@ fun LoginScreen(navController: NavController) {
                         } catch (e: Exception) {
                             val message = e.message ?: "Sign in failed"
                             if (message.contains("confirm", ignoreCase = true)) {
-                                runCatching { auth.resendSignupConfirmation(email) }
                                 Toast.makeText(
                                     context,
-                                    "Please verify your email. A new link was sent.",
+                                    "Please verify your email before signing in.",
                                     Toast.LENGTH_LONG,
                                 ).show()
                             } else {

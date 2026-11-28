@@ -188,7 +188,8 @@ fun SignupScreen(navController: NavController) {
                 }
             }
             Text(
-                "Email confirmation is enabled in this project; you will receive a link.",
+                "No email confirmation is required during the beta. " +
+                    "You can start chatting right away.",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(top = 12.dp),
             )
