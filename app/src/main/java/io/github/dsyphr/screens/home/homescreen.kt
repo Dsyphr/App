@@ -4,6 +4,7 @@ package io.github.dsyphr.screens.home
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
@@ -13,6 +14,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -21,7 +23,12 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -36,8 +43,12 @@ import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.data.model.ChatMessage
 import io.github.dsyphr.data.model.ContactSummaryDto
 import io.github.dsyphr.data.model.toEpochMillis
+import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.data.repo.ContactsRepository
+import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.enums.ReadStatus
+import io.github.dsyphr.translation.TranslationLanguage
+import io.github.dsyphr.translation.android.ModelDownloadState
 import io.github.dsyphr.screens.home.components.ChatSearchBar
 import io.github.dsyphr.screens.home.components.ContactListItem
 import io.github.jan.supabase.realtime.PostgresAction
@@ -70,10 +81,21 @@ fun HomeScreen(
 ) {
     val userId = uid ?: SupabaseProvider.currentUserId().orEmpty()
     val contactsWithMessages = remember { mutableStateListOf<ContactWithLastMessage>() }
+    val translatedPreviews = remember { mutableStateMapOf<String, String>() }
     val scope = rememberCoroutineScope()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val repository = remember { ContactsRepository() }
+    val profiles = remember { ProfileRepository() }
+    val translationManager = remember { TranslationManager.getInstance(context) }
     val supabase = remember { SupabaseProvider.supabase }
     val channelName = remember(userId) { "home:$userId:${java.util.UUID.randomUUID()}" }
+    var currentLanguage by remember { mutableStateOf(TranslationLanguage.HINDI) }
+    val batchProgress by translationManager.batchProgressFlow().collectAsState()
+    val modelState by translationManager.modelState().collectAsState()
+    val activeDownload = modelState.values
+        .filterIsInstance<ModelDownloadState.Downloading>()
+        .maxByOrNull { it.totalBytes }
+    val modelLoading = modelState.values.any { it is ModelDownloadState.Loading }
 
     suspend fun refresh() {
         val rows = repository.getContacts()
@@ -90,7 +112,46 @@ fun HomeScreen(
     }
 
     LaunchedEffect(userId) {
+        currentLanguage = runCatching { profiles.currentProfile()?.language }
+            .getOrNull()
+            ?.let(TranslationLanguage::fromFlores)
+            ?: TranslationLanguage.HINDI
         runCatching { refresh() }
+    }
+
+    // Translate each contact's latest English pivot into the reader's language.
+    // The list renders originals immediately and updates when the batch ends.
+    LaunchedEffect(contactsWithMessages.toList(), currentLanguage, userId) {
+        val snapshot = contactsWithMessages.toList()
+        translatedPreviews.clear()
+        if (currentLanguage == TranslationLanguage.ENGLISH) {
+            snapshot.forEach { item ->
+                val last = item.lastMessage ?: return@forEach
+                if (last.senderId != userId) {
+                    translatedPreviews[item.contactId] = last.engBody ?: last.body
+                }
+            }
+            return@LaunchedEffect
+        }
+
+        val pending = snapshot.mapNotNull { item ->
+            val last = item.lastMessage ?: return@mapNotNull null
+            if (last.senderId == userId) return@mapNotNull null
+            val pivot = last.engBody?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            Triple(item.contactId, last, pivot)
+        }
+        if (pending.isEmpty()) return@LaunchedEffect
+
+        val results = translationManager.translateBatch(
+            texts = pending.map { it.third },
+            from = TranslationLanguage.ENGLISH,
+            to = currentLanguage,
+        )
+        results.forEachIndexed { index, result ->
+            result.onSuccess { translated ->
+                translatedPreviews[pending[index].first] = translated
+            }
+        }
     }
 
     // A new message anywhere the user can see should refresh the summaries.
@@ -144,6 +205,30 @@ fun HomeScreen(
                     },
                 )
                 ChatSearchBar()
+                if (activeDownload != null) {
+                    Text(
+                        "Preparing translation… " +
+                            "${activeDownload.downloadedBytes / (1024 * 1024)} / " +
+                            "${activeDownload.totalBytes / (1024 * 1024)} MB",
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                    LinearProgressIndicator(
+                        progress = {
+                            (activeDownload.downloadedBytes.toFloat() /
+                                activeDownload.totalBytes.coerceAtLeast(1))
+                                .coerceIn(0f, 1f)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                } else if (modelLoading) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                } else if (batchProgress.active) {
+                    LinearProgressIndicator(
+                        progress = { batchProgress.fraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         },
         floatingActionButton = {
@@ -170,7 +255,11 @@ fun HomeScreen(
                             onContactClick(item.username, item.contactId)
                         },
                         name = item.username,
-                        last = item.lastMessage,
+                        last = item.lastMessage?.let { message ->
+                            translatedPreviews[item.contactId]?.let { preview ->
+                                message.copy(body = preview)
+                            } ?: message
+                        },
                         readStatus = readStatus,
                     )
                 }
