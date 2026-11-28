@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -33,6 +34,7 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.decodeOldRecord
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 private fun MessageDto.toMessageItem(
@@ -71,6 +73,10 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
     val rawItems = remember { mutableStateListOf<MessageItem>() }
     val channelName = remember(chatId) { "messages:$chatId:${java.util.UUID.randomUUID()}" }
     val displayItems = remember { mutableStateListOf<MessageItem>() }
+    val listState = rememberLazyListState()
+    var hasMore by remember(chatId) { mutableStateOf(true) }
+    var loadingOlder by remember(chatId) { mutableStateOf(false) }
+    var oldestCursor by remember(chatId) { mutableStateOf<String?>(null) }
     var currentUsername by remember { mutableStateOf("You") }
     var displayLanguage by remember { mutableStateOf<TranslationLanguage?>(null) }
     var currentLanguage by remember { mutableStateOf(TranslationLanguage.HINDI) }
@@ -90,6 +96,38 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
         rawItems.sortByDescending { it.seconds ?: 0L }
     }
 
+    suspend fun loadOlder() {
+        val cursor = oldestCursor ?: return
+        if (loadingOlder || !hasMore) return
+        loadingOlder = true
+        try {
+            val page = chatRepository.messages(
+                chatId = chatId,
+                before = cursor,
+                limit = ChatRepository.PAGE_SIZE,
+            )
+            page.forEach { dto ->
+                if (rawItems.none { it.id == dto.id }) {
+                    rawItems.add(
+                        dto.toMessageItem(currentUserId, currentUsername, secondUser)
+                    )
+                }
+            }
+            rawItems.sortByDescending { it.seconds ?: 0L }
+            if (page.isNotEmpty()) {
+                oldestCursor = page.last().createdAt
+                if (page.any { it.senderId != currentUserId && it.readAt == null }) {
+                    runCatching { chatRepository.markChatRead(chatId, currentUserId) }
+                }
+            }
+            hasMore = page.size == ChatRepository.PAGE_SIZE
+        } catch (_: Exception) {
+            // Keep the current page; the user can retry by scrolling again.
+        } finally {
+            loadingOlder = false
+        }
+    }
+
     // Load the profile/initial messages, then subscribe to new/updated rows.
     LaunchedEffect(chatId) {
         val profile = runCatching { profileRepository.currentProfile() }.getOrNull()
@@ -100,12 +138,14 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
 
         runCatching {
             chatRepository.ensureChat(currentUserId, secondUser.uid)
-            val initial = chatRepository.messages(chatId)
+            val initial = chatRepository.messages(chatId, limit = ChatRepository.PAGE_SIZE)
             rawItems.clear()
             rawItems.addAll(
                 initial.map { it.toMessageItem(currentUserId, currentUsername, secondUser) }
                     .sortedByDescending { it.seconds ?: 0L }
             )
+            oldestCursor = initial.lastOrNull()?.createdAt
+            hasMore = initial.size == ChatRepository.PAGE_SIZE
             if (initial.any { it.senderId != currentUserId && it.readAt == null }) {
                 runCatching { chatRepository.markChatRead(chatId, currentUserId) }
             }
@@ -159,6 +199,21 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 runCatching { channel.unsubscribe() }
             }
         }
+    }
+
+    // Load older messages when the user reaches the top (the last index in the
+    // reverseLayout list). Searching disables automatic paging for now.
+    LaunchedEffect(listState, displayItems.size, hasMore, loadingOlder, searchQuery) {
+        if (searchQuery.isNotBlank()) return@LaunchedEffect
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
+        }
+            .distinctUntilChanged()
+            .collect { lastVisible ->
+                if (hasMore && !loadingOlder && lastVisible >= displayItems.size - 3) {
+                    loadOlder()
+                }
+            }
     }
 
     // Show messages immediately, then translate the pivots in one sequential
@@ -343,6 +398,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                 )
             }
             LazyColumn(
+                state = listState,
                 modifier = Modifier.fillMaxSize(),
                 reverseLayout = true,
                 contentPadding = PaddingValues(
@@ -351,6 +407,21 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
             ) {
                 items(visibleItems, key = { it.id }) { messageItem ->
                     MessageCard(messageItem, secondUser)
+                }
+                if (loadingOlder && searchQuery.isBlank()) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(24.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    }
                 }
             }
         }

@@ -13,6 +13,10 @@ fun generateChatId(uid1: String, uid2: String): String =
 
 class ChatRepository {
 
+    companion object {
+        const val PAGE_SIZE = 40
+    }
+
     private val supabase = SupabaseProvider.supabase
 
     suspend fun ensureChat(uid1: String, uid2: String): String {
@@ -25,11 +29,19 @@ class ChatRepository {
         return id
     }
 
-    suspend fun messages(chatId: String): List<MessageDto> =
+    suspend fun messages(
+        chatId: String,
+        before: String? = null,
+        limit: Int = PAGE_SIZE,
+    ): List<MessageDto> =
         supabase.postgrest.from("messages")
             .select {
-                filter { eq("chat_id", chatId) }
-                order("created_at", Order.ASCENDING)
+                filter {
+                    eq("chat_id", chatId)
+                    if (before != null) lt("created_at", before)
+                }
+                order("created_at", Order.DESCENDING)
+                limit(limit.toLong())
             }
             .decodeList()
 
