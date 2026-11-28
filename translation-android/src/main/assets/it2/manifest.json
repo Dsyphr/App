@@ -1,65 +1,65 @@
 {
-  "version": "community-int8-2026-11-28",
+  "version": "export-c0d9b5ddcfe1",
   "license": "MIT",
-  "attribution": "AI4Bharat IndicTrans2 (MIT). INT8 ONNX conversion by hari31416 (MIT).",
+  "attribution": "AI4Bharat IndicTrans2 (MIT). ONNX export/quantisation by the Dsyphr export pipeline.",
   "directions": {
     "indic-en": {
-      "baseUrl": "https://huggingface.co/hari31416/indictrans2-indic-en-dist-200M-ONNX-int8/resolve/main/",
+      "baseUrl": "https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/indic-en/",
       "files": [
         {
           "path": "encoder_model.onnx",
-          "size": 831436,
-          "sha256": "79dd1c3d9f90f8bbd48effcc2d150616ac3a97525c8081481f14cd5095567ca6"
+          "size": 831395,
+          "sha256": "7cc3990b200f677bda7fe91c68b56b1f1b3714bfc2a1a8af7cd9c9429630bf97"
         },
         {
           "path": "encoder_model.onnx.data",
           "size": 120068096,
-          "sha256": "6c402df00dfc45a69607e0231e1e5fd884508b19ca664836c94dd61bfa1ba137"
+          "sha256": "54f3168a16564de72866948a57f452acfe8d81c05589f51b0c36583ce0fe55e9"
         },
         {
           "path": "decoder_model.onnx",
-          "size": 1585382,
-          "sha256": "845cdbaf0ee97d3c8ddff249a2e2d6e475d7ae1781157fcc6d0d651405bb8dd6"
+          "size": 1585469,
+          "sha256": "d5a5cc85e0fb733bd3a0a0da04ca2df635cb7e58770ef5c99f17bee3c2dd3aee"
         },
         {
           "path": "decoder_with_past_model.onnx",
-          "size": 1398395,
-          "sha256": "bcc818db56bc681fab2d50ca31b99dbcb5f82abbce4dccc92946edf5906fa86e"
+          "size": 1398101,
+          "sha256": "654e077d73126feac9cf40db7a2c3c856851fadd025bdc29674dc282c9decc72"
         },
         {
           "path": "decoder_shared.onnx.data",
           "size": 110052040,
-          "sha256": "abe939ce4d60bcbb9744790640188686c8af084083eb50d63bdbb7266a325d9a"
+          "sha256": "0687f12e96563f737507b4ce12ad6547e9280f4115cdedc227b11ed405ca8072"
         }
       ]
     },
     "en-indic": {
-      "baseUrl": "https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8/resolve/main/",
+      "baseUrl": "https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/en-indic/",
       "files": [
         {
           "path": "encoder_model.onnx",
-          "size": 831399,
-          "sha256": "87c3d6c6fbc48d9d7081927f3bd59915d5443a06cb63460e0d3705bae74de5a9"
+          "size": 831358,
+          "sha256": "727b2f4c0dcdb7aa97f51e21da298a0088cc7411dd76c242524b4304e09a11b7"
         },
         {
           "path": "encoder_model.onnx.data",
           "size": 73791488,
-          "sha256": "71a4d119514411a3cb3f9d76d2d88d5c4eac7c8e907397d62d5b29e2468a0c16"
+          "sha256": "752aff1637d41a1a4963d832743bfba948e2ee830e1c3fe808a788f6d1730989"
         },
         {
           "path": "decoder_model.onnx",
-          "size": 2037502,
-          "sha256": "58c0fafb7ba0f343acba8643a386fab08143d49ef24472cefaecc87080f44e75"
+          "size": 2037589,
+          "sha256": "7864c1b964828aa7a1abcb21973b4042f3773bf3552d88fdc5dec337095598ff"
         },
         {
           "path": "decoder_with_past_model.onnx",
-          "size": 1850479,
-          "sha256": "a2e9a87ff7563f5fc87fe8102188be37fb66771cf30970e649ca67be7f895497"
+          "size": 1850185,
+          "sha256": "bb1c12218cb4c443bad09838e2a1c74b0e64bb4cf3da7746908146d57e32b0f7"
         },
         {
           "path": "decoder_shared.onnx.data",
           "size": 203048944,
-          "sha256": "902314746ac629ae2ff584709c03eecdb0b3f7be4fb70ce0ff1bfbe66f14e574"
+          "sha256": "ae7481bd33374e888ee4ae8bac6f3993d566c1c13ddba2183b1e8f9119078d58"
         }
       ]
     }

@@ -2,6 +2,8 @@
 
 package io.github.dsyphr.screens.home
 
+import com.google.firebase.database.FirebaseDatabase
+
 
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
@@ -37,7 +39,6 @@ import com.google.firebase.Timestamp
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.ValueEventListener
-import com.google.firebase.database.database
 import io.github.dsyphr.dataClasses.DatabaseMessageItem
 import io.github.dsyphr.enums.ReadStatus
 import io.github.dsyphr.screens.chat.current_userID
@@ -54,7 +55,7 @@ data class ContactWithLastMessage(
 
 @Composable
 fun HomeScreen(onContactClick: (String, String) -> Unit = {_, _ ->}, navController: NavController, uid: String?) {
-    val db = Firebase.database.reference.child("users").child(uid!!).child("contacts")
+    val db = FirebaseDatabase.getInstance().reference.child("users").child(uid!!).child("contacts")
     val contactsWithMessages = remember { mutableStateListOf<ContactWithLastMessage>() }
 
     db.addValueEventListener(object : ValueEventListener {
@@ -76,7 +77,7 @@ fun HomeScreen(onContactClick: (String, String) -> Unit = {_, _ ->}, navControll
             tempContacts.forEach { contact ->
                 val chatId = generateChatId(current_userID, contact.contactId)
 
-                Firebase.database.reference
+                FirebaseDatabase.getInstance().reference
                     .child("chats")
                     .child(chatId)
                     .child("lastmessage")

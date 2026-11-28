@@ -19,11 +19,10 @@ The chat app (`:app`) consumes `:translation-android` through the existing
 | Indic→English | `ai4bharat/indictrans2-indic-en-dist-200M` | ~234 MB |
 | English→Indic | `ai4bharat/indictrans2-en-indic-dist-200M` | ~282 MB |
 
-The checked-in manifest points at the MIT-licensed community INT8 ONNX
-conversion (`hari31416/...-ONNX-int8`) so the demo works immediately. The
-`export-models` workflow exports and quantises the official gated weights into
-the same five-file layout; point `translation-android/src/main/assets/it2/manifest.json`
-at that bundle when it is published.
+The checked-in manifest points at the official exported bundle
+[`animeshpthk/dsyphr-indictrans2-mobile`](https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile)
+(MIT), produced by `export-models.yml` from the gated AI4Bharat weights. The
+manifest contains both directions and SHA-256 verification.
 
 ### Per-direction files
 
@@ -70,7 +69,13 @@ Bengali is transliterated mechanically using the Unicode offset mapping from
 
 ## Build and run
 
-Prerequisites: Android SDK 35, build-tools 35, JDK 17+.
+Prerequisites: JDK 17+, Android SDK platform 37.2 (preview channel) and
+build-tools 37.0.0. Latest AndroidX/Compose requires compileSdk 37.2; the app
+targets stable API 36.
+
+```bash
+sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
+```
 
 ```bash
 ./gradlew :translation-core:test
@@ -111,8 +116,8 @@ pages first). It:
 5. quantises to INT8 and benchmarks against FP32,
 6. builds a manifest and uploads the bundle (optionally to Hugging Face).
 
-Until that runs, the app uses the community INT8 bundle in the checked-in
-manifest.
+The current checked-in manifest already points at that published official
+bundle.
 
 ## Performance
 
@@ -120,17 +125,17 @@ Measured on the JVM (Linux, 2 ORT threads, model already loaded):
 
 | Pair | Latency |
 |---|---|
-| Hindi→English | ~78 ms |
-| English→Hindi | ~73 ms |
+| Hindi→English | ~105 ms |
+| English→Hindi | ~105 ms |
 | Bengali→English | ~80 ms |
-| Sequential batch of 5 | ~309 ms total |
+| Sequential batch of 5 | ~388 ms total |
 
 Measured on a Redmi Note 11 (arm64, Android 13, demo APK, INT8):
 
 | Case | Result |
 |---|---|
-| Hindi→English, 3-line message | **508 ms** |
-| Hindi→English, sequential batch of 3 | **510 ms total** |
+| Hindi→English, 3-line message | **498 ms** |
+| Hindi→English, sequential batch of 3 | **477 ms total** |
 | English→Hindi, single sentence | **236 ms** |
 
 Memory on the same device:

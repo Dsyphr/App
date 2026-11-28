@@ -1,5 +1,7 @@
 package io.github.dsyphr.screens.loginScreen
 
+import com.google.firebase.database.FirebaseDatabase
+
 
 import android.annotation.SuppressLint
 import android.widget.Toast
@@ -43,16 +45,13 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
-import com.google.android.gms.auth.api.Auth
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.auth
 import com.google.firebase.database.DatabaseReference
-import com.google.firebase.database.database
 import io.github.dsyphr.dataClasses.UserProfile
 
 
-private val db = Firebase.database.reference
+private val db = FirebaseDatabase.getInstance().reference
 
 fun writeNewUser(userId: String, name: String, email: String) {
     val user = UserProfile(name, email = email)
@@ -166,12 +165,12 @@ fun SignupScreen(navController: NavController) {
             Button(
                 onClick = {
 
-                    Firebase.auth.createUserWithEmailAndPassword(email.trim(), password.trim())
+                    FirebaseAuth.getInstance().createUserWithEmailAndPassword(email.trim(), password.trim())
                         .addOnCompleteListener { task ->
-                            val user = Firebase.auth.currentUser
+                            val user = FirebaseAuth.getInstance().currentUser
                             if (task.isSuccessful) {
                                 // Get the newly created user from the task result
-                                val user = Firebase.auth.currentUser
+                                val user = FirebaseAuth.getInstance().currentUser
 
                                 // Ensure the user is not null and get the UID
                                 user?.let {

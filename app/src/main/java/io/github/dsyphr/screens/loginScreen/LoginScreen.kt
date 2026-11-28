@@ -1,5 +1,7 @@
 package io.github.dsyphr.screens.loginScreen
 
+import com.google.firebase.auth.FirebaseAuth
+
 import android.R.attr.padding
 import android.widget.Toast
 import io.github.dsyphr.R
@@ -47,7 +49,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.google.firebase.Firebase
-import com.google.firebase.auth.auth
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,15 +129,15 @@ fun LoginScreen(navController: NavController) {
             )
             Button(
                 onClick = {
-                    Firebase.auth.signInWithEmailAndPassword(email.trim(), password).addOnCompleteListener { task ->
-                        if(task.isSuccessful && Firebase.auth.currentUser?.isEmailVerified == true){
+                    FirebaseAuth.getInstance().signInWithEmailAndPassword(email.trim(), password).addOnCompleteListener { task ->
+                        if(task.isSuccessful && FirebaseAuth.getInstance().currentUser?.isEmailVerified == true){
                             navController.navigate("home")
                         }else{
-                            if(Firebase.auth.currentUser == null){
+                            if(FirebaseAuth.getInstance().currentUser == null){
                                 Toast.makeText(context,  "Email or password is incorrect", Toast.LENGTH_SHORT).show()
                             }else{
-                                if(Firebase.auth.currentUser?.isEmailVerified == false){
-                                    Firebase.auth.currentUser?.sendEmailVerification()
+                                if(FirebaseAuth.getInstance().currentUser?.isEmailVerified == false){
+                                    FirebaseAuth.getInstance().currentUser?.sendEmailVerification()
                                         ?.addOnCompleteListener { task ->
                                             if(task.isSuccessful){
                                                 Toast.makeText(context,  "A verification link has been sent to your email", Toast.LENGTH_SHORT).show()

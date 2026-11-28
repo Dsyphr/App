@@ -1,5 +1,7 @@
 package io.github.dsyphr.screens.home
 
+import com.google.firebase.database.FirebaseDatabase
+
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -40,7 +42,6 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.google.firebase.Firebase
-import com.google.firebase.database.database
 import io.github.dsyphr.R
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -56,7 +57,7 @@ fun AddContact(navController: NavController, currentUid: String?){
     var userID: String? by remember {
         mutableStateOf("")
     }
-    val database = Firebase.database.reference
+    val database = FirebaseDatabase.getInstance().reference
     suspend fun findUserIDbyUsername(username: String): String? =
         database.child("users").get().await().children
             .firstOrNull { it.child("username").getValue(String::class.java) == username }?.key

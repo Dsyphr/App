@@ -1,5 +1,7 @@
 package io.github.dsyphr
 
+import com.google.firebase.auth.FirebaseAuth
+
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
@@ -26,7 +28,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
-import com.google.firebase.auth.auth
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.screens.chat.ChatScreen
 import io.github.dsyphr.screens.home.AddContact
@@ -83,7 +84,7 @@ class MainActivity : ComponentActivity() {
                     var start by remember {
                         mutableStateOf("")
                     }
-                    if (Firebase.auth.currentUser != null && Firebase.auth.currentUser?.isEmailVerified == true) {
+                    if (FirebaseAuth.getInstance().currentUser != null && FirebaseAuth.getInstance().currentUser?.isEmailVerified == true) {
                         start = "home"
                     } else {
                         start = "login"
@@ -99,7 +100,7 @@ class MainActivity : ComponentActivity() {
                         composable(
                             "addContact",
                         ) {
-                            AddContact(navController, Firebase.auth.currentUser?.uid)
+                            AddContact(navController, FirebaseAuth.getInstance().currentUser?.uid)
                         }
                         composable(
                             "signup",
@@ -115,7 +116,7 @@ class MainActivity : ComponentActivity() {
                             HomeScreen(
                                 onContactClick = { username, uid -> navController.navigate("contact/$username/$uid") },
                                 navController,
-                                Firebase.auth.currentUser?.uid
+                                FirebaseAuth.getInstance().currentUser?.uid
                             )
 
                         }

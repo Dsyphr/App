@@ -1,5 +1,8 @@
 package io.github.dsyphr.screens.chat
 
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.database.FirebaseDatabase
+
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -17,11 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.google.firebase.Firebase
 import com.google.firebase.Timestamp
-import com.google.firebase.auth.auth
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.ValueEventListener
-import com.google.firebase.database.database
 import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.dataClasses.DatabaseMessageItem
 import io.github.dsyphr.dataClasses.MessageItem
@@ -43,7 +44,7 @@ fun generateChatId(uid1: String, uid2: String): String {
     return if (uid1 < uid2) "${uid1}_${uid2}" else "${uid2}_${uid1}"
 }
 
-val current_userID = Firebase.auth.currentUser?.uid.toString()
+val current_userID = FirebaseAuth.getInstance().currentUser?.uid.toString()
 
 private suspend fun loadChatMessages(
     snapshot: DataSnapshot,
@@ -65,7 +66,7 @@ private suspend fun loadChatMessages(
         .map { senderId ->
             async {
                 senderId to (runCatching {
-                    Firebase.database.reference.child("users").child(senderId)
+                    FirebaseDatabase.getInstance().reference.child("users").child(senderId)
                         .child("username").get().await().value?.toString()
                 }.getOrNull() ?: "Unknown")
             }
@@ -89,7 +90,7 @@ private suspend fun loadChatMessages(
 @Composable
 fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Unit = {}) {
     val currentChatId = generateChatId(current_userID, secondUser.uid)
-    val database = Firebase.database.reference.child("chats").child(currentChatId).child("messages")
+    val database = FirebaseDatabase.getInstance().reference.child("chats").child(currentChatId).child("messages")
     val context = LocalContext.current
     val translationManager = remember { TranslationManager.getInstance(context) }
     val scope = rememberCoroutineScope()
@@ -334,7 +335,7 @@ fun BasicChatInput(
     val translationManager = remember { TranslationManager.getInstance(context) }
     val scope = rememberCoroutineScope()
     var message by remember { mutableStateOf("") }
-    val database = Firebase.database.reference.child("chats").child(currentChatId).child("messages")
+    val database = FirebaseDatabase.getInstance().reference.child("chats").child(currentChatId).child("messages")
     var sending by remember { mutableStateOf(false) }
 
     Row(
@@ -375,7 +376,7 @@ fun BasicChatInput(
 
                 scope.launch {
                     try {
-                        Firebase.database.reference.child("chats").child(currentChatId)
+                        FirebaseDatabase.getInstance().reference.child("chats").child(currentChatId)
                             .child("lastmessage").setValue(pending).await()
                         messageRef.setValue(pending).await()
 
