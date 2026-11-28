@@ -60,10 +60,12 @@ The Android client sets the same scheme/host and uses PKCE. If the app scheme is
 missing from the allow list, Supabase falls back to the Site URL and the OAuth
 code is lost (for example, a redirect to `localhost:3000`).
 
-**Email confirmation:** the project currently has confirmation enabled, so the
-signup trigger creates a username from the email prefix and the user confirms
-before signing in. The app does **not** resend confirmation emails on every
-login attempt; repeated sends to invalid addresses cause bounce-backs.
+**Email confirmation:** for the beta, the project has
+`mailer_autoconfirm: true`, so signup returns a session immediately and no auth
+email is sent. This avoids the default mailer's bounce and rate limits. The app
+does **not** resend confirmation emails on every login attempt. Before public
+launch, configure custom SMTP and turn confirmation back on; the app already
+handles the unconfirmed state.
 
 ### Email deliverability
 
