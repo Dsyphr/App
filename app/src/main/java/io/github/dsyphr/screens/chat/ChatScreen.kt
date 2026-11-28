@@ -115,8 +115,18 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                     val items = loadChatMessages(dataSnapshot, "Unknown")
                     rawItems.clear()
                     rawItems.addAll(items)
+                    // Keep already-translated rows stable; only new messages
+                    // start with their original text.
+                    val previous = displayItems.associateBy {
+                        Triple(it.originalMessage, it.seconds, it.sender.uid)
+                    }
                     displayItems.clear()
-                    displayItems.addAll(items.map { it.copy(message = it.originalMessage) })
+                    displayItems.addAll(
+                        items.map { item ->
+                            val prior = previous[Triple(item.originalMessage, item.seconds, item.sender.uid)]
+                            item.copy(message = prior?.message ?: item.originalMessage)
+                        }
+                    )
                 }
             }
 
