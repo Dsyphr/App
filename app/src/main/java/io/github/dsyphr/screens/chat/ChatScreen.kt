@@ -1,6 +1,12 @@
 package io.github.dsyphr.screens.chat
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,6 +31,8 @@ import io.github.dsyphr.ui.chat.ChatEvent
 import io.github.dsyphr.ui.chat.ChatUiState
 import io.github.dsyphr.ui.chat.ChatViewModel
 import io.github.dsyphr.ui.components.Avatar
+import io.github.dsyphr.ui.components.LoadingState
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
 
@@ -52,6 +60,16 @@ fun ChatScreen(
     )
     val state by chatViewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
+    var animateMessages by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) {
+            delay(350)
+            animateMessages = true
+        } else {
+            animateMessages = false
+        }
+    }
 
     LaunchedEffect(chatViewModel) {
         chatViewModel.events.collect { event ->
@@ -140,7 +158,11 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(top = innerPadding.calculateTopPadding()),
         ) {
-            if (state.searchOpen) {
+            AnimatedVisibility(
+                visible = state.searchOpen,
+                enter = fadeIn(tween(180)) + expandVertically(tween(220)),
+                exit = fadeOut(tween(160)) + shrinkVertically(tween(220)),
+            ) {
                 OutlinedTextField(
                     value = state.searchQuery,
                     onValueChange = chatViewModel::onSearchQueryChange,
@@ -168,19 +190,22 @@ fun ChatScreen(
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
 
-            if (state.visibleMessages.isEmpty() && !state.isLoading) {
-                Text(
-                    if (state.searchQuery.isBlank()) {
-                        "No messages yet."
-                    } else {
-                        "No messages match \"${state.searchQuery.trim()}\"."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(24.dp),
-                )
-            }
+            if (state.isLoading && state.messages.isEmpty()) {
+                LoadingState("Loading conversation…", Modifier.weight(1f))
+            } else {
+                if (state.visibleMessages.isEmpty()) {
+                    Text(
+                        if (state.searchQuery.isBlank()) {
+                            "No messages yet."
+                        } else {
+                            "No messages match \"${state.searchQuery.trim()}\"."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(24.dp),
+                    )
+                }
 
-            LazyColumn(
+                LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 reverseLayout = true,
@@ -192,7 +217,9 @@ fun ChatScreen(
                     MessageCard(
                         messageItem = messageItem,
                         secondUser = secondUser,
-                        modifier = Modifier.animateItem(),
+                        modifier = Modifier.then(
+                            if (animateMessages) Modifier.animateItem() else Modifier
+                        ),
                     )
                 }
                 if (state.isLoadingOlder && !state.searchOpen) {
@@ -209,6 +236,7 @@ fun ChatScreen(
                             )
                         }
                     }
+                }
                 }
             }
         }

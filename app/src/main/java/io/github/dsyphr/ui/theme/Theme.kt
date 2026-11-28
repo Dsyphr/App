@@ -1,6 +1,5 @@
 package io.github.dsyphr.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -46,9 +45,13 @@ private val LightColorScheme = lightColorScheme(
     error = Color(0xFFBE123C),
 )
 
+/**
+ * Dark-only for now. The light scheme remains available for the future theme
+ * pass, but every shipped surface assumes the Quiet Signal dark canvas.
+ */
 @Composable
 fun DsyphrTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(

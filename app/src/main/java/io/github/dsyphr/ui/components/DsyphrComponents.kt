@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -239,7 +240,14 @@ fun ListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .defaultMinSize(minHeight = 56.dp)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                }
+            )
             .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(DsyphrSpacing.md),
@@ -365,12 +373,13 @@ fun EmptyState(
 fun LoadingState(message: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(DsyphrSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DsyphrSpacing.md),
+        verticalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator(color = DsyphrColors.Primary, strokeWidth = 2.dp)
+        Spacer(Modifier.height(DsyphrSpacing.md))
         Text(message, style = MaterialTheme.typography.bodySmall, color = DsyphrColors.TextSecondary)
     }
 }

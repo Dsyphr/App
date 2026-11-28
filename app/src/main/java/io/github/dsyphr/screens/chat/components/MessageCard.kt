@@ -1,5 +1,6 @@
 package io.github.dsyphr.screens.chat.components
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -53,6 +54,7 @@ fun MessageCard(
             modifier = Modifier
                 .widthIn(max = 320.dp)
                 .clip(shape)
+                .animateContentSize()
                 .then(
                     if (isMine) {
                         Modifier.background(
@@ -66,6 +68,7 @@ fun MessageCard(
                 )
                 .combinedClickable(
                     onClick = {},
+                    onLongClickLabel = "Show original text",
                     onLongClick = { translatedOrOriginal = !translatedOrOriginal },
                 )
                 .padding(horizontal = DsyphrSpacing.lg, vertical = DsyphrSpacing.md),

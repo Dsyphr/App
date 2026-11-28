@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -25,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.dsyphr.DsyphrApplication
@@ -57,6 +60,16 @@ fun HomeScreen(
         factory = factory,
     )
     val state by homeViewModel.uiState.collectAsState()
+    var animateItems by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.isLoading, state.contacts.isNotEmpty()) {
+        if (!state.isLoading && state.contacts.isNotEmpty()) {
+            delay(350)
+            animateItems = true
+        } else if (state.contacts.isEmpty()) {
+            animateItems = false
+        }
+    }
 
     LifecycleResumeEffect(homeViewModel) {
         homeViewModel.refresh()
@@ -156,7 +169,7 @@ fun HomeScreen(
                         items(state.visibleContacts, key = { it.contactId }) { item ->
                             ContactListItem(
                                 modifier = Modifier
-                                    .animateItem()
+                                    .then(if (animateItems) Modifier.animateItem() else Modifier)
                                     .combinedClickable {
                                         onContactClick(item.username, item.contactId)
                                     },
