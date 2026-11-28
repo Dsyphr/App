@@ -71,6 +71,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
     val scope = rememberCoroutineScope()
 
     val rawItems = remember { mutableStateListOf<MessageItem>() }
+    val channelName = remember(chatId) { "messages:$chatId:${java.util.UUID.randomUUID()}" }
     val displayItems = remember { mutableStateListOf<MessageItem>() }
     var currentUsername by remember { mutableStateOf("You") }
     var displayLanguage by remember { mutableStateOf<AppLanguage?>(null) }
@@ -112,7 +113,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
 
     DisposableEffect(chatId) {
         val supabase = SupabaseProvider.supabase
-        val channel = supabase.channel("messages:$chatId")
+        val channel = supabase.channel(channelName)
         val changes = channel.postgresChangeFlow<PostgresAction>("public") {
             table = "messages"
             filter("chat_id", FilterOperator.EQ, chatId)
@@ -147,7 +148,9 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
         }
         onDispose {
             job.cancel()
-            scope.launch { runCatching { channel.unsubscribe() } }
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching { channel.unsubscribe() }
+            }
         }
     }
 
