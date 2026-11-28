@@ -1,33 +1,31 @@
 package io.github.dsyphr.screens.home
 
 import android.widget.Toast
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.dsyphr.DsyphrApplication
-import io.github.dsyphr.R
+import io.github.dsyphr.ui.components.DsyphrTextField
+import io.github.dsyphr.ui.components.DsyphrTopBar
+import io.github.dsyphr.ui.components.PrimaryButton
+import io.github.dsyphr.ui.components.SectionHeader
+import io.github.dsyphr.ui.components.SurfaceCard
 import io.github.dsyphr.ui.home.AddContactEvent
 import io.github.dsyphr.ui.home.AddContactViewModel
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddContact(navController: NavController, currentUid: String?) {
     val context = LocalContext.current
@@ -61,70 +59,52 @@ fun AddContact(navController: NavController, currentUid: String?) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        Box(modifier = Modifier.width(8.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.logo2),
-                            contentDescription = "Logo of Dsyphr",
-                            modifier = Modifier.size(40.dp),
-                        )
-                        Box(modifier = Modifier.width(12.dp))
-                        Text(
-                            "Dsyphr",
-                            style = TextStyle(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
-                                )
-                            ),
-                            fontSize = 30.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                        )
-                    }
-                },
+            DsyphrTopBar(
+                title = "New contact",
+                onBack = { navController.popBackStack() },
             )
         },
+        containerColor = DsyphrColors.Canvas,
     ) { padding ->
         Column(
             modifier = Modifier
                 .padding(padding)
-                .background(color = MaterialTheme.colorScheme.background)
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .padding(horizontal = DsyphrSpacing.xl),
         ) {
             Text(
-                "Add a new contact",
-                style = TextStyle(color = MaterialTheme.colorScheme.primary, fontSize = 20.sp),
+                "Add someone by their Dsyphr username. They'll appear in your conversations once you say hello.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = DsyphrColors.TextSecondary,
+                modifier = Modifier.padding(top = DsyphrSpacing.md),
             )
-            Spacer(modifier = Modifier.size(16.dp))
 
-            OutlinedTextField(
-                value = state.username,
-                onValueChange = viewModel::onUsernameChange,
-                label = { Text("Username") },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = !state.loading,
-            )
-            Spacer(modifier = Modifier.padding(16.dp))
+            SectionHeader("Username")
 
-            Button(
-                onClick = viewModel::addContact,
-                enabled = state.username.isNotEmpty() && !state.loading,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                if (state.loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                    )
-                } else {
-                    Text("Add contact", color = MaterialTheme.colorScheme.onPrimary)
-                }
+            SurfaceCard(modifier = Modifier.fillMaxWidth()) {
+                DsyphrTextField(
+                    value = state.username,
+                    onValueChange = viewModel::onUsernameChange,
+                    label = "Username",
+                    placeholder = "e.g. priya.nair",
+                    enabled = !state.loading,
+                )
+                Spacer(Modifier.height(DsyphrSpacing.md))
+                PrimaryButton(
+                    text = "Add contact",
+                    onClick = viewModel::addContact,
+                    enabled = state.username.isNotBlank() && !state.loading,
+                    loading = state.loading,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
+
+            Text(
+                "Usernames are unique and not case-sensitive.",
+                style = MaterialTheme.typography.labelSmall,
+                color = DsyphrColors.TextMuted,
+                modifier = Modifier.padding(top = DsyphrSpacing.md),
+            )
         }
     }
 }

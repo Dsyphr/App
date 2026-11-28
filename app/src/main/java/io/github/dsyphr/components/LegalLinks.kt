@@ -47,7 +47,10 @@ fun LegalFooter(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Row(horizontalArrangement = Arrangement.Center) {
+        Row(
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             TextButton(onClick = { DsyphrLinks.open(context, DsyphrLinks.TERMS) }) {
                 Text("Terms", style = MaterialTheme.typography.bodySmall)
             }
