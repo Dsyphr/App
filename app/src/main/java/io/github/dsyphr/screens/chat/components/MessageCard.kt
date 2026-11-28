@@ -56,7 +56,7 @@ fun MessageCard(
                 .then(
                     if (isMine) {
                         Modifier.background(
-                            Brush.horizontalGradient(DsyphrColors.BrandGradient)
+                            Brush.horizontalGradient(DsyphrColors.OwnBubbleGradient)
                         )
                     } else {
                         Modifier
@@ -77,7 +77,7 @@ fun MessageCard(
                     messageItem.originalMessage
                 },
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (isMine) Color(0xFF21052F) else DsyphrColors.TextPrimary,
+                color = if (isMine) DsyphrColors.OnOwnBubble else DsyphrColors.TextPrimary,
             )
         }
         Row(
