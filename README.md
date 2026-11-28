@@ -16,8 +16,9 @@ text is not sent to a translation API.
 [![Version](https://img.shields.io/badge/version-0.9.99--preview-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Status:** `v0.9.99` pre-release. The Android app is feature-complete for the
-> beta; Play Console work and the public `v1.0.0` are still on hold.
+> **Status:** `v0.9.99` pre-release. The 1.0 build is distributed as a signed
+> APK from GitHub Releases. Play Store submission is **not** part of 1.0; the
+> AAB is kept for a later store release.
 
 ## Screens
 
@@ -27,6 +28,19 @@ text is not sent to a translation API.
 
 More screens — settings, add contact, sign in, sign up and a contact sheet — are
 in [`docs/design/demo/`](docs/design/demo/).
+
+## Install
+
+1. Open [GitHub Releases](https://github.com/Dsyphr/App/releases) and download
+   `Dsyphr.apk` (or the versioned `Dsyphr-x.y.z.apk`). Once 1.0 is published the
+   stable link is `https://github.com/Dsyphr/App/releases/latest/download/Dsyphr.apk`.
+2. Compare it with `SHA256SUMS`.
+3. Allow installation from the browser/file manager, and uninstall any debug
+   build first because it uses a different signing key.
+4. Requires Android 8.0+ on `arm64-v8a` or `x86_64`.
+
+The APK is signed with the Dsyphr upload key. No Play Store account is needed,
+and no Play Services dependency is required beyond FCM notifications.
 
 ## What it does
 
@@ -244,11 +258,12 @@ is disabled, and the app is dark-only for now. Shared primitives live in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 29 app tests, demo + app debug APKs |
+| `translation-ci.yml` | push / PR | Translation tests, 30 app tests, demo + app debug APKs |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | `v*` tag or manual | Signed APK + AAB, signature checks, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |
 | `supabase-functions.yml` | manual | Deploys `delete-account` or `send-push` |
+| `supabase-rate-limits.yml` | manual, `main` only | Applies the hosted Auth rate limits |
 
 ### Versioning
 
@@ -277,8 +292,12 @@ RELEASE_KEY_PASSWORD="$(cat /path/to/password)" \
 ```
 
 Keystore custody, GitHub secrets and the release verification steps are in
-[RELEASE_SIGNING.md](RELEASE_SIGNING.md). Play Console upload is intentionally
-not automated.
+[RELEASE_SIGNING.md](RELEASE_SIGNING.md). The signed APK is the 1.0
+distribution artifact. Play Store submission is intentionally deferred, so the
+AAB is built and retained but not uploaded to Play as part of 1.0.
+
+Resend SMTP, Supabase limits, FCM fan-out and the launch checklist are covered
+in [docs/rate-limits.md](docs/rate-limits.md).
 
 ## Roadmap
 
@@ -293,16 +312,26 @@ not automated.
 - [x] Demo accounts, cropped screenshots, website gallery
 - [x] Signed release pipeline and versioned builds
 
-### `v1.0.0` — on hold
+### `v1.0.0` — signed APK release
 
-- [ ] Custom SMTP + email confirmation (beta currently auto-confirms)
-- [ ] CAPTCHA on signup and deliverability checks
-- [ ] Play Console listing, data-safety form and store review
+- [ ] Resend SMTP verified with SPF, DKIM and DMARC
+- [ ] Email confirmation enabled; `mailer_autoconfirm` off
+- [ ] Supabase auth limits applied and traffic guards migrated
+- [ ] Resend Pro and Supabase Pro sized for launch
 - [ ] Final device/regression pass and test-account cleanup
-- [ ] Publish the signed AAB
+- [ ] Publish the signed APK on GitHub Releases
+- [ ] Keep the AAB as the future Play Store artifact
+
+Play Store listing, data-safety submission and store review move to the post-1.0
+backlog. A CAPTCHA is also deferred: Supabase's global CAPTCHA needs a token on
+native sign-up and sign-in, and the current Kotlin client does not send one.
+Email confirmation + rate limits are the 1.0 gate; Play Integrity is the
+preferred native anti-abuse upgrade later.
 
 ### Later
 
+- Play Store listing and AAB submission
+- Play Integrity-gated signup if abuse appears
 - Santali (Ol Chiki) transliteration
 - Light theme and a user-selectable appearance
 - Screenshot/UI regression tests
@@ -315,7 +344,8 @@ not automated.
 | [supabase/README.md](supabase/README.md) | Schema, RLS, auth, Edge Functions, webhooks |
 | [docs/translation.md](docs/translation.md) | Model pipeline, export, parity, performance |
 | [docs/fcm-setup.md](docs/fcm-setup.md) | Firebase project, service account, testing |
-| [docs/play-data-safety.md](docs/play-data-safety.md) | Play data-safety answers |
+| [docs/rate-limits.md](docs/rate-limits.md) | Auth/email/message/FCM limits and launch capacity |
+| [docs/play-data-safety.md](docs/play-data-safety.md) | Future Play data-safety answers |
 | [docs/design/README.md](docs/design/README.md) | Tokens, components, motion, screenshots |
 | [RELEASE_SIGNING.md](RELEASE_SIGNING.md) | Keystore custody, secrets, release verification |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
@@ -327,8 +357,9 @@ not automated.
 - INT8 quantisation is lossy; parity reports are produced by the export
   workflow.
 - Santali is not exposed yet; 32-bit ABIs are unsupported.
-- The beta auto-confirms email addresses. Do not treat it as a public signup
-  service until custom SMTP, confirmation and CAPTCHA are enabled.
+- The beta currently auto-confirms email addresses. The 1.0 APK must ship with
+  Resend SMTP, confirmation and the rate limits from `docs/rate-limits.md`
+  enabled; do not distribute it as a public signup service before then.
 - Translation is automated and can make mistakes; it is not suitable for legal,
   medical or safety-critical communication.
 

@@ -7,7 +7,9 @@ import io.github.dsyphr.data.repo.AuthActions
 import io.github.dsyphr.data.repo.ProfileDirectory
 import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -18,6 +20,7 @@ private class FakeAuthActions(
     var available: Boolean = true,
 ) : AuthActions {
     var signedUp = false
+    var resendCalls = 0
     override fun currentUser(): UserInfo? = null
     override suspend fun signIn(email: String, password: String) {
         if (failSignIn) error("Invalid credentials")
@@ -27,7 +30,9 @@ private class FakeAuthActions(
         return null
     }
     override suspend fun signInWithGoogle() = Unit
-    override suspend fun resendSignupConfirmation(email: String) = Unit
+    override suspend fun resendSignupConfirmation(email: String) {
+        resendCalls += 1
+    }
 }
 
 private class FakeProfiles(var available: Boolean = true) : ProfileDirectory {
@@ -55,6 +60,24 @@ class AuthViewModelTest {
             vm.signIn("a@b.com", "password")
             advanceUntilIdle()
             assertEquals(LoginEvent.Error("Sign in failed"), awaitItem())
+        }
+    }
+
+    @Test fun resendConfirmationStartsCooldown() = runTest(mainDispatcherRule.testDispatcher) {
+        val auth = FakeAuthActions()
+        val vm = LoginViewModel(auth)
+        vm.events.test {
+            vm.resendConfirmation("a@b.com")
+            runCurrent()
+            assertEquals(LoginEvent.ConfirmationResent, awaitItem())
+            assertEquals(60, vm.uiState.value.resendCooldownSeconds)
+            assertEquals(1, auth.resendCalls)
+
+            advanceTimeBy(1_000)
+            runCurrent()
+            vm.resendConfirmation("a@b.com")
+            runCurrent()
+            assertEquals(1, auth.resendCalls)
         }
     }
 
