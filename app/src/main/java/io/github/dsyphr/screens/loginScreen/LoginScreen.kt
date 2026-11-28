@@ -24,6 +24,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,20 +43,40 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dsyphr.R
 import io.github.dsyphr.components.LegalFooter
-import io.github.dsyphr.data.repo.AuthRepository
-import kotlinx.coroutines.launch
+import io.github.dsyphr.DsyphrApplication
+import io.github.dsyphr.ui.auth.LoginEvent
+import io.github.dsyphr.ui.auth.LoginViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LoginScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val auth = remember { AuthRepository() }
+    val app = context.applicationContext as DsyphrApplication
+    val factory = remember { LoginViewModel.factory(app.container) }
+    val viewModel: LoginViewModel = viewModel(key = "login", factory = factory)
+    val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                LoginEvent.NeedsConfirmation -> Toast.makeText(
+                    context,
+                    "Please verify your email before signing in.",
+                    Toast.LENGTH_LONG,
+                ).show()
+                is LoginEvent.Error -> Toast.makeText(
+                    context,
+                    event.message,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -103,7 +125,7 @@ fun LoginScreen(navController: NavController) {
                 onValueChange = { email = it },
                 label = { Text("Email") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             OutlinedTextField(
                 value = password,
@@ -111,58 +133,16 @@ fun LoginScreen(navController: NavController) {
                 label = { Text("Password") },
                 modifier = Modifier.fillMaxWidth(),
                 visualTransformation = PasswordVisualTransformation(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             Spacer(modifier = Modifier.padding(16.dp))
 
             Button(
-                onClick = {
-                    scope.launch {
-                        loading = true
-                        try {
-                            auth.signIn(email.trim(), password)
-                            val user = auth.currentUser()
-                            when {
-                                user == null -> Toast.makeText(
-                                    context, "Sign in failed", Toast.LENGTH_SHORT
-                                ).show()
-
-                                user.emailConfirmedAt == null -> {
-                                    // Do not send another confirmation email on every
-                                    // login attempt: repeated sends to invalid or
-                                    // abandoned addresses cause bounce-backs and can
-                                    // get the project's email sending restricted.
-                                    Toast.makeText(
-                                        context,
-                                        "Please verify your email before signing in.",
-                                        Toast.LENGTH_LONG,
-                                    ).show()
-                                }
-
-                                else -> navController.navigate("home") {
-                                    popUpTo(0) { inclusive = true }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            val message = e.message ?: "Sign in failed"
-                            if (message.contains("confirm", ignoreCase = true)) {
-                                Toast.makeText(
-                                    context,
-                                    "Please verify your email before signing in.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            } else {
-                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                            }
-                        } finally {
-                            loading = false
-                        }
-                    }
-                },
-                enabled = password.isNotEmpty() && email.isNotEmpty() && !loading,
+                onClick = { viewModel.signIn(email, password) },
+                enabled = password.isNotEmpty() && email.isNotEmpty() && !state.loading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (loading) {
+                if (state.loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,
@@ -174,21 +154,8 @@ fun LoginScreen(navController: NavController) {
             }
 
             OutlinedButton(
-                onClick = {
-                    scope.launch {
-                        loading = true
-                        runCatching { auth.signInWithGoogle() }
-                            .onFailure {
-                                Toast.makeText(
-                                    context,
-                                    "Google sign-in failed: ${it.message}",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                            }
-                        loading = false
-                    }
-                },
-                enabled = !loading,
+                onClick = { viewModel.signInWithGoogle() },
+                enabled = !state.loading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp),
@@ -199,7 +166,7 @@ fun LoginScreen(navController: NavController) {
             TextButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = { navController.navigate("signup") },
-                enabled = !loading,
+                enabled = !state.loading,
             ) {
                 Text("Don't have an account? Sign up")
             }

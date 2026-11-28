@@ -23,6 +23,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,11 +42,12 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dsyphr.R
 import io.github.dsyphr.components.LegalFooter
-import io.github.dsyphr.data.repo.AuthRepository
-import io.github.dsyphr.data.repo.ProfileRepository
-import kotlinx.coroutines.launch
+import io.github.dsyphr.DsyphrApplication
+import io.github.dsyphr.ui.auth.SignupEvent
+import io.github.dsyphr.ui.auth.SignupViewModel
 
 @SuppressLint("SuspiciousIndentation")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,11 +57,31 @@ fun SignupScreen(navController: NavController) {
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
-    var loading by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val auth = remember { AuthRepository() }
-    val profiles = remember { ProfileRepository() }
+    val app = context.applicationContext as DsyphrApplication
+    val factory = remember { SignupViewModel.factory(app.container) }
+    val viewModel: SignupViewModel = viewModel(key = "signup", factory = factory)
+    val state by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                SignupEvent.NeedsConfirmation -> {
+                    Toast.makeText(
+                        context,
+                        "Check your email to confirm your account, then log in.",
+                        Toast.LENGTH_LONG,
+                    ).show()
+                    navController.popBackStack()
+                }
+                is SignupEvent.Error -> Toast.makeText(
+                    context,
+                    event.message,
+                    Toast.LENGTH_LONG,
+                ).show()
+            }
+        }
+    }
 
     Scaffold(
         topBar = {
@@ -107,14 +130,14 @@ fun SignupScreen(navController: NavController) {
                 onValueChange = { username = it },
                 label = { Text("Username") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it },
                 label = { Text("Email") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             OutlinedTextField(
                 value = password,
@@ -122,7 +145,7 @@ fun SignupScreen(navController: NavController) {
                 onValueChange = { password = it },
                 label = { Text("Password") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
             OutlinedTextField(
                 value = confirmPassword,
@@ -130,54 +153,19 @@ fun SignupScreen(navController: NavController) {
                 onValueChange = { confirmPassword = it },
                 label = { Text("Confirm Password") },
                 modifier = Modifier.fillMaxWidth(),
-                enabled = !loading,
+                enabled = !state.loading,
             )
 
             Spacer(modifier = Modifier.padding(16.dp))
             Button(
                 onClick = {
-                    if (password != confirmPassword) {
-                        Toast.makeText(context, "Passwords do not match", Toast.LENGTH_SHORT).show()
-                        return@Button
-                    }
-                    scope.launch {
-                        loading = true
-                        try {
-                            if (!profiles.isUsernameAvailable(username.trim())) {
-                                Toast.makeText(context, "Username is already taken", Toast.LENGTH_SHORT).show()
-                                return@launch
-                            }
-
-                            auth.signUp(email.trim(), password, username.trim())
-                            if (auth.currentUser() != null) {
-                                Toast.makeText(context, "Sign up successful", Toast.LENGTH_SHORT).show()
-                                navController.navigate("home") {
-                                    popUpTo(0) { inclusive = true }
-                                }
-                            } else {
-                                Toast.makeText(
-                                    context,
-                                    "Check your email to confirm your account, then log in.",
-                                    Toast.LENGTH_LONG,
-                                ).show()
-                                navController.popBackStack()
-                            }
-                        } catch (e: Exception) {
-                            Toast.makeText(
-                                context,
-                                "Sign up failed: ${e.message}",
-                                Toast.LENGTH_LONG,
-                            ).show()
-                        } finally {
-                            loading = false
-                        }
-                    }
+                    viewModel.signUp(username, email, password, confirmPassword)
                 },
                 enabled = username.isNotEmpty() && email.isNotEmpty() &&
-                    password.isNotEmpty() && password == confirmPassword && !loading,
+                    password.isNotEmpty() && password == confirmPassword && !state.loading,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                if (loading) {
+                if (state.loading) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp,

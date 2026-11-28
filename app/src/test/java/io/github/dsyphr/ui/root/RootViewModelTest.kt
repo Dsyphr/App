@@ -24,6 +24,8 @@ private class FakeAuthSession : AuthSessionSource {
 
 private class FakeDirectory : ProfileDirectory {
     override suspend fun findByUsername(username: String): ProfileDto? = null
+    override suspend fun isUsernameAvailable(username: String): Boolean = true
+
     override suspend fun findById(id: String): ProfileDto? =
         if (id == "other") ProfileDto("other", "bob") else null
 }
