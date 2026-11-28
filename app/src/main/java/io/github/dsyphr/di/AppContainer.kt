@@ -4,7 +4,11 @@ import android.content.Context
 import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.TranslationProvider
 import io.github.dsyphr.data.SupabaseProvider
+import io.github.dsyphr.data.repo.AuthRepository
+import io.github.dsyphr.data.repo.AuthSessionSource
 import io.github.dsyphr.data.repo.ChatProfileSource
+import io.github.dsyphr.data.repo.AndroidPushTokenRegistrar
+import io.github.dsyphr.data.repo.PushTokenRegistrar
 import io.github.dsyphr.data.repo.ContactsRepository
 import io.github.dsyphr.data.repo.ProfileDirectory
 import io.github.dsyphr.data.repo.SupabaseContactsRepository
@@ -23,7 +27,15 @@ class AppContainer(context: Context) {
         SupabaseChatRepository(SupabaseProvider.supabase)
     }
 
+    val authRepository: AuthRepository by lazy { AuthRepository() }
+
+    val authSession: AuthSessionSource get() = authRepository
+
     val profileRepository: ProfileRepository by lazy { ProfileRepository() }
+
+    val pushTokenRegistrar: PushTokenRegistrar by lazy {
+        AndroidPushTokenRegistrar(appContext)
+    }
 
     val profileSource: ChatProfileSource get() = profileRepository
 

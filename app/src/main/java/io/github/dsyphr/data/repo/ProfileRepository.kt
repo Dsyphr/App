@@ -18,7 +18,7 @@ class ProfileRepository : ChatProfileSource, ProfileDirectory {
             .decodeSingleOrNull()
     }
 
-    suspend fun findById(id: String): ProfileDto? =
+    override suspend fun findById(id: String): ProfileDto? =
         supabase.postgrest.from("profiles")
             .select(Columns.list("id", "username")) { filter { eq("id", id) } }
             .decodeSingleOrNull()
