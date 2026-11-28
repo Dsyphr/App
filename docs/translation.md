@@ -123,11 +123,26 @@ Measured on the JVM (Linux, 2 ORT threads, model already loaded):
 | Hindi→English | ~78 ms |
 | English→Hindi | ~73 ms |
 | Bengali→English | ~80 ms |
+| Sequential batch of 5 | ~309 ms total |
 
-Expected on a mid-range arm64 phone: **0.5–2 s per short message**, with a
-1–3 s session load on first use. Model RAM is roughly 250–500 MB per loaded
-direction; the app loads directions lazily. On-device numbers should be
-recorded from the demo (`adb logcat -s IT2Demo`).
+Measured on a Redmi Note 11 (arm64, Android 13, demo APK, INT8):
+
+| Case | Result |
+|---|---|
+| Hindi→English, 3-line message | **508 ms** |
+| Hindi→English, sequential batch of 3 | **510 ms total** |
+| English→Hindi, single sentence | **236 ms** |
+
+Memory on the same device:
+
+| Loaded state | PSS | Native heap |
+|---|---|---|
+| One direction | ~443 MB | ~273 MB |
+| Both directions | ~866 MB | ~632 MB |
+
+The first session load takes 1–3 s and hashes the downloaded files once. The
+app loads directions lazily, so an English-only reader loads no model and a
+Hindi/Bengali user ends up with both directions for reading + sending.
 
 ## Limitations
 
