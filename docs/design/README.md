@@ -7,11 +7,14 @@ Theme: **Quiet Signal** — near-black canvas, violet/fuchsia brand accent, cora
 - `ui/theme/Color.kt` — `DsyphrColors`
 - `ui/theme/Type.kt` — `DsyphrTypography`
 - `ui/theme/Dimens.kt` — spacing and `DsyphrShapes`
-- `ui/theme/Theme.kt` — Material 3 scheme (dynamic color disabled)
+- `ui/theme/Theme.kt` — Material 3 scheme, dynamic color disabled
+
+The app is **dark-only for now**. The light scheme remains in code for a future
+theme pass; shipped layouts assume the dark canvas.
 
 ## Components
 
-`ui/components/DsyphrComponents.kt` contains the shared primitives:
+`ui/components/DsyphrComponents.kt`:
 
 - `DsyphrTopBar`
 - `PrimaryButton`, `SecondaryButton`
@@ -21,8 +24,23 @@ Theme: **Quiet Signal** — near-black canvas, violet/fuchsia brand accent, cora
 - `EmptyState`, `LoadingState`, `ErrorBanner`
 - `DsyphrDialog`, `DsyphrBottomSheet`
 
-Screens are deliberately not restructured in Stage 0. Later stages consume these primitives one screen group at a time.
+## Stages
 
-## Screenshots
+| Stage | Scope | Screenshots |
+|---|---|---|
+| 0 | Tokens + components | `after-stage0-home.png` |
+| 1 | Login / Signup + navigation motion | `after-stage1-login.png`, `after-stage1-signup.png` |
+| 2 | Home / Chat | `after-stage2-home.png`, `after-stage2-chat.png` |
+| 3 | Settings / language sheet / delete dialog | `after-stage3-*.png` |
+| 4 | Accessibility, motion and final gallery | — |
 
-`before/` contains the pre-redesign captures. `after-stage0-home.png` shows the theme foundation; full screen-by-screen before/after captures follow each stage.
+`before/` contains the original captures.
+
+## Accessibility and motion
+
+- Rows have a 56dp minimum target and button role.
+- Chat bubbles announce a “Show original text” long-press action.
+- Message content animates size when toggling original/translation.
+- Chat search expands/collapses with fade + vertical expansion.
+- Screen transitions use shared-axis fade/slide; buttons crossfade loading state.
+- Icon-only controls have content descriptions; status is conveyed by text + icon, not colour alone.
