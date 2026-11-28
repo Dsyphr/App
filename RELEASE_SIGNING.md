@@ -88,7 +88,7 @@ cd /var/home/fine/gitclones/App
 export ANDROID_HOME=/home/fine/Android/Sdk
 PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
 
-VERSION_CODE=10000 VERSION_NAME=1.0.0 \
+VERSION_CODE=999 VERSION_NAME=0.9.99 \
 RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$PW" \
 RELEASE_KEY_ALIAS=dsyphr \
@@ -121,12 +121,16 @@ from a tag:
 
 | Tag | versionName | versionCode |
 |---|---|---|
+| `v0.9.99` | `0.9.99` | `999` |
 | `v1.0.0` | `1.0.0` | `10000` |
 | `v1.0.1` | `1.0.1` | `10001` |
 | `v1.1.0` | `1.1.0` | `10100` |
 
-Manual runs use the supplied `version_code`. Never reuse a code for a Play
-upload.
+Manual runs use the supplied `version_code`; the workflow defaults are
+`0.9.99` / `999`. Never reuse a code for a Play upload.
+
+`v0.9.99` is the current beta. `v1.0.0` is intentionally still a draft and
+should stay unpublished until the launch checklist in the README is complete.
 
 ## Release workflow
 
