@@ -5,6 +5,7 @@ package io.github.dsyphr.screens.home
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Settings
@@ -31,6 +32,8 @@ import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.enums.ReadStatus
 import io.github.dsyphr.screens.home.components.ChatSearchBar
 import io.github.dsyphr.screens.home.components.ContactListItem
+import io.github.dsyphr.ui.components.EmptyState
+import io.github.dsyphr.ui.components.SectionHeader
 import io.github.dsyphr.ui.home.HomeEvent
 import io.github.dsyphr.ui.home.HomeUiState
 import io.github.dsyphr.ui.home.HomeViewModel
@@ -103,12 +106,13 @@ fun HomeScreen(
             }
         },
         floatingActionButton = {
-            FloatingActionButton(
+            ExtendedFloatingActionButton(
                 containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = { navController.navigate("addContact") },
-            ) {
-                Icon(Icons.Filled.Create, contentDescription = "Create a chat")
-            }
+                icon = { Icon(Icons.Filled.Create, contentDescription = null) },
+                text = { Text("New chat") },
+            )
         },
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding)) {
@@ -131,26 +135,31 @@ fun HomeScreen(
                 }
 
                 else -> {
-                    LazyColumn {
+                    SectionHeader("Conversations")
+                    LazyColumn(contentPadding = PaddingValues(bottom = 96.dp)) {
                         if (state.visibleContacts.isEmpty()) {
                             item {
-                                Text(
-                                    if (state.searchQuery.isBlank()) {
-                                        "No contacts yet."
+                                EmptyState(
+                                    title = if (state.searchQuery.isBlank()) {
+                                        "No conversations yet"
                                     } else {
-                                        "No contacts match \"${state.searchQuery.trim()}\"."
+                                        "No matches"
                                     },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(24.dp),
+                                    message = if (state.searchQuery.isBlank()) {
+                                        "Start a chat with someone you know."
+                                    } else {
+                                        "Try a different name or message."
+                                    },
                                 )
                             }
                         }
-                        items(state.visibleContacts.size) { index ->
-                            val item = state.visibleContacts[index]
+                        items(state.visibleContacts, key = { it.contactId }) { item ->
                             ContactListItem(
-                                modifier = Modifier.combinedClickable {
-                                    onContactClick(item.username, item.contactId)
-                                },
+                                modifier = Modifier
+                                    .animateItem()
+                                    .combinedClickable {
+                                        onContactClick(item.username, item.contactId)
+                                    },
                                 name = item.username,
                                 last = item.lastMessage,
                                 readStatus = readStatusFor(item, userId),
