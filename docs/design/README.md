@@ -42,5 +42,7 @@ theme pass; shipped layouts assume the dark canvas.
 - Chat bubbles announce a “Show original text” long-press action.
 - Message content animates size when toggling original/translation.
 - Chat search expands/collapses with fade + vertical expansion.
+- Loading states are centered; list item animations are gated until initial content settles.
+- Outgoing screens fade/slide farther out so incoming content does not sit on top of ghost rows.
 - Screen transitions use shared-axis fade/slide; buttons crossfade loading state.
 - Icon-only controls have content descriptions; status is conveyed by text + icon, not colour alone.

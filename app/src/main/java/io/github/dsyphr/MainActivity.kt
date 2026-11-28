@@ -166,16 +166,16 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                 navController = navController,
                 startDestination = start,
                 enterTransition = {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(300)) { it / 6 }
+                    fadeIn(tween(240)) + slideInHorizontally(tween(320)) { it / 8 }
                 },
                 exitTransition = {
-                    fadeOut(tween(180)) + slideOutHorizontally(tween(300)) { -it / 8 }
+                    fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { -it / 3 }
                 },
                 popEnterTransition = {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(300)) { -it / 8 }
+                    fadeIn(tween(240)) + slideInHorizontally(tween(320)) { -it / 8 }
                 },
                 popExitTransition = {
-                    fadeOut(tween(180)) + slideOutHorizontally(tween(300)) { it / 6 }
+                    fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { it / 3 }
                 },
             ) {
                 composable("login") { LoginScreen(navController) }

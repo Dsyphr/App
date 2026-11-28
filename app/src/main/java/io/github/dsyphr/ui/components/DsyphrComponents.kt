@@ -373,12 +373,13 @@ fun EmptyState(
 fun LoadingState(message: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .padding(DsyphrSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(DsyphrSpacing.md),
+        verticalArrangement = Arrangement.Center,
     ) {
         CircularProgressIndicator(color = DsyphrColors.Primary, strokeWidth = 2.dp)
+        Spacer(Modifier.height(DsyphrSpacing.md))
         Text(message, style = MaterialTheme.typography.bodySmall, color = DsyphrColors.TextSecondary)
     }
 }
