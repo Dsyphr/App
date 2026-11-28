@@ -53,6 +53,7 @@ private class FakeProfileDirectory(
     var profile: ProfileDto? = null,
 ) : ProfileDirectory {
     override suspend fun findByUsername(username: String): ProfileDto? = profile
+    override suspend fun findById(id: String): ProfileDto? = profile?.takeIf { it.id == id }
 }
 
 private class FakeTranslation : TranslationProvider {
