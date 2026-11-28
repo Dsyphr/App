@@ -21,3 +21,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "Dsyphr"
 include(":app")
+include(":translation-core")
+include(":translation-android")
+include(":translation-demo")

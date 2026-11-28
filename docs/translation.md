@@ -1,0 +1,149 @@
+# On-device IndicTrans2 translation
+
+This document covers the translation subsystem that replaced ML Kit. It is
+split into three Gradle modules:
+
+| Module | Type | Responsibility |
+|---|---|---|
+| `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, ONNX engine, downloader, cache |
+| `:translation-android` | Android library | Model manifest/state, download orchestration, `IndicTranslationManager` |
+| `:translation-demo` | Android app | Standalone test UI (no Firebase/Supabase), single + batch translation |
+
+The chat app (`:app`) consumes `:translation-android` through the existing
+`TranslationManager` facade.
+
+## Models
+
+| Direction | Base model | INT8 bundle (5 files) |
+|---|---|---|
+| Indic→English | `ai4bharat/indictrans2-indic-en-dist-200M` | ~234 MB |
+| English→Indic | `ai4bharat/indictrans2-en-indic-dist-200M` | ~282 MB |
+
+The checked-in manifest points at the MIT-licensed community INT8 ONNX
+conversion (`hari31416/...-ONNX-int8`) so the demo works immediately. The
+`export-models` workflow exports and quantises the official gated weights into
+the same five-file layout; point `translation-android/src/main/assets/it2/manifest.json`
+at that bundle when it is published.
+
+### Per-direction files
+
+```
+encoder_model.onnx
+encoder_model.onnx.data
+decoder_model.onnx              # first decoding step, no KV cache
+decoder_with_past_model.onnx    # steps 2..N with KV cache
+decoder_shared.onnx.data        # shared by both decoder graphs
+```
+
+The compact tokenizer assets (vocab/merges/added tokens/properties) live in
+`translation-core/src/main/resources/it2/{indic_en,en_indic}/` and are bundled
+in the APK (~16 MB total).
+
+## Pipeline
+
+1. `IndicPreprocessor` normalises punctuation/digits, masks URLs/emails/numbers,
+   applies the Hindi/Bengali normaliser, tokenises, and transliterates Bengali
+   to Devanagari (and back after decoding).
+2. `BpeTokenizer` runs SentencePiece BPE with `Metaspace`/NFKC semantics and
+   prepends the source/target FLORES tags plus EOS.
+3. `IndicTransEngine` runs the ONNX encoder, then greedy decoding with the KV
+   cache. Hindi↔English needs one model; Hindi↔Bengali pivots through English.
+4. `TranslationCache` avoids re-running the model for repeated message text.
+
+Bengali is transliterated mechanically using the Unicode offset mapping from
+`indicnlp`; Hindi is already Devanagari and needs no transliteration.
+
+## Threading, batches and UI
+
+- `IndicTranslationManager.translate()` uses `Dispatchers.Default`; model
+  loading/downloading uses `Dispatchers.IO`. Callers never block the main
+  thread.
+- `translateBatch(texts, from, to)` processes the list **sequentially** under a
+  mutex, preserving order. One item failing does not abort the rest.
+- `batchProgress: StateFlow<BatchProgress>` reports `completed / total` and
+  `active`; the demo and chat show a progress bar.
+- The chat list is rendered immediately with original text and updated when the
+  batch finishes. Sending a message no longer waits for the English pivot: the
+  message is delivered first and the pivot is written in the background.
+- Model downloads are resumable (HTTP Range), SHA-256 verified, and expose
+  `Downloading/Ready/Failed` state.
+
+## Build and run
+
+Prerequisites: Android SDK 35, build-tools 35, JDK 17+.
+
+```bash
+./gradlew :translation-core:test
+./gradlew :translation-demo:assembleDebug
+./gradlew :app:assembleDebug
+```
+
+Install the demo on an arm64 device:
+
+```bash
+adb install -r translation-demo/build/outputs/apk/debug/translation-demo-debug.apk
+adb logcat -s IT2Demo
+```
+
+The demo downloads the INT8 bundle on first use (Wi-Fi recommended). After that
+it is fully offline.
+
+### Running the real ONNX tests
+
+The engine tests are skipped unless `IT2_MODEL_DIR` points at a directory with
+`indic_en/` and `en_indic/` bundles:
+
+```bash
+IT2_MODEL_DIR=/path/to/models ./gradlew :translation-core:test
+```
+
+## Exporting from the official weights
+
+`.github/workflows/export-models.yml` is a manual workflow. It needs an
+`HF_TOKEN` repository secret with read access to the two gated
+`ai4bharat/indictrans2-*-dist-200M` repos (accept the licence on the model
+pages first). It:
+
+1. clones the pinned `Hari31416/indictrans2-onnx-export` pipeline,
+2. exports fp32 ONNX,
+3. builds and validates the fast tokenizers,
+4. validates PyTorch ↔ ONNX parity,
+5. quantises to INT8 and benchmarks against FP32,
+6. builds a manifest and uploads the bundle (optionally to Hugging Face).
+
+Until that runs, the app uses the community INT8 bundle in the checked-in
+manifest.
+
+## Performance
+
+Measured on the JVM (Linux, 2 ORT threads, model already loaded):
+
+| Pair | Latency |
+|---|---|
+| Hindi→English | ~78 ms |
+| English→Hindi | ~73 ms |
+| Bengali→English | ~80 ms |
+
+Expected on a mid-range arm64 phone: **0.5–2 s per short message**, with a
+1–3 s session load on first use. Model RAM is roughly 250–500 MB per loaded
+direction; the app loads directions lazily. On-device numbers should be
+recorded from the demo (`adb logcat -s IT2Demo`).
+
+## Limitations
+
+- INT8 quantisation is lossy; the export workflow records parity/benchmark
+  reports. Validate on real chat text before switching the default manifest.
+- Two decoder graphs share a weight file on disk but ONNX Runtime keeps a
+  separate copy per session; expect higher RSS than the bundle size.
+- Bengali needs the Deva↔Beng transliteration tables; keeping only Hindi and
+  English would remove that code path.
+- 32-bit ABIs are not supported by the model path; the apps ship
+  `arm64-v8a`/`x86_64`.
+- The chat backend is still the old Firebase code. The Supabase/FCM migration
+  is a separate milestone.
+
+## Licensing
+
+IndicTrans2 is MIT (AI4Bharat, TMLR 2023). The ONNX export pipeline and the
+community INT8 conversion are MIT. Attribution is bundled in
+`translation-core/src/main/resources/it2/ATTRIBUTION.txt`.

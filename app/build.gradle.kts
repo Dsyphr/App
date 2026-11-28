@@ -2,8 +2,14 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    // firebase
-    id("com.google.gms.google-services")
+    // firebase (applied conditionally below so CI can build without a project)
+    id("com.google.gms.google-services") apply false
+}
+
+// The chat/auth backend is being moved off Firebase.  FCM still needs a
+// Firebase project, but compilation and the translation modules must not.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
 }
 
 android {
@@ -18,6 +24,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // The translation models are 200M-parameter int8 graphs; 32-bit
+            // processes are not supported for the on-device engine.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     buildTypes {
@@ -46,9 +58,8 @@ dependencies {
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.android.gms:play-services-auth:21.4.0")
     implementation("com.google.firebase:firebase-messaging")
-    implementation("com.google.mlkit:translate:17.0.2")
+    implementation(project(":translation-android"))
 // Optional: For better performance
-    implementation("com.google.android.gms:play-services-mlkit-language-id:17.0.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)

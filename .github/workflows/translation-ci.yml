@@ -1,0 +1,78 @@
+name: Translation CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build app + translation modules
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-35 build-tools;35.0.0"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Tokenizer + preprocessor tests
+        run: ./gradlew :translation-core:test --console=plain
+
+      - name: Translation demo APK
+        run: ./gradlew :translation-demo:assembleDebug --console=plain
+
+      - name: Chat app APK (Firebase plugin is conditional)
+        run: ./gradlew :app:assembleDebug --console=plain
+
+  model-parity:
+    name: Real ONNX parity (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Cache INT8 bundles
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/it2-models
+          key: it2-int8-community-2026-11-28
+
+      - name: Download INT8 bundles
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/it2-models"
+          mkdir -p "$root/indic_en" "$root/en_indic"
+          base1="https://huggingface.co/hari31416/indictrans2-indic-en-dist-200M-ONNX-int8/resolve/main"
+          base2="https://huggingface.co/hari31416/indictrans2-en-indic-dist-200M-ONNX-int8/resolve/main"
+          for f in encoder_model.onnx encoder_model.onnx.data decoder_model.onnx decoder_with_past_model.onnx decoder_shared.onnx.data; do
+            [ -s "$root/indic_en/$f" ] || curl -fL --retry 3 -o "$root/indic_en/$f" "$base1/$f"
+            [ -s "$root/en_indic/$f" ] || curl -fL --retry 3 -o "$root/en_indic/$f" "$base2/$f"
+          done
+
+      - name: Run engine parity tests
+        env:
+          IT2_MODEL_DIR: ${{ runner.temp }}/it2-models
+        run: ./gradlew :translation-core:test --console=plain

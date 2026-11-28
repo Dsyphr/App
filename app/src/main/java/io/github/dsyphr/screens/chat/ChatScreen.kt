@@ -1,6 +1,5 @@
 package io.github.dsyphr.screens.chat
 
-import android.content.res.Resources
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,13 +27,13 @@ import io.github.dsyphr.dataClasses.DatabaseMessageItem
 import io.github.dsyphr.dataClasses.MessageItem
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.screens.chat.components.MessageCard
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
+import io.github.dsyphr.translation.android.ModelDownloadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 enum class AppLanguage {
     HINDI, BENGALI, ENGLISH
@@ -46,93 +45,129 @@ fun generateChatId(uid1: String, uid2: String): String {
 
 val current_userID = Firebase.auth.currentUser?.uid.toString()
 
+private suspend fun loadChatMessages(
+    snapshot: DataSnapshot,
+    fallbackSenderId: String,
+): List<MessageItem> = withContext(Dispatchers.IO) {
+    val parsed = snapshot.children.mapNotNull { message ->
+        runCatching {
+            val senderId = message.child("senderID").value?.toString() ?: fallbackSenderId
+            val text = message.child("message").value?.toString() ?: return@runCatching null
+            val engText = message.child("engMessage").value?.toString()?.takeIf { it != "null" }
+            val seconds = message.child("timestamp").child("seconds").value as? Long ?: 0L
+            Triple(senderId, text, engText) to seconds
+        }.getOrNull()
+    }
+
+    // Resolve each distinct sender once, concurrently, instead of one serial
+    // database read per message.
+    val usernames = parsed.map { it.first.first }.toSet()
+        .map { senderId ->
+            async {
+                senderId to (runCatching {
+                    Firebase.database.reference.child("users").child(senderId)
+                        .child("username").get().await().value?.toString()
+                }.getOrNull() ?: "Unknown")
+            }
+        }
+        .awaitAll()
+        .toMap()
+
+    parsed.map { (triple, seconds) ->
+        val (senderId, text, engText) = triple
+        MessageItem(
+            message = engText ?: text,
+            sender = User(usernames[senderId] ?: "Unknown", uid = senderId),
+            seconds = seconds,
+            originalMessage = text,
+            pivotMessage = engText,
+        )
+    }.sortedByDescending { it.seconds }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Unit = {}) {
     val currentChatId = generateChatId(current_userID, secondUser.uid)
     val database = Firebase.database.reference.child("chats").child(currentChatId).child("messages")
-    val messageItems = remember { mutableStateListOf<MessageItem>() }
     val context = LocalContext.current
     val translationManager = remember { TranslationManager.getInstance(context) }
-    var transMessage by remember { mutableStateOf("") }
+    val scope = rememberCoroutineScope()
+
+    val rawItems = remember { mutableStateListOf<MessageItem>() }
+    val displayItems = remember { mutableStateListOf<MessageItem>() }
     var currentLanguage by remember { mutableStateOf(AppLanguage.HINDI) }
     var showLanguageMenu by remember { mutableStateOf(false) }
 
-    LaunchedEffect(currentChatId, currentLanguage) {
-        database.addValueEventListener(object : ValueEventListener {
+    val batchProgress by translationManager.batchProgressFlow().collectAsState()
+    val modelState by translationManager.modelState().collectAsState()
+    val activeDownload = modelState.values
+        .filterIsInstance<ModelDownloadState.Downloading>()
+        .maxByOrNull { it.totalBytes }
+    val modelLoading = modelState.values.any { it is ModelDownloadState.Loading }
+
+    // One listener per chat. Removing it on dispose avoids the old leak where
+    // every language toggle added another listener.
+    DisposableEffect(currentChatId) {
+        val listener = object : ValueEventListener {
             override fun onDataChange(dataSnapshot: DataSnapshot) {
-                val newMessages = mutableListOf<MessageItem>()
-                val usernameFetchJobs = mutableListOf<Deferred<Pair<String, DatabaseMessageItem>>>()
-
-                // First, collect all messages and prepare username fetch jobs
-                for (message in dataSnapshot.children) {
-                    val senderId = message.child("senderID").value.toString()
-                    val text = message.child("message").value.toString()
-                    val engText = message.child("engMessage").value.toString()
-                    val seconds = message.child("timestamp").child("seconds").value as Long
-                    val dbMessageItem = DatabaseMessageItem(
-                        message = text,
-                        senderID = senderId,
-                        timestamp = Timestamp(
-                            seconds = seconds,
-                            nanoseconds = 0
-                        ),
-                        engMessage = engText
-                    )
-
-                    val job = CoroutineScope(Dispatchers.IO).async {
-                        val username = try {
-                            Firebase.database.reference
-                                .child("users")
-                                .child(senderId)
-                                .child("username")
-                                .get()
-                                .await()
-                                .value.toString()
-                        } catch (e: Exception) {
-                            "Unknown"
-                        }
-                        username to dbMessageItem
-                    }
-                    usernameFetchJobs.add(job)
-                }
-
-                CoroutineScope(Dispatchers.Main).launch {
-                    usernameFetchJobs.awaitAll().forEach { (username, dbMessageItem) ->
-                        // Translate based on selected language
-                        transMessage = if (dbMessageItem.engMessage == null || dbMessageItem.engMessage == "null") {
-                            dbMessageItem.message
-                        } else {
-                            when (currentLanguage) {
-                                AppLanguage.HINDI -> translationManager.translateEnglishToHindi(
-                                    dbMessageItem.engMessage
-                                ).getOrDefault(dbMessageItem.message)
-                                AppLanguage.BENGALI -> translationManager.translateEnglishToBengali(
-                                    dbMessageItem.engMessage
-                                ).getOrDefault(dbMessageItem.message)
-                                AppLanguage.ENGLISH -> dbMessageItem.engMessage
-                            }
-                        }
-
-                        newMessages.add(
-                            MessageItem(
-                                transMessage,
-                                sender = User(username, uid = dbMessageItem.senderID),
-                                seconds = dbMessageItem.timestamp?.seconds,
-                                originalMessage = dbMessageItem.message,
-                            )
-                        )
-                    }
-
-                    messageItems.clear()
-                    messageItems.addAll(newMessages.sortedBy { it.seconds }.reversed())
+                scope.launch {
+                    val items = loadChatMessages(dataSnapshot, "Unknown")
+                    rawItems.clear()
+                    rawItems.addAll(items)
+                    displayItems.clear()
+                    displayItems.addAll(items.map { it.copy(message = it.originalMessage) })
                 }
             }
 
             override fun onCancelled(databaseError: DatabaseError) {
                 Toast.makeText(context, "Failed to load messages", Toast.LENGTH_SHORT).show()
             }
-        })
+        }
+        database.addValueEventListener(listener)
+        onDispose { database.removeEventListener(listener) }
+    }
+
+    // Translate only the pivots, sequentially, off the main thread.  The chat
+    // list is already visible with original text while this runs.
+    LaunchedEffect(rawItems.toList(), currentLanguage) {
+        val snapshot = rawItems.toList()
+        if (snapshot.isEmpty()) return@LaunchedEffect
+
+        if (currentLanguage == AppLanguage.ENGLISH) {
+            displayItems.clear()
+            displayItems.addAll(
+                snapshot.map { it.copy(message = it.pivotMessage ?: it.originalMessage) }
+            )
+            return@LaunchedEffect
+        }
+
+        val requestIndices = ArrayList<Int>()
+        val requestTexts = ArrayList<String>()
+        snapshot.forEachIndexed { index, item ->
+            val pivot = item.pivotMessage
+            if (!pivot.isNullOrBlank()) {
+                requestIndices += index
+                requestTexts += pivot
+            }
+        }
+        if (requestTexts.isEmpty()) return@LaunchedEffect
+
+        val results = translationManager.translateBatch(
+            texts = requestTexts,
+            from = AppLanguage.ENGLISH,
+            to = currentLanguage,
+        )
+
+        val updated = snapshot.toMutableList()
+        results.forEachIndexed { i, result ->
+            result.onSuccess { translated ->
+                val index = requestIndices[i]
+                updated[index] = updated[index].copy(message = translated)
+            }
+        }
+        displayItems.clear()
+        displayItems.addAll(updated)
     }
 
     Scaffold(
@@ -189,10 +224,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                             },
                             leadingIcon = {
                                 if (currentLanguage == AppLanguage.HINDI) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null
-                                    )
+                                    Icon(Icons.Default.Check, contentDescription = null)
                                 }
                             }
                         )
@@ -204,14 +236,10 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                             },
                             leadingIcon = {
                                 if (currentLanguage == AppLanguage.ENGLISH) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null
-                                    )
+                                    Icon(Icons.Default.Check, contentDescription = null)
                                 }
                             }
                         )
-
                         DropdownMenuItem(
                             text = { Text("বাংলা (Bengali)") },
                             onClick = {
@@ -220,10 +248,7 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
                             },
                             leadingIcon = {
                                 if (currentLanguage == AppLanguage.BENGALI) {
-                                    Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = null
-                                    )
+                                    Icon(Icons.Default.Check, contentDescription = null)
                                 }
                             }
                         )
@@ -246,13 +271,44 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, onBack: () -> Un
         },
         modifier = modifier.navigationBarsPadding()
     ) { innerPadding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            reverseLayout = true,
-            contentPadding = innerPadding
-        ) {
-            items(messageItems) { messageItem ->
-                MessageCard(messageItem, secondUser)
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (activeDownload != null) {
+                val total = activeDownload.totalBytes.coerceAtLeast(1)
+                Text(
+                    "Preparing translation model… " +
+                        "${activeDownload.downloadedBytes / (1024 * 1024)} / " +
+                        "${activeDownload.totalBytes / (1024 * 1024)} MB",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+                LinearProgressIndicator(
+                    progress = {
+                        (activeDownload.downloadedBytes.toFloat() / total).coerceIn(0f, 1f)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else if (modelLoading) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                Text(
+                    "Loading translation engine…",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                )
+            } else if (batchProgress.active) {
+                LinearProgressIndicator(
+                    progress = { batchProgress.fraction },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                reverseLayout = true,
+                contentPadding = innerPadding
+            ) {
+                items(displayItems) { messageItem ->
+                    MessageCard(messageItem, secondUser)
+                }
             }
         }
     }
@@ -267,7 +323,6 @@ fun BasicChatInput(
     val context = LocalContext.current
     val translationManager = remember { TranslationManager.getInstance(context) }
     val scope = rememberCoroutineScope()
-    var engMessage by remember { mutableStateOf("") }
     var message by remember { mutableStateOf("") }
     val database = Firebase.database.reference.child("chats").child(currentChatId).child("messages")
     var sending by remember { mutableStateOf(false) }
@@ -280,9 +335,7 @@ fun BasicChatInput(
         OutlinedTextField(
             shape = MaterialTheme.shapes.extraLarge,
             value = message,
-            onValueChange = { newMessage: String ->
-                message = newMessage
-            },
+            onValueChange = { newMessage: String -> message = newMessage },
             modifier = Modifier.weight(1f),
             placeholder = {
                 Text(
@@ -297,42 +350,54 @@ fun BasicChatInput(
 
         FilledIconButton(
             onClick = {
+                val text = message.trim()
+                if (text.isEmpty()) return@FilledIconButton
+
                 sending = true
-                if (message.trim() != "") {
-                    scope.launch {
-                        try {
-                            // Translate message based on current language
-                            engMessage = when (currentLanguage) {
-                                AppLanguage.HINDI -> translationManager.translateHindiToEnglish(message)
-                                    .getOrDefault("")
-                                AppLanguage.BENGALI -> translationManager.translateBengaliToEnglish(message)
-                                    .getOrDefault("")
-                                AppLanguage.ENGLISH -> message
+                val sentLanguage = currentLanguage
+                val pending = DatabaseMessageItem(
+                    message = text,
+                    senderID = current_userID,
+                    timestamp = Timestamp.now(),
+                    engMessage = if (sentLanguage == AppLanguage.ENGLISH) text else null,
+                )
+                val messageRef = database.push()
+
+                scope.launch {
+                    try {
+                        Firebase.database.reference.child("chats").child(currentChatId)
+                            .child("lastmessage").setValue(pending).await()
+                        messageRef.setValue(pending).await()
+
+                        message = ""
+                        sending = false
+
+                        // The English pivot is computed after the message is
+                        // already delivered; the sender never waits on the model.
+                        if (sentLanguage != AppLanguage.ENGLISH) {
+                            scope.launch {
+                                val english = when (sentLanguage) {
+                                    AppLanguage.HINDI ->
+                                        translationManager.translateHindiToEnglish(text)
+
+                                    AppLanguage.BENGALI ->
+                                        translationManager.translateBengaliToEnglish(text)
+
+                                    AppLanguage.ENGLISH -> Result.success(text)
+                                }.getOrNull()
+
+                                if (!english.isNullOrBlank()) {
+                                    runCatching {
+                                        messageRef.child("engMessage").setValue(english).await()
+                                    }
+                                }
                             }
-
-                            val messageToSend = DatabaseMessageItem(
-                                message = message.trim(),
-                                senderID = current_userID,
-                                timestamp = Timestamp.now(),
-                                engMessage = if (engMessage.isEmpty()) null else engMessage
-                            )
-
-                            Firebase.database.reference.child("chats").child(currentChatId)
-                                .child("lastmessage").setValue(messageToSend).await()
-
-                            database.push().setValue(messageToSend).await()
-
-                            message = ""
-                        } catch (e: Exception) {
-                            e.printStackTrace()
-                            Toast.makeText(
-                                context,
-                                "Failed to send message",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } finally {
-                            sending = false
                         }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        Toast.makeText(context, "Failed to send message", Toast.LENGTH_SHORT).show()
+                    } finally {
+                        sending = false
                     }
                 }
             },
