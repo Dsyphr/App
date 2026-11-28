@@ -150,5 +150,7 @@ see [docs/translation.md](docs/translation.md).
 
 ## Copyright
 
-Copyright (C) 2026 Animesh Pathak. Dsyphr is a project name used by Animesh
-Pathak; it is not a separate legal entity.
+Copyright (C) 2026 Animesh Pathak and Aarav Singh. Dsyphr is a project name used
+by Animesh Pathak and Aarav Singh; it is not a separate legal entity. See
+[COPYRIGHT](COPYRIGHT) for the project notice. The GPL-3.0 license text itself
+is kept verbatim in [LICENSE](LICENSE).
