@@ -5,6 +5,9 @@ import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.TranslationProvider
 import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.data.repo.ChatProfileSource
+import io.github.dsyphr.data.repo.ContactsRepository
+import io.github.dsyphr.data.repo.ProfileDirectory
+import io.github.dsyphr.data.repo.SupabaseContactsRepository
 import io.github.dsyphr.data.repo.ChatRepository
 import io.github.dsyphr.data.repo.ProfileRepository
 import io.github.dsyphr.data.repo.SupabaseChatRepository
@@ -20,7 +23,17 @@ class AppContainer(context: Context) {
         SupabaseChatRepository(SupabaseProvider.supabase)
     }
 
-    val profileSource: ChatProfileSource by lazy { ProfileRepository() }
+    val profileRepository: ProfileRepository by lazy { ProfileRepository() }
+
+    val profileSource: ChatProfileSource get() = profileRepository
+
+    val profileDirectory: ProfileDirectory get() = profileRepository
+
+    val contactsRepository: ContactsRepository by lazy {
+        SupabaseContactsRepository(SupabaseProvider.supabase) {
+            SupabaseProvider.currentUserId()
+        }
+    }
 
     val translations: TranslationProvider by lazy {
         TranslationManager.getInstance(appContext)

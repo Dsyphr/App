@@ -7,7 +7,7 @@ import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class ProfileRepository : ChatProfileSource {
+class ProfileRepository : ChatProfileSource, ProfileDirectory {
 
     private val supabase = SupabaseProvider.supabase
 
@@ -23,7 +23,7 @@ class ProfileRepository : ChatProfileSource {
             .select(Columns.list("id", "username")) { filter { eq("id", id) } }
             .decodeSingleOrNull()
 
-    suspend fun findByUsername(username: String): ProfileDto? =
+    override suspend fun findByUsername(username: String): ProfileDto? =
         supabase.postgrest.from("profiles")
             .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
             .decodeSingleOrNull()
