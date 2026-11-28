@@ -75,9 +75,6 @@ jobs:
           path: app/build/reports/tests/testDebugUnitTest
           retention-days: 7
 
-      - name: Translation demo APK
-        run: ./gradlew :translation-demo:assembleDebug --console=plain
-
       - name: Chat app APK (with Firebase config when the secret is set)
         run: ./gradlew :app:assembleDebug --console=plain
 

@@ -1,13 +1,12 @@
 # On-device IndicTrans2 translation
 
 This document covers the translation subsystem that replaced ML Kit. It is
-split into three Gradle modules:
+split into two Gradle modules:
 
 | Module | Type | Responsibility |
 |---|---|---|
 | `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, ONNX engine, downloader, cache |
 | `:translation-android` | Android library | Model manifest/state, download orchestration, `IndicTranslationManager` |
-| `:translation-demo` | Android app | Standalone test UI (no Firebase/Supabase), single + batch translation |
 
 The chat app (`:app`) consumes `:translation-android` through the existing
 `TranslationManager` facade.
@@ -93,18 +92,10 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 
 ```bash
 ./gradlew :translation-core:test
-./gradlew :translation-demo:assembleDebug
 ./gradlew :app:assembleDebug
 ```
 
-Install the demo on an arm64 device:
-
-```bash
-adb install -r translation-demo/build/outputs/apk/debug/translation-demo-debug.apk
-adb logcat -s IT2Demo
-```
-
-The demo downloads the INT8 bundle on first use (Wi-Fi recommended). After that
+The app downloads the INT8 bundle on first use (Wi-Fi recommended). After that
 it is fully offline.
 
 ### Running the real ONNX tests

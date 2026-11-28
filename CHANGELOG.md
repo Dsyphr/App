@@ -57,7 +57,9 @@ public-launch work.
   draft/tag releases. The signed APK is the 1.0 distribution artifact via
   GitHub Releases; Play Store submission is deferred.
 - Version defaults moved to `0.9.99` (`versionCode` 999).
-- CI builds both apps, runs app and translation tests, and uploads reports.
+- CI builds the chat app, runs app and translation tests, and uploads reports.
+- Removed the standalone `:translation-demo` module and its CI build; the
+  production app is the only Android application.
 - Supabase Auth rate limits are applied by workflow; Resend SMTP guidance and
   the 300 emails/hour project limit are documented.
 - A database migration caps messages at 60 per sender per minute and keeps the

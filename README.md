@@ -122,7 +122,6 @@ flowchart LR
 | `:app` | Android app | Chat, auth, settings, notifications, Supabase client |
 | `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, ONNX engine, downloader, cache |
 | `:translation-android` | Android library | Model manifest/state, download orchestration, `IndicTranslationManager` |
-| `:translation-demo` | Android app | Standalone translation and batch benchmark UI |
 
 ### Project layout
 
@@ -136,7 +135,7 @@ app/src/main/java/io/github/dsyphr/
   DsyphrMessagingService.kt
 docs/              translation, FCM, Play data safety, design system, screenshots
 supabase/          migrations, Edge Functions, backend setup
-translation-*/     translation engine and demo app
+translation-*/     translation engine modules
 ```
 
 ## Tech stack
@@ -175,15 +174,14 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 git clone https://github.com/Dsyphr/App.git
 cd App
 
-# App unit/integration tests (29 tests)
+# App unit/integration tests (30 tests)
 ./gradlew :app:testDebugUnitTest
 
 # Tokenizer and preprocessor tests (engine tests skip without models)
 ./gradlew :translation-core:test
 
-# Chat app, standalone translation demo
+# Chat app
 ./gradlew :app:assembleDebug
-./gradlew :translation-demo:assembleDebug
 ```
 
 Real ONNX parity tests run when `IT2_MODEL_DIR` points at `indic_en/` and
@@ -258,7 +256,7 @@ is disabled, and the app is dark-only for now. Shared primitives live in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 30 app tests, demo + app debug APKs |
+| `translation-ci.yml` | push / PR | Translation tests, 30 app tests, chat APK |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | `v*` tag or manual | Signed APK + AAB, signature checks, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |
