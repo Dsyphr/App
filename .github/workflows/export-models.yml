@@ -29,6 +29,7 @@ jobs:
   export:
     name: Export ${{ matrix.direction }}
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -40,22 +41,22 @@ jobs:
       PUBLISH: ${{ inputs.publish }}
     steps:
       - name: Checkout app (for manifest/tokenizer tools)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Checkout pinned export pipeline
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           repository: Hari31416/indictrans2-onnx-export
           ref: c488d66bd1a59bcd419d246e6c2b85c17384d9bc
           path: export-pipeline
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.11"
 
       - name: Set up uv
-        uses: astral-sh/setup-uv@v5
+        uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
 
@@ -133,7 +134,7 @@ jobs:
             --out "scratch/manifest-$DIRECTION.json"
 
       - name: Upload bundle artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: indictrans2-${{ matrix.direction }}-int8
           path: |
