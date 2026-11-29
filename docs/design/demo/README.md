@@ -11,8 +11,7 @@ and cropped to remove the status bar and system insets.
 | `languages.png` | Searchable 21-language picker |
 | `settings.png` | Account, preferences, legal and danger zone |
 | `add-contact.png` | Add a contact by username |
-| `login.png` | Sign in |
-| `signup.png` | Create an account |
+| `login.png` | Google sign-in |
 | `contact-sheet.png` | All screens at a glance |
 
 ## Demo data
@@ -30,8 +29,9 @@ The screenshots use these seeded profiles:
 | `diya.menon` | Malayalam |
 
 Aarav's profile language is Hindi, so incoming messages are translated into
-Hindi on-device and his replies are written in Hindi as well. Credentials for
-these demo accounts are intentionally not published.
+Hindi on-device and his replies are written in Hindi as well. The profiles are
+screenshot fixtures; 1.0 sign-in is Google-only and these email/password
+credentials are not published.
 
 ## Capturing
 

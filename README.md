@@ -69,7 +69,7 @@ and no Play Services dependency is required beyond FCM notifications.
 
 ### Accounts and privacy
 
-- Email/password and Google sign-in with PKCE deep links.
+- Google sign-in only, using OAuth PKCE. Google verifies the email address; there are no passwords, SMTP or confirmation links.
 - Supabase Auth + Postgres + row-level security + Realtime.
 - Account and data deletion from the app or the public website.
 - No ads, analytics, crash-reporting SDK or data sale.
@@ -174,7 +174,7 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 git clone https://github.com/Dsyphr/App.git
 cd App
 
-# App unit/integration tests (30 tests)
+# App unit/integration tests (26 tests)
 ./gradlew :app:testDebugUnitTest
 
 # Tokenizer and preprocessor tests (engine tests skip without models)
@@ -217,9 +217,12 @@ See [supabase/README.md](supabase/README.md) for the full walkthrough:
 
 1. Apply `supabase/migrations/` from `main` with the **Apply Supabase
    migrations** workflow (or the CLI).
-2. Enable Email + Google auth and add `io.github.dsyphr://login-callback`.
-3. Deploy the `delete-account` and `send-push` Edge Functions.
-4. Create the `messages` INSERT webhook and configure FCM following
+2. Enable Google auth and add `io.github.dsyphr://login-callback` to the
+   redirect allow list.
+3. Disable the Email provider and apply **Enable Google-only auth** from
+   `main`.
+4. Deploy the `delete-account` and `send-push` Edge Functions.
+5. Create the `messages` INSERT webhook and configure FCM following
    [docs/fcm-setup.md](docs/fcm-setup.md).
 
 Migrations are immutable once applied: add a new timestamped file instead of
@@ -256,11 +259,12 @@ is disabled, and the app is dark-only for now. Shared primitives live in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 30 app tests, chat APK |
+| `translation-ci.yml` | push / PR | Translation tests, 26 app tests, chat APK |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | `v*` tag or manual | Signed APK + AAB, signature checks, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |
 | `supabase-functions.yml` | manual | Deploys `delete-account` or `send-push` |
+| `supabase-google-only.yml` | manual, `main` only | Disables the Email provider after Google is verified |
 | `supabase-rate-limits.yml` | manual, `main` only | Applies the hosted Auth rate limits |
 
 ### Versioning
@@ -312,19 +316,20 @@ in [docs/rate-limits.md](docs/rate-limits.md).
 
 ### `v1.0.0` — signed APK release
 
-- [ ] Resend SMTP verified with SPF, DKIM and DMARC
-- [ ] Email confirmation enabled; `mailer_autoconfirm` off
+- [ ] Google OAuth consent screen published to production
+- [ ] Google-only auth applied; Email provider disabled
 - [ ] Supabase auth limits applied and traffic guards migrated
-- [ ] Resend Pro and Supabase Pro sized for launch
+- [ ] Supabase Pro sized for launch (no SMTP/Resend needed)
 - [ ] Final device/regression pass and test-account cleanup
 - [ ] Publish the signed APK on GitHub Releases
 - [ ] Keep the AAB as the future Play Store artifact
 
 Play Store listing, data-safety submission and store review move to the post-1.0
-backlog. A CAPTCHA is also deferred: Supabase's global CAPTCHA needs a token on
-native sign-up and sign-in, and the current Kotlin client does not send one.
-Email confirmation + rate limits are the 1.0 gate; Play Integrity is the
-preferred native anti-abuse upgrade later.
+backlog. Google handles email verification, so 1.0 needs no sending domain,
+SMTP or Resend. A CAPTCHA is also deferred: Supabase's global CAPTCHA needs a
+token on native sign-in, and the current Kotlin client does not send one.
+Rate limits are the 1.0 gate; Play Integrity is the preferred native anti-abuse
+upgrade later.
 
 ### Later
 
@@ -342,7 +347,7 @@ preferred native anti-abuse upgrade later.
 | [supabase/README.md](supabase/README.md) | Schema, RLS, auth, Edge Functions, webhooks |
 | [docs/translation.md](docs/translation.md) | Model pipeline, export, parity, performance |
 | [docs/fcm-setup.md](docs/fcm-setup.md) | Firebase project, service account, testing |
-| [docs/rate-limits.md](docs/rate-limits.md) | Auth/email/message/FCM limits and launch capacity |
+| [docs/rate-limits.md](docs/rate-limits.md) | Auth, message, Edge Function and FCM limits |
 | [docs/play-data-safety.md](docs/play-data-safety.md) | Future Play data-safety answers |
 | [docs/design/README.md](docs/design/README.md) | Tokens, components, motion, screenshots |
 | [RELEASE_SIGNING.md](RELEASE_SIGNING.md) | Keystore custody, secrets, release verification |
@@ -355,9 +360,10 @@ preferred native anti-abuse upgrade later.
 - INT8 quantisation is lossy; parity reports are produced by the export
   workflow.
 - Santali is not exposed yet; 32-bit ABIs are unsupported.
-- The beta currently auto-confirms email addresses. The 1.0 APK must ship with
-  Resend SMTP, confirmation and the rate limits from `docs/rate-limits.md`
-  enabled; do not distribute it as a public signup service before then.
+- Google is the only sign-in provider in 1.0. People without a Google account
+  cannot create an account yet; additional OAuth providers are a later change.
+- The 1.0 APK must ship with the auth limits and traffic guards from
+  `docs/rate-limits.md` applied.
 - Translation is automated and can make mistakes; it is not suitable for legal,
   medical or safety-critical communication.
 

@@ -1,0 +1,34 @@
+name: Enable Google-only auth
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Print the provider state without changing it
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  apply:
+    name: Disable Supabase email auth
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Refuse non-main runs
+        if: github.ref_name != 'main'
+        run: |
+          echo "::error::Change auth providers from main only."
+          exit 1
+
+      - name: Apply provider config
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: svqrtnsbkmhynbnohzya
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: python3 tools/set_google_only_auth.py

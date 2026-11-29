@@ -29,7 +29,7 @@ theme pass; shipped layouts assume the dark canvas.
 | Stage | Scope | Screenshots |
 |---|---|---|
 | 0 | Tokens + components | `after-stage0-home.png` |
-| 1 | Login / Signup + navigation motion | `after-stage1-login.png`, `after-stage1-signup.png` |
+| 1 | Login + navigation motion (signup removed in 1.0) | `after-stage1-login.png`, `after-stage1-signup.png` |
 | 2 | Home / Chat | `after-stage2-home.png`, `after-stage2-chat.png` |
 | 3 | Settings / language sheet / delete dialog | `after-stage3-*.png` |
 | 4 | Accessibility, motion and final gallery | — |
@@ -40,8 +40,8 @@ theme pass; shipped layouts assume the dark canvas.
 ## Demo screenshots
 
 `demo/` holds the seeded marketing set, cropped to remove the status bar:
-home, both chat variants, language picker, settings, add contact, login and
-signup. See `demo/README.md` for the demo profiles and capture notes.
+home, both chat variants, language picker, settings, add contact and login.
+See `demo/README.md` for the demo profiles and capture notes.
 
 ## Accessibility and motion
 
