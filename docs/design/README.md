@@ -9,8 +9,9 @@ Theme: **Quiet Signal** — near-black canvas, violet/fuchsia brand accent, cora
 - `ui/theme/Dimens.kt` — spacing and `DsyphrShapes`
 - `ui/theme/Theme.kt` — Material 3 scheme, dynamic color disabled
 
-The app is **dark-only for now**. The light scheme remains in code for a future
-theme pass; shipped layouts assume the dark canvas.
+The app ships **System, Light and Dark** appearance modes. Dark remains the
+primary Quiet Signal canvas; the light palette uses warm near-white surfaces,
+dark text and the same violet/fuchsia brand. System is the default.
 
 ## Components
 
@@ -35,15 +36,16 @@ theme pass; shipped layouts assume the dark canvas.
 | 4 | Accessibility, motion and final gallery | — |
 | 5 | Add contact, auth insets and legal footer | `demo/add-contact.png` |
 | 6 | First-run onboarding + 18+ gate | `demo/onboarding-welcome.png`, `demo/onboarding-age.png` |
+| 7 | Light mode + appearance picker | `demo/onboarding-light.png` |
 
 `before/` contains the original captures.
 
 ## Demo screenshots
 
 `demo/` holds the seeded marketing set, cropped to remove the status bar:
-home, both chat variants, language picker, settings, add contact, login and
-first-run onboarding. See `demo/README.md` for the demo profiles and capture
-notes.
+home, both chat variants, language picker, settings, add contact, login,
+first-run onboarding and a light-mode capture. See `demo/README.md` for the demo
+profiles and capture notes.
 
 ## Accessibility and motion
 

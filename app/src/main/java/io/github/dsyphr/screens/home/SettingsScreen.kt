@@ -2,12 +2,20 @@ package io.github.dsyphr.screens.home
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,7 +39,11 @@ import io.github.dsyphr.ui.settings.SettingsEvent
 import io.github.dsyphr.ui.settings.SettingsViewModel
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrShapes
+import io.github.dsyphr.ui.theme.DarkDsyphrPalette
 import io.github.dsyphr.ui.theme.DsyphrSpacing
+import io.github.dsyphr.ui.theme.LightDsyphrPalette
+import io.github.dsyphr.ui.theme.ThemeMode
+import io.github.dsyphr.ui.theme.ThemePreferences
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -39,6 +53,8 @@ fun SettingsScreen(navController: NavController) {
     val viewModel: SettingsViewModel = viewModel(key = "settings", factory = factory)
     val state by viewModel.uiState.collectAsState()
 
+    val themeMode by ThemePreferences.mode.collectAsState()
+    var showAppearanceDialog by remember { mutableStateOf(false) }
     var showUsernameDialog by remember { mutableStateOf(false) }
     var usernameDraft by remember { mutableStateOf("") }
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -85,6 +101,12 @@ fun SettingsScreen(navController: NavController) {
                 item { SectionHeader("Preferences") }
                 item {
                     SettingsCard {
+                        ListRow(
+                            title = "Appearance",
+                            subtitle = themeMode.label,
+                            onClick = { showAppearanceDialog = true },
+                            trailing = { Chevron() },
+                        )
                         ListRow(
                             title = "Username",
                             subtitle = "Change how people find you",
@@ -285,6 +307,153 @@ fun SettingsScreen(navController: NavController) {
             AnimatedVisibility(visible = state.deleteError != null) {
                 state.deleteError?.let { ErrorBanner(it, Modifier.padding(top = DsyphrSpacing.sm)) }
             }
+        }
+    }
+    if (showAppearanceDialog) {
+        DsyphrBottomSheet(onDismissRequest = { showAppearanceDialog = false }) {
+            Text(
+                "Appearance",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = DsyphrSpacing.xxl),
+            )
+            Text(
+                "Match your phone or choose the canvas you prefer.",
+                style = MaterialTheme.typography.bodySmall,
+                color = DsyphrColors.TextSecondary,
+                modifier = Modifier.padding(
+                    start = DsyphrSpacing.xxl,
+                    end = DsyphrSpacing.xxl,
+                    top = 4.dp,
+                    bottom = DsyphrSpacing.lg,
+                ),
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup()
+                    .padding(horizontal = DsyphrSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(DsyphrSpacing.sm),
+            ) {
+                ThemeMode.entries.forEach { mode ->
+                    AppearanceOption(
+                        mode = mode,
+                        selected = mode == themeMode,
+                        onSelect = {
+                            ThemePreferences.set(context, mode)
+                            showAppearanceDialog = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+
+@Composable
+private fun AppearanceOption(
+    mode: ThemeMode,
+    selected: Boolean,
+    onSelect: () -> Unit,
+) {
+    val shape = RoundedCornerShape(16.dp)
+    val description = when (mode) {
+        ThemeMode.SYSTEM -> "Follow your phone's theme"
+        ThemeMode.LIGHT -> "Bright surfaces, dark text"
+        ThemeMode.DARK -> "Quiet Signal's dark canvas"
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                if (selected) DsyphrColors.Primary.copy(alpha = 0.10f)
+                else DsyphrColors.Surface
+            )
+            .border(
+                1.dp,
+                if (selected) DsyphrColors.Primary else DsyphrColors.Border,
+                shape,
+            )
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(DsyphrSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ThemeSwatch(mode)
+        Spacer(Modifier.width(DsyphrSpacing.md))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                mode.label,
+                style = MaterialTheme.typography.titleSmall,
+                color = DsyphrColors.TextPrimary,
+            )
+            Text(
+                description,
+                style = MaterialTheme.typography.bodySmall,
+                color = DsyphrColors.TextSecondary,
+            )
+        }
+        if (selected) {
+            Icon(
+                Icons.Filled.Check,
+                contentDescription = "Selected",
+                tint = DsyphrColors.Primary,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ThemeSwatch(mode: ThemeMode) {
+    val shape = RoundedCornerShape(10.dp)
+    val border = Modifier
+        .size(42.dp)
+        .clip(shape)
+        .border(1.dp, DsyphrColors.Border, shape)
+
+    when (mode) {
+        ThemeMode.SYSTEM -> Row(modifier = border) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(LightDsyphrPalette.canvas),
+            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(DarkDsyphrPalette.canvas),
+            )
+        }
+
+        ThemeMode.LIGHT -> Box(
+            modifier = border.background(LightDsyphrPalette.canvas),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(LightDsyphrPalette.primary),
+            )
+        }
+
+        ThemeMode.DARK -> Box(
+            modifier = border.background(DarkDsyphrPalette.canvas),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(14.dp)
+                    .clip(RoundedCornerShape(7.dp))
+                    .background(DarkDsyphrPalette.primary),
+            )
         }
     }
 }

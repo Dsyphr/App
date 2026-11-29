@@ -16,6 +16,7 @@ and cropped to remove the status bar and system insets.
 | `onboarding-age.png` | 18+ and Terms gate, unchecked |
 | `onboarding-age-checked.png` | Gate with both confirmations |
 | `onboarding-sheet.png` | Onboarding at a glance |
+| `onboarding-light.png` | First-run welcome in light mode |
 | `contact-sheet.png` | All screens at a glance |
 
 ## Demo data
