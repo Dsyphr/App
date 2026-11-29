@@ -22,6 +22,7 @@ everyone.
 | Messages | 60 per rolling minute per sender, server-stamped | `20261129200000_chat_and_message_integrity.sql` |
 | Session tokens | AES-GCM encrypted SharedPreferences; no backup/transfer | `SupabaseProvider` / manifest |
 | Blocks | One-way block hides the pair and rejects messages both ways | `20261129210000_blocks_and_reports.sql` |
+| Reports | 10 per reporter per rolling hour, server-stamped | `20261129230000_report_rate_limit.sql` |
 | Lock screen | Data-only FCM with a generic public notification | `send-push` / `DsyphrMessagingService` |
 | Device tokens | 10 newest per user; older rows pruned | `20261129180000_traffic_guards.sql` |
 | FCM fan-out | 10 tokens per message, 5 concurrent, 10s timeout | `supabase/functions/send-push` |
