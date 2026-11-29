@@ -59,6 +59,10 @@ class TranslationManager private constructor(context: Context) : TranslationProv
 
     override fun modelState() = manager.modelState
 
+    override fun hasInstalledModels() = manager.hasInstalledModels()
+
+    override fun modelVersion() = manager.modelVersion()
+
     fun isReady(language: TranslationLanguage): Boolean = language == TranslationLanguage.ENGLISH ||
         (
             manager.isReady(TranslationDirection.EN_INDIC) &&

@@ -22,6 +22,7 @@ import io.github.dsyphr.data.repo.SupabaseAccountRepository
 import io.github.dsyphr.data.repo.SupabaseChatRepository
 import io.github.dsyphr.data.repo.SupabaseContactsRepository
 import io.github.dsyphr.data.repo.SupabaseSafetyRepository
+import io.github.dsyphr.update.UpdateManager
 
 /**
  * Manual dependency container. Deliberately small: the app has six screens and
@@ -66,5 +67,9 @@ class AppContainer(context: Context) {
 
     val translations: TranslationProvider by lazy {
         TranslationManager.getInstance(appContext)
+    }
+
+    val updateManager: UpdateManager by lazy {
+        UpdateManager(appContext, translations)
     }
 }

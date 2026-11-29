@@ -7,14 +7,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name, for example 1.0.2
+        description: Version name, for example 1.0.3
         required: true
-        default: "1.0.2"
+        default: "1.0.3"
         type: string
       version_code:
         description: Version code (must increase for every Play upload)
         required: true
-        default: "10002"
+        default: "10003"
         type: string
       draft:
         description: Create the GitHub release as a draft
@@ -158,7 +158,7 @@ jobs:
       - name: Verify model bundles
         run: python3 tools/verify_model_bundles.py translation-android/src/main/assets/it2/manifest.json "$RUNNER_TEMP/it2-models"
 
-      - name: Build signed release
+      - name: Build signed full release
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
@@ -169,7 +169,7 @@ jobs:
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: ./gradlew :app:assembleRelease :app:bundleRelease -PbundleModels=true -Pit2ModelsDir="$RUNNER_TEMP/it2-models" --console=plain
 
-      - name: Verify signatures
+      - name: Verify full release
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           AAB=app/build/outputs/bundle/release/app-release.aab
@@ -178,15 +178,61 @@ jobs:
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify \
             --verbose --print-certs "$APK"
           jarsigner -verify "$AAB"
+          if ! unzip -l "$APK" | grep -q 'assets/it2/indic-en/encoder_model.onnx'; then
+            echo "::error::Full APK is missing the bundled models"
+            exit 1
+          fi
 
-      - name: Prepare release files
+      - name: Prepare full release files
         run: |
           NAME="${{ steps.version.outputs.name }}"
           mkdir -p release
           cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr-${NAME}.apk"
           cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr.apk"
           cp app/build/outputs/bundle/release/app-release.aab "release/Dsyphr-${NAME}.aab"
-          (cd release && sha256sum "Dsyphr-${NAME}.apk" "Dsyphr.apk" "Dsyphr-${NAME}.aab" > SHA256SUMS)
+
+      - name: Build signed slim update
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          RELEASE_KEYSTORE_PATH: ${{ runner.temp }}/dsyphr-release.jks
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: ./gradlew clean :app:assembleRelease -PbundleModels=false --console=plain
+
+      - name: Verify slim update
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          if unzip -l "$APK" | grep -q 'assets/it2/indic-en/encoder_model.onnx'; then
+            echo "::error::Slim update APK unexpectedly contains model weights"
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging "$APK" | grep -q "versionCode='${VERSION_CODE}'"
+
+      - name: Prepare update files and latest.json
+        env:
+          NAME: ${{ steps.version.outputs.name }}
+          CODE: ${{ steps.version.outputs.code }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr-update.apk"
+          cp app/build/outputs/apk/release/app-release.apk "release/Dsyphr-${NAME}-update.apk"
+          python3 tools/build_update_manifest.py \
+            --version "$NAME" --code "$CODE" \
+            --full "release/Dsyphr-${NAME}.apk" \
+            --update "release/Dsyphr-${NAME}-update.apk" \
+            --changelog CHANGELOG.md \
+            --model-manifest translation-android/src/main/assets/it2/manifest.json \
+            --base-url "https://github.com/Dsyphr/App/releases/download/${TAG}" \
+            --min-supported 10000 \
+            --output release/latest.json
+          (cd release && sha256sum "Dsyphr-${NAME}.apk" "Dsyphr.apk" "Dsyphr-update.apk" "Dsyphr-${NAME}-update.apk" "Dsyphr-${NAME}.aab" > SHA256SUMS)
           ls -lh release
 
       - name: Upload build artifacts

@@ -109,10 +109,18 @@ These are release blockers, not suggestions.
     must be able to update in place.
 21. **Never reuse a `versionCode`.** New release = new code.
 22. **Do not overwrite a published release.** Ship a patch (`1.0.2`, `1.0.3`, …).
-23. **Keep the model bundles in release builds.** A release APK must be
+23. **Keep the model bundles in release builds.** The full install APK must be
     self-contained; the downloader is a development fallback, not the beta path.
+    Slim update APKs are allowed only for devices that already have the same
+    model version.
 24. **Preserve third-party notices.** IndicTrans2 and ONNX Runtime are MIT; their
     copyright and permission notices must ship with the app and website.
+25. **Keep updates Wi-Fi-first and verified.** Automatic checks, prompts and
+    downloads are Wi-Fi-only by default. Users may opt into mobile data. Every
+    update must pass SHA-256 and signer verification before Android’s installer.
+26. **Do not attempt silent installs.** They are not available to sideloaded
+    consumer apps; the user must confirm the install. Do not add root/MDM
+    requirements or Play-policy workarounds.
 
 ---
 
@@ -138,6 +146,8 @@ Important paths:
   `ensureChat`, messages, send, read receipts, Realtime.
 - `app/src/main/java/io/github/dsyphr/data/repo/SafetyRepository.kt` —
   block/report/blocklist.
+- `app/src/main/java/io/github/dsyphr/update/` — release manifest, download,
+  verification, installer hand-off and post-update changelog.
 - `translation-android/src/main/assets/it2/manifest.json` — model URLs, sizes and
   SHA-256 for both directions.
 - `translation-core/src/main/resources/it2/` — tokenizer assets and bundled
@@ -216,6 +226,8 @@ first-run download.
   for AI4Bharat IndicTrans2 and ONNX Runtime.
 - Model download fallback exists only for development builds. It must keep
   SHA-256 verification and HTTPS.
+- Slim update APKs are built without weights and are only offered when
+  `hasInstalledModels()` is true and the manifest `modelVersion` matches.
 - Do not claim cloud translation, “AI magic” or flawless accuracy. Translation
   is automated and can make mistakes.
 
@@ -327,6 +339,7 @@ Version scheme: `versionCode = major × 10000 + minor × 100 + patch`.
 | `v1.0.0` | `1.0.0` | `10000` |
 | `v1.0.1` | `1.0.1` | `10001` |
 | `v1.0.2` | `1.0.2` | `10002` |
+| `v1.0.3` | `1.0.3` | `10003` |
 
 Process:
 
@@ -341,6 +354,35 @@ Process:
 8. Update repo descriptions/topics and the site if the release changes copy.
 
 Never publish a draft that has not been verified. Never reuse a version code.
+
+### In-app updates
+
+Releases publish a full APK (`Dsyphr.apk`) for new installs and a slim update
+APK (`Dsyphr-update.apk`) for devices that already have the models. The release
+workflow builds both with the same `versionCode`, verifies the model assets, and
+generates `latest.json`.
+
+The app checks:
+`https://github.com/Dsyphr/App/releases/latest/download/latest.json`.
+
+Rules:
+
+- Checks are throttled to once per 24 hours and are Wi-Fi-only by default. The
+  **Settings → Updates** switch may allow mobile data.
+- Do not prompt on mobile data while Wi-Fi-only is on.
+- Choose the slim artifact only when the local model manifest version matches
+  `modelVersion`; otherwise use the full APK.
+- Verify SHA-256 and the APK certificate against the installed app before
+  opening the installer.
+- Never attempt a silent install. Android requires user confirmation; the app
+  may need to open “Install unknown apps” settings first.
+- Store the downloaded update in app-private external storage and expose it
+  through the declared `FileProvider`.
+- Before opening the installer, store the release notes for the new version so
+  the first launch after the update can show a **What’s new** prompt.
+- If Play Store distribution is added later, remove the self-updater from the
+  Play build and use Play In-App Updates instead.
+
 Tag pushes skip rebuilding when the release already has assets, so publishing a
 draft does not overwrite custom notes.
 
