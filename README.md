@@ -301,7 +301,7 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 | `translation-ci.yml` | push / PR | Translation tests, 32 app tests, chat APK |
 | `quality.yml` | push / PR | Spotless/ktlint formatting and Android Lint |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
-| `release.yml` | `v*` tag or manual | Signed full + slim APKs, AAB, model checks, `latest.json`, checksums, GitHub Release |
+| `release.yml` | manual, `main` only | Signed full + slim APKs, AAB, model checks, `latest.json`, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |
 | `supabase-functions.yml` | manual | Deploys `delete-account` or `send-push` |
 | `supabase-google-only.yml` | manual, `main` only | Disables the Email provider after Google is verified |

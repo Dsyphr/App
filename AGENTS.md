@@ -383,8 +383,9 @@ Rules:
 - If Play Store distribution is added later, remove the self-updater from the
   Play build and use Play In-App Updates instead.
 
-Tag pushes skip rebuilding when the release already has assets, so publishing a
-draft does not overwrite custom notes.
+The release workflow is manual-only; publishing a draft does not trigger a
+second build. Its guard skips a manual run if that release already has assets, so
+custom notes are not overwritten.
 
 Signing secrets live in GitHub Actions. The release certificate SHA-256 is
 `0e49d14475cb193e1f0c4b22fccd523c865ad68d43b53fe064da55a98368dbc6`; the
