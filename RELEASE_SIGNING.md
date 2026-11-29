@@ -140,7 +140,7 @@ for a later public/store release.
 
 `.github/workflows/release.yml`:
 
-- runs on a `v*` tag or manually;
+- runs manually from `main`;
 - decodes the Firebase config and keystore from secrets;
 - builds a signed full APK and AAB, then a slim update APK without model weights;
 - verifies all signatures and that the full APK contains the models;
