@@ -45,6 +45,11 @@ android {
 
         buildConfigField(
             "String",
+            "GOOGLE_WEB_CLIENT_ID",
+            "\"" + secret("GOOGLE_WEB_CLIENT_ID", "") + "\""
+        )
+        buildConfigField(
+            "String",
             "SUPABASE_URL",
             "\"" + secret("SUPABASE_URL", "https://svqrtnsbkmhynbnohzya.supabase.co") + "\""
         )
@@ -118,6 +123,11 @@ dependencies {
     implementation(libs.ktor.client.websockets)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
+
+    // Native Google account picker (Credential Manager) + Supabase ID token
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     implementation(project(":translation-android"))
 

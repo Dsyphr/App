@@ -13,10 +13,16 @@ import org.junit.Test
 
 private class FakeAuthActions(var failGoogle: Boolean = false) : AuthActions {
     var googleCalls = 0
+    var idTokenCalls = 0
 
     override suspend fun signInWithGoogle() {
         googleCalls += 1
         if (failGoogle) error("Google failed")
+    }
+
+    override suspend fun signInWithGoogleIdToken(idToken: String, nonce: String) {
+        idTokenCalls += 1
+        if (failGoogle) error("Google ID token failed")
     }
 }
 
@@ -40,5 +46,14 @@ class AuthViewModelTest {
         advanceUntilIdle()
         assertFalse(vm.uiState.value.loading)
         assertEquals(1, auth.googleCalls)
+    }
+
+    @Test fun idTokenSuccessClearsLoading() = runTest(mainDispatcherRule.testDispatcher) {
+        val auth = FakeAuthActions()
+        val vm = LoginViewModel(auth)
+        vm.signInWithGoogleIdToken("id-token", "nonce")
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.loading)
+        assertEquals(1, auth.idTokenCalls)
     }
 }

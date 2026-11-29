@@ -50,6 +50,7 @@ def summary(config: dict) -> dict:
     return {
         "external_email_enabled": config.get("external_email_enabled"),
         "external_google_enabled": config.get("external_google_enabled"),
+        "external_google_client_id": config.get("external_google_client_id"),
         "mailer_autoconfirm": config.get("mailer_autoconfirm"),
         "disable_signup": config.get("disable_signup"),
         "smtp_configured": bool(config.get("smtp_host") and config.get("smtp_pass")),

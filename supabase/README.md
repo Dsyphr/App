@@ -71,6 +71,23 @@ code is lost.
 Google Cloud → OAuth consent screen must be **published to production** before
 public distribution. In “Testing” mode only listed test users can sign in.
 
+### Native Google account picker
+
+The app uses Credential Manager's native account picker when
+`GOOGLE_WEB_CLIENT_ID` is set. Google Cloud needs an **Android** OAuth client
+with package `io.github.dsyphr` and the signing SHA-1:
+
+| Build | SHA-1 |
+|---|---|
+| Debug (this machine) | `7A:D1:ED:03:13:21:55:E1:7E:09:45:CB:F5:BB:BB:7E:BC:58:14:B3` |
+| Release upload key | `ED:DA:96:4B:56:30:CD:49:3B:5A:F4:DD:50:46:68:00:DD:D5:9B:E7` |
+
+Use the **web** OAuth client ID (the one configured in the Supabase Google
+provider) as `GOOGLE_WEB_CLIENT_ID` in `local.properties` and as the release
+workflow secret. It is public, not a secret. Without it, or on a device without
+Play services, the app falls back to the browser OAuth flow. If Play App Signing
+is added later, add Google's app-signing SHA-1 too.
+
 After testing Google sign-in, apply the **Enable Google-only auth** workflow
 (`supabase-google-only.yml`) from `main`. It disables the Email provider and
 fails if Google is not enabled. Existing email/password accounts remain in Auth
@@ -174,6 +191,8 @@ membership, and A can read the chat.
 - Deploy `delete-account` and `send-push`, and create the Database Webhook.
 - Enable Google in Supabase Auth, add the redirect URL above, and publish the
   OAuth consent screen to production.
+- Add the Android OAuth client with the debug and release SHA-1, and set
+  `GOOGLE_WEB_CLIENT_ID` for native account selection.
 - Run **Enable Google-only auth** and **Apply Supabase auth limits** from `main`.
 - Apply `20261129180000_traffic_guards.sql` on `main`.
 - Keep the Play Data Safety answers in `docs/play-data-safety.md` in sync with

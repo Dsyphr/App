@@ -35,11 +35,16 @@ class LoginViewModel(private val auth: AuthActions) : ViewModel() {
     private val _events = MutableSharedFlow<LoginEvent>(extraBufferCapacity = 4)
     val events: SharedFlow<LoginEvent> = _events.asSharedFlow()
 
-    fun signInWithGoogle() {
+    fun signInWithGoogle() = runGoogle { auth.signInWithGoogle() }
+
+    fun signInWithGoogleIdToken(idToken: String, nonce: String) =
+        runGoogle { auth.signInWithGoogleIdToken(idToken, nonce) }
+
+    private fun runGoogle(block: suspend () -> Unit) {
         if (_uiState.value.loading) return
         viewModelScope.launch {
             _uiState.update { it.copy(loading = true) }
-            runCatching { auth.signInWithGoogle() }
+            runCatching { block() }
                 .onFailure {
                     val message = it.message.orEmpty()
                     _events.tryEmit(

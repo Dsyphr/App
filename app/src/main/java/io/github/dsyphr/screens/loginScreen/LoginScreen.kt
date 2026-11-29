@@ -1,5 +1,9 @@
 package io.github.dsyphr.screens.loginScreen
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
@@ -13,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -22,22 +27,29 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.R
+import io.github.dsyphr.data.GoogleSignInResult
+import io.github.dsyphr.data.NativeGoogleSignIn
 import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.ui.auth.LoginEvent
 import io.github.dsyphr.ui.auth.LoginViewModel
 import io.github.dsyphr.ui.components.ErrorBanner
-import io.github.dsyphr.ui.components.PrimaryButton
+import io.github.dsyphr.ui.components.GoogleSignInButton
 import io.github.dsyphr.ui.components.SurfaceCard
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrSpacing
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen() {
     var errorMessage by remember { mutableStateOf<String?>(null) }
     var visible by remember { mutableStateOf(false) }
+    var nativeLoading by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val activity = remember(context) { context.findActivity() }
+    val scope = rememberCoroutineScope()
     val app = context.applicationContext as DsyphrApplication
     val factory = remember { LoginViewModel.factory(app.container) }
     val viewModel: LoginViewModel = viewModel(key = "login", factory = factory)
@@ -78,17 +90,49 @@ fun LoginScreen() {
                 ) {
                     Text("Welcome to Dsyphr", style = MaterialTheme.typography.headlineSmall)
                     Text(
-                        "Sign in with Google. No password, no confirmation links.",
+                        "Use your Google account. No password, no confirmation links.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = DsyphrColors.TextSecondary,
                         modifier = Modifier.padding(top = 4.dp),
                     )
 
                     Spacer(Modifier.height(DsyphrSpacing.xxl))
-                    PrimaryButton(
-                        text = "Continue with Google",
-                        onClick = viewModel::signInWithGoogle,
-                        loading = state.loading,
+                    GoogleSignInButton(
+                        onClick = {
+                            val clientId = BuildConfig.GOOGLE_WEB_CLIENT_ID
+                            if (clientId.isBlank() || activity == null) {
+                                viewModel.signInWithGoogle()
+                            } else {
+                                scope.launch {
+                                    nativeLoading = true
+                                    try {
+                                        when (
+                                            val result = NativeGoogleSignIn.signIn(
+                                                activity,
+                                                clientId,
+                                            )
+                                        ) {
+                                            is GoogleSignInResult.Success ->
+                                                viewModel.signInWithGoogleIdToken(
+                                                    result.idToken,
+                                                    result.nonce,
+                                                )
+                                            GoogleSignInResult.Cancelled -> Unit
+                                            is GoogleSignInResult.Unavailable -> {
+                                                Log.w(
+                                                    "Dsyphr",
+                                                    "Native Google unavailable: ${result.message}",
+                                                )
+                                                viewModel.signInWithGoogle()
+                                            }
+                                        }
+                                    } finally {
+                                        nativeLoading = false
+                                    }
+                                }
+                            }
+                        },
+                        loading = state.loading || nativeLoading,
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -129,6 +173,12 @@ internal fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
             ),
         content = content,
     )
+}
+
+private fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable
