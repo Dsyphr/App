@@ -70,6 +70,12 @@ public-launch work.
   modified client cannot backdate around the rate limit.
 - Android backup and device-transfer extraction are disabled for app data,
   keeping Supabase session tokens out of backups.
+- Supabase sessions now use AES-GCM encrypted SharedPreferences; the legacy
+  plaintext session file is removed on upgrade.
+- FCM messages are data-only and render a private lock-screen notification with
+  a generic public version.
+- Home shows an unread dot for the latest incoming message.
+- Fixed a cold-start crash where navigation ran before the NavHost was set.
 - FCM webhooks fail closed when `WEBHOOK_SECRET` is missing.
 - FCM fan-out is capped at 10 tokens, 5 concurrent sends and a 10s timeout;
   transient 429/5xx responses keep the token.

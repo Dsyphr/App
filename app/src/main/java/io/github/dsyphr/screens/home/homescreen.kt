@@ -176,6 +176,7 @@ fun HomeScreen(
                                 name = item.username,
                                 last = item.lastMessage,
                                 readStatus = readStatusFor(item, userId),
+                                unread = item.unread,
                             )
                         }
                     }

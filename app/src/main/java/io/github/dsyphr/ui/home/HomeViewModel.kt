@@ -34,6 +34,7 @@ data class ContactWithLastMessage(
     val contactId: String,
     val lastMessage: ChatMessage?,
     val originalLastBody: String? = null,
+    val unread: Boolean = false,
 )
 
 data class HomeUiState(
@@ -191,6 +192,9 @@ class HomeViewModel(
                 contactId = dto.contactId,
                 lastMessage = last,
                 originalLastBody = dto.lastBody,
+                unread = dto.lastSenderId != null &&
+                    dto.lastSenderId != currentUserId &&
+                    dto.lastReadAt == null,
             )
         }
         _uiState.update { it.copy(contacts = contacts) }
