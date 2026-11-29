@@ -7,20 +7,28 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -32,7 +40,13 @@ import io.github.dsyphr.ui.chat.ChatEvent
 import io.github.dsyphr.ui.chat.ChatUiState
 import io.github.dsyphr.ui.chat.ChatViewModel
 import io.github.dsyphr.ui.components.Avatar
+import io.github.dsyphr.ui.components.EmptyState
+import io.github.dsyphr.ui.components.DsyphrDialog
+import io.github.dsyphr.ui.components.DsyphrTextField
 import io.github.dsyphr.ui.components.LoadingState
+import io.github.dsyphr.ui.theme.DsyphrColors
+import io.github.dsyphr.ui.theme.DsyphrShapes
+import io.github.dsyphr.ui.theme.DsyphrSpacing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
@@ -62,6 +76,11 @@ fun ChatScreen(
     val state by chatViewModel.uiState.collectAsState()
     val listState = rememberLazyListState()
     var animateMessages by remember { mutableStateOf(false) }
+    var showOverflow by remember { mutableStateOf(false) }
+    var showBlockDialog by remember { mutableStateOf(false) }
+    var showReportDialog by remember { mutableStateOf(false) }
+    var reportReason by remember { mutableStateOf("Spam") }
+    var reportDetails by remember { mutableStateOf("") }
 
     LaunchedEffect(state.isLoading) {
         if (!state.isLoading) {
@@ -77,6 +96,14 @@ fun ChatScreen(
             when (event) {
                 is ChatEvent.Error ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+                ChatEvent.UserBlocked -> {
+                    Toast.makeText(context, "User blocked", Toast.LENGTH_SHORT).show()
+                    onBack()
+                }
+                ChatEvent.UserReported -> {
+                    showReportDialog = false
+                    Toast.makeText(context, "Report submitted", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -144,6 +171,65 @@ fun ChatScreen(
                             },
                         )
                     }
+                    Box {
+                        IconButton(onClick = { showOverflow = true }) {
+                            Icon(Icons.Filled.MoreVert, contentDescription = "More options")
+                        }
+                        DropdownMenu(
+                            expanded = showOverflow,
+                            onDismissRequest = { showOverflow = false },
+                            shape = DsyphrShapes.medium,
+                            containerColor = DsyphrColors.SurfaceRaised,
+                            tonalElevation = 0.dp,
+                            shadowElevation = 10.dp,
+                            border = BorderStroke(1.dp, DsyphrColors.Border),
+                        ) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "Report",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.Flag,
+                                        contentDescription = null,
+                                        tint = DsyphrColors.Primary,
+                                    )
+                                },
+                                colors = MenuDefaults.itemColors(
+                                    textColor = DsyphrColors.TextPrimary,
+                                ),
+                                onClick = {
+                                    showOverflow = false
+                                    showReportDialog = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = {
+                                    Text(
+                                        "Block",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Filled.Block,
+                                        contentDescription = null,
+                                        tint = DsyphrColors.Danger,
+                                    )
+                                },
+                                colors = MenuDefaults.itemColors(
+                                    textColor = DsyphrColors.TextPrimary,
+                                ),
+                                onClick = {
+                                    showOverflow = false
+                                    showBlockDialog = true
+                                },
+                            )
+                        }
+                    }
                 },
             )
         },
@@ -195,22 +281,31 @@ fun ChatScreen(
 
             if (state.isLoading && state.messages.isEmpty()) {
                 LoadingState("Loading conversation…", Modifier.weight(1f))
-            } else {
-                if (state.visibleMessages.isEmpty()) {
-                    Text(
-                        if (state.searchQuery.isBlank()) {
-                            "No messages yet."
+            } else if (state.visibleMessages.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    EmptyState(
+                        title = if (state.searchQuery.isBlank()) {
+                            "No messages yet"
                         } else {
-                            "No messages match \"${state.searchQuery.trim()}\"."
+                            "No matches"
                         },
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.padding(24.dp),
+                        message = if (state.searchQuery.isBlank()) {
+                            "Say hello to ${secondUser.username}. Messages are translated on this device."
+                        } else {
+                            "Try a different word or phrase."
+                        },
+                        icon = Icons.Outlined.ChatBubbleOutline,
                     )
                 }
-
+            } else {
                 LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.weight(1f),
                 reverseLayout = true,
                 contentPadding = PaddingValues(
                     bottom = innerPadding.calculateBottomPadding(),
@@ -242,6 +337,92 @@ fun ChatScreen(
                 }
                 }
             }
+        }
+    }
+    if (showBlockDialog) {
+        DsyphrDialog(
+            onDismissRequest = { showBlockDialog = false },
+            title = "Block ${secondUser.username}?",
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showBlockDialog = false
+                        chatViewModel.blockUser()
+                    },
+                ) {
+                    Text("Block", color = DsyphrColors.Danger)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showBlockDialog = false }) { Text("Cancel") }
+            },
+            icon = Icons.Filled.Block,
+            iconTint = DsyphrColors.Danger,
+        ) {
+            Text(
+                "You will not see their messages or be able to message them. You can unblock them in Settings.",
+                color = DsyphrColors.TextSecondary,
+            )
+        }
+    }
+
+    if (showReportDialog) {
+        val reasons = listOf("Spam", "Harassment", "Scam", "Other")
+        DsyphrDialog(
+            onDismissRequest = { showReportDialog = false },
+            title = "Report ${secondUser.username}",
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        chatViewModel.reportUser(reportReason, reportDetails)
+                        reportDetails = ""
+                    },
+                ) { Text("Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showReportDialog = false }) { Text("Cancel") }
+            },
+            icon = Icons.Filled.Flag,
+            iconTint = DsyphrColors.Primary,
+        ) {
+            Text(
+                "Why are you reporting this person?",
+                color = DsyphrColors.TextSecondary,
+            )
+            Spacer(Modifier.height(DsyphrSpacing.sm))
+            Column(Modifier.selectableGroup()) {
+                reasons.forEach { reason ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectable(
+                                selected = reportReason == reason,
+                                role = Role.RadioButton,
+                                onClick = { reportReason = reason },
+                            )
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(
+                            selected = reportReason == reason,
+                            onClick = null,
+                            colors = RadioButtonDefaults.colors(
+                                selectedColor = DsyphrColors.Primary,
+                                unselectedColor = DsyphrColors.ControlOutline,
+                            ),
+                        )
+                        Spacer(Modifier.width(DsyphrSpacing.sm))
+                        Text(reason)
+                    }
+                }
+            }
+            Spacer(Modifier.height(DsyphrSpacing.sm))
+            DsyphrTextField(
+                value = reportDetails,
+                onValueChange = { reportDetails = it },
+                label = "Details (optional)",
+                singleLine = false,
+            )
         }
     }
 }
@@ -283,7 +464,9 @@ private fun TranslationProgress(state: ChatUiState) {
             )
         }
     }
+
 }
+
 
 @Composable
 private fun ChatInputBar(

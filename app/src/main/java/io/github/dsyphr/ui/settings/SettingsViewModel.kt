@@ -5,8 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.data.repo.AccountDeleter
 import io.github.dsyphr.data.repo.PushTokenRegistrar
+import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.SettingsAuthSource
 import io.github.dsyphr.data.repo.SettingsProfileSource
 import io.github.dsyphr.di.AppContainer
@@ -32,6 +34,8 @@ data class SettingsUiState(
     val languageError: String? = null,
     val deleting: Boolean = false,
     val deleteError: String? = null,
+    val blockedUsers: List<BlockedUser> = emptyList(),
+    val blockedLoading: Boolean = false,
 )
 
 sealed interface SettingsEvent {
@@ -47,6 +51,7 @@ class SettingsViewModel(
     private val authSource: SettingsAuthSource,
     private val accountDeleter: AccountDeleter,
     private val pushTokenRegistrar: PushTokenRegistrar,
+    private val safetyRepository: SafetyRepository,
 ) : ViewModel() {
 
     companion object {
@@ -59,6 +64,7 @@ class SettingsViewModel(
                     authSource = container.settingsAuth,
                     accountDeleter = container.accountDeleter,
                     pushTokenRegistrar = container.pushTokenRegistrar,
+                    safetyRepository = container.safetyRepository,
                 )
             }
         }
@@ -153,6 +159,28 @@ class SettingsViewModel(
             } finally {
                 _uiState.update { it.copy(savingLanguage = false) }
             }
+        }
+    }
+
+    fun loadBlockedUsers() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(blockedLoading = true) }
+            runCatching { safetyRepository.blockedUsers() }
+                .onSuccess { users -> _uiState.update { it.copy(blockedUsers = users) } }
+                .onFailure { _events.tryEmit(SettingsEvent.Error("Could not load blocked users")) }
+            _uiState.update { it.copy(blockedLoading = false) }
+        }
+    }
+
+    fun unblock(userId: String) {
+        viewModelScope.launch {
+            runCatching { safetyRepository.unblock(userId) }
+                .onSuccess {
+                    _uiState.update { state ->
+                        state.copy(blockedUsers = state.blockedUsers.filterNot { it.id == userId })
+                    }
+                }
+                .onFailure { _events.tryEmit(SettingsEvent.Error("Could not unblock this user")) }
         }
     }
 

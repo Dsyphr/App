@@ -49,7 +49,7 @@ and no Play Services dependency is required beyond FCM notifications.
 - One-to-one chats, contacts added by username.
 - Realtime delivery through Supabase Realtime, with a paginated history
   (40 messages per page).
-- Sent/read receipts, unread handling and in-conversation search.
+- Sent/read receipts, unread handling, in-conversation search, block/report and a Settings blocklist.
 - Conversation search on Home across the latest message.
 - FCM notifications; tapping one opens the matching chat, including from a cold
   start.
@@ -175,7 +175,7 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 git clone https://github.com/Dsyphr/App.git
 cd App
 
-# App unit/integration tests (27 tests)
+# App unit/integration tests (30 tests)
 ./gradlew :app:testDebugUnitTest
 
 # Tokenizer and preprocessor tests (engine tests skip without models)
@@ -264,7 +264,7 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 27 app tests, chat APK |
+| `translation-ci.yml` | push / PR | Translation tests, 30 app tests, chat APK |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | `v*` tag or manual | Signed APK + AAB, signature checks, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |

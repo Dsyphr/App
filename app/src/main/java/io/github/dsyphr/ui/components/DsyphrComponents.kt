@@ -34,6 +34,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrShapes
@@ -418,21 +420,68 @@ fun DsyphrDialog(
     title: String,
     confirmButton: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    dismissButton: @Composable (() -> Unit)? = null,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: ImageVector? = null,
+    iconTint: Color = DsyphrColors.Primary,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    AlertDialog(
+    Dialog(
         onDismissRequest = onDismissRequest,
-        title = { Text(title, style = MaterialTheme.typography.titleLarge) },
-        text = { Column(content = content) },
-        confirmButton = confirmButton,
-        dismissButton = dismissButton,
-        shape = DsyphrShapes.extraLarge,
-        containerColor = DsyphrColors.SurfaceRaised,
-        titleContentColor = DsyphrColors.TextPrimary,
-        textContentColor = DsyphrColors.TextSecondary,
-        modifier = modifier,
-    )
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 420.dp)
+                .imePadding()
+                .clip(DsyphrShapes.extraLarge)
+                .background(DsyphrColors.SurfaceRaised)
+                .border(
+                    1.dp,
+                    DsyphrColors.ControlOutline.copy(alpha = 0.55f),
+                    DsyphrShapes.extraLarge,
+                )
+                .padding(DsyphrSpacing.xl),
+        ) {
+            if (icon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(iconTint.copy(alpha = 0.12f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconTint,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(Modifier.height(DsyphrSpacing.md))
+            }
+            Text(
+                title,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = DsyphrColors.TextPrimary,
+            )
+            Spacer(Modifier.height(DsyphrSpacing.md))
+            Column(content = content)
+            Spacer(Modifier.height(DsyphrSpacing.xl))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                dismissButton?.invoke()
+                if (dismissButton != null) {
+                    Spacer(Modifier.width(DsyphrSpacing.sm))
+                }
+                confirmButton()
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

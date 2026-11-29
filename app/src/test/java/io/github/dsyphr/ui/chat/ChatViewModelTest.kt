@@ -9,6 +9,8 @@ import io.github.dsyphr.data.model.toEpochMillis
 import io.github.dsyphr.data.repo.ChatProfileSource
 import io.github.dsyphr.data.repo.ChatRepository
 import io.github.dsyphr.data.repo.MessageChange
+import io.github.dsyphr.data.repo.SafetyRepository
+import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.translation.TranslationDirection
 import io.github.dsyphr.translation.TranslationLanguage
@@ -51,6 +53,15 @@ private fun dto(
 
 private fun timestamp(second: Int) =
     Instant.parse("2026-01-01T00:00:00Z").plusSeconds(second.toLong()).toString()
+
+private class FakeSafety : SafetyRepository {
+    var blocked = false
+    var reported = false
+    override suspend fun block(userId: String) { blocked = true }
+    override suspend fun unblock(userId: String) { blocked = false }
+    override suspend fun blockedUsers(): List<BlockedUser> = emptyList()
+    override suspend fun report(userId: String, reason: String, details: String?) { reported = true }
+}
 
 private class FakeChatRepository(
     initial: List<MessageDto> = emptyList(),
@@ -149,6 +160,7 @@ class ChatViewModelTest {
         messages: List<MessageDto> = emptyList(),
         language: String = "tam_Taml",
         repository: FakeChatRepository = FakeChatRepository(messages),
+        safety: FakeSafety = FakeSafety(),
     ) = ChatViewModel(
         chatId = "chat",
         currentUserId = ME,
@@ -156,7 +168,32 @@ class ChatViewModelTest {
         chatRepository = repository,
         profileSource = FakeProfileSource(ProfileDto(ME, "Me", language)),
         translations = FakeTranslationProvider(),
+        safetyRepository = safety,
     )
+
+    @Test
+    fun blockEmitsUserBlocked() = runTest(mainDispatcherRule.testDispatcher) {
+        val safety = FakeSafety()
+        val vm = viewModel(safety = safety)
+        vm.events.test {
+            vm.blockUser()
+            advanceUntilIdle()
+            assertEquals(ChatEvent.UserBlocked, awaitItem())
+        }
+        assertTrue(safety.blocked)
+    }
+
+    @Test
+    fun reportEmitsUserReported() = runTest(mainDispatcherRule.testDispatcher) {
+        val safety = FakeSafety()
+        val vm = viewModel(safety = safety)
+        vm.events.test {
+            vm.reportUser("Spam", "details")
+            advanceUntilIdle()
+            assertEquals(ChatEvent.UserReported, awaitItem())
+        }
+        assertTrue(safety.reported)
+    }
 
     @Test
     fun initialLoadMarksReadAndTranslatesOnlyIncomingMessages() =
@@ -317,6 +354,7 @@ class ChatFeatureIntegrationTest {
                 chatRepository = repository,
                 profileSource = FakeProfileSource(ProfileDto(ME, "Me", "tam_Taml")),
                 translations = FakeTranslationProvider(),
+                safetyRepository = FakeSafety(),
             )
             advanceUntilIdle()
             assertEquals(40, vm.uiState.value.messages.size)

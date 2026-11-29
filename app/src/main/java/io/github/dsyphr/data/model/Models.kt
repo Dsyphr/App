@@ -82,3 +82,22 @@ fun MessageDto.toChatMessage(): ChatMessage = ChatMessage(
 
 fun String.toEpochMillis(): Long =
     runCatching { Instant.parse(this).toEpochMilli() }.getOrDefault(0L)
+
+@Serializable
+data class BlockDto(
+    @SerialName("blocker_id") val blockerId: String,
+    @SerialName("blocked_id") val blockedId: String,
+)
+
+@Serializable
+data class ReportDto(
+    @SerialName("reporter_id") val reporterId: String,
+    @SerialName("reported_id") val reportedId: String,
+    val reason: String,
+    val details: String? = null,
+)
+
+data class BlockedUser(
+    val id: String,
+    val username: String,
+)

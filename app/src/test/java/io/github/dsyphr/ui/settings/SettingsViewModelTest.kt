@@ -4,7 +4,9 @@ import app.cash.turbine.test
 import io.github.dsyphr.MainDispatcherRule
 import io.github.dsyphr.data.model.ProfileDto
 import io.github.dsyphr.data.repo.AccountDeleter
+import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.PushTokenRegistrar
+import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.data.repo.SettingsAuthSource
 import io.github.dsyphr.data.repo.SettingsProfileSource
 import io.github.dsyphr.translation.TranslationLanguage
@@ -48,6 +50,15 @@ private class FakeAccount(var fail: Boolean = false) : AccountDeleter {
     }
 }
 
+private class FakeSafety : SafetyRepository {
+    var blocked = mutableListOf<BlockedUser>()
+    var unblocked: String? = null
+    override suspend fun block(userId: String) = Unit
+    override suspend fun unblock(userId: String) { unblocked = userId }
+    override suspend fun blockedUsers(): List<BlockedUser> = blocked
+    override suspend fun report(userId: String, reason: String, details: String?) = Unit
+}
+
 private class FakePush : PushTokenRegistrar {
     var unregistered = false
     override suspend fun register() = Unit
@@ -63,7 +74,24 @@ class SettingsViewModelTest {
         auth: FakeAuth = FakeAuth(),
         account: FakeAccount = FakeAccount(),
         push: FakePush = FakePush(),
-    ) = SettingsViewModel(profile, auth, account, push)
+        safety: FakeSafety = FakeSafety(),
+    ) = SettingsViewModel(profile, auth, account, push, safety)
+
+    @Test fun loadsAndUnblocksUsers() = runTest(mainDispatcherRule.testDispatcher) {
+        val safety = FakeSafety().apply {
+            blocked = mutableListOf(BlockedUser("x", "bob"))
+        }
+        val vm = vm(safety = safety)
+        advanceUntilIdle()
+        vm.loadBlockedUsers()
+        advanceUntilIdle()
+        assertEquals(listOf("bob"), vm.uiState.value.blockedUsers.map { it.username })
+
+        vm.unblock("x")
+        advanceUntilIdle()
+        assertEquals("x", safety.unblocked)
+        assertTrue(vm.uiState.value.blockedUsers.isEmpty())
+    }
 
     @Test fun loadsAccountAndLanguage() = runTest(mainDispatcherRule.testDispatcher) {
         val profile = FakeProfile().apply { profile = ProfileDto("me", "alice", "tam_Taml") }
