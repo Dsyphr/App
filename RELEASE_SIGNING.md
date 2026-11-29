@@ -90,7 +90,7 @@ cd /var/home/fine/gitclones/App
 export ANDROID_HOME=/home/fine/Android/Sdk
 PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
 
-VERSION_CODE=10002 VERSION_NAME=1.0.2 \
+VERSION_CODE=10003 VERSION_NAME=1.0.3 \
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$PW" \
@@ -130,9 +130,9 @@ from a tag:
 | `v1.1.0` | `1.1.0` | `10100` |
 
 Manual runs use the supplied `version_code`; the workflow defaults are
-`1.0.2` / `10002`. Never reuse a code for a Play upload.
+`1.0.3` / `10003`. Never reuse a code for a Play upload.
 
-`v1.0.2` is the current closed beta and is published as a signed APK release.
+`v1.0.3` is the current closed beta and is published as a signed APK release.
 Play Store submission is not part of this release; the AAB is built and retained
 for a later public/store release.
 
@@ -142,14 +142,20 @@ for a later public/store release.
 
 - runs on a `v*` tag or manually;
 - decodes the Firebase config and keystore from secrets;
-- builds a signed APK and AAB;
-- verifies both signatures;
-- writes `SHA256SUMS`;
+- builds a signed full APK and AAB, then a slim update APK without model weights;
+- verifies all signatures and that the full APK contains the models;
+- generates `latest.json` with both artifacts and the changelog notes;
+- writes `SHA256SUMS` for the full APK, slim APK and AAB;
 - uploads artifacts and creates a GitHub Release.
+
+`latest.json` is the in-app updater’s source of truth. New installs use the full
+`Dsyphr.apk`; existing installs use `Dsyphr-update.apk` only when the device
+already has the same model version. Both artifacts use the same `versionCode`
+and signing key.
 
 Manual runs default to a **draft** release. Tag pushes publish the release. A
 tag push is skipped when that release already has assets, so publishing a draft
 does not rebuild or overwrite it.
 
-Play Console upload is not part of the v1.0.2 workflow. The signed APK is the
+Play Console upload is not part of the v1.0.3 workflow. The signed APK is the
 distribution artifact; the AAB is kept for a future Play submission.

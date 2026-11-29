@@ -4,6 +4,23 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.3] — 2026-11-29
+
+### Updates
+
+- Add in-app update checks against the signed release manifest (`latest.json`).
+- Publish a full APK for new installs and a slim update APK for existing installs;
+  slim updates reuse the models already in app storage.
+- Update checks, prompts and downloads are Wi-Fi-only by default, with a
+  **Settings → Updates** switch to allow mobile data.
+- Verify SHA-256 and the APK signing certificate before opening Android’s
+  installer.
+- Show a “What’s new” prompt on the first launch after an update.
+
+### Quality
+
+- Add regression tests for update artifact selection (38 app tests).
+
 ## [1.0.2] — 2026-11-29
 
 ### Credits and licences

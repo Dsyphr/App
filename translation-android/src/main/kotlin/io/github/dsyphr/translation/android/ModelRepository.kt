@@ -39,8 +39,16 @@ class ModelRepository(context: Context, manifestAsset: String = "it2/manifest.js
         rootDir = modelsDir,
         verify = downloader::verify,
     )
+    private val manifestJson: String by lazy {
+        ModelManifestParser.loadAsset(appContext, manifestAsset)
+    }
     private val bundles: Map<TranslationDirection, ModelBundle> by lazy {
-        ModelManifestParser.parse(ModelManifestParser.loadAsset(appContext, manifestAsset))
+        ModelManifestParser.parse(manifestJson)
+    }
+    private val manifestVersion: String by lazy {
+        runCatching {
+            org.json.JSONObject(manifestJson).optString("version")
+        }.getOrDefault("")
     }
 
     private val _state = MutableStateFlow<Map<TranslationDirection, ModelDownloadState>>(
@@ -53,6 +61,12 @@ class ModelRepository(context: Context, manifestAsset: String = "it2/manifest.js
     fun bundle(direction: TranslationDirection): ModelBundle = bundles.getValue(direction)
 
     fun isReady(direction: TranslationDirection): Boolean = readyPaths.containsKey(direction)
+
+    /** True when every file for [direction] is already installed and verified. */
+    fun isComplete(direction: TranslationDirection): Boolean = downloader.isComplete(bundle(direction))
+
+    /** Version string from the packaged model manifest. */
+    fun modelVersion(): String = manifestVersion
 
     suspend fun ensure(direction: TranslationDirection, onProgress: ((Long, Long) -> Unit)? = null): ModelPaths =
         withContext(Dispatchers.IO) {

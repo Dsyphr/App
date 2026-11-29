@@ -88,6 +88,10 @@ class IndicTranslationManager(
 
     fun isReady(direction: TranslationDirection): Boolean = repository.isReady(direction)
 
+    fun hasInstalledModels(): Boolean = TranslationDirection.entries.all { repository.isComplete(it) }
+
+    fun modelVersion(): String = repository.modelVersion()
+
     fun deleteAll() {
         synchronized(this) {
             engines.values.forEach { runCatching { it.close() } }

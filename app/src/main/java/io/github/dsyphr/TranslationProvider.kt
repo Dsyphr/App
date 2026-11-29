@@ -19,4 +19,10 @@ interface TranslationProvider {
     fun batchProgressFlow(): StateFlow<BatchProgress>
 
     fun modelState(): StateFlow<Map<TranslationDirection, ModelDownloadState>>
+
+    /** Both model directions are already installed and verified. */
+    fun hasInstalledModels(): Boolean = false
+
+    /** Version from the packaged model manifest. */
+    fun modelVersion(): String = ""
 }
