@@ -58,6 +58,7 @@ fun SettingsScreen(navController: NavController) {
     var showUsernameDialog by remember { mutableStateOf(false) }
     var usernameDraft by remember { mutableStateOf("") }
     var showLanguageSheet by remember { mutableStateOf(false) }
+    var showBlockedSheet by remember { mutableStateOf(false) }
     var languageQuery by remember { mutableStateOf("") }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var deleteText by remember { mutableStateOf("") }
@@ -129,6 +130,24 @@ fun SettingsScreen(navController: NavController) {
                             trailing = {
                                 Icon(Icons.AutoMirrored.Filled.Logout, null, tint = DsyphrColors.TextMuted)
                             },
+                        )
+                    }
+                }
+                item { SectionHeader("Privacy & safety") }
+                item {
+                    SettingsCard {
+                        ListRow(
+                            title = "Blocked users",
+                            subtitle = if (state.blockedUsers.isEmpty()) {
+                                "Manage the people you have blocked"
+                            } else {
+                                "${state.blockedUsers.size} blocked"
+                            },
+                            onClick = {
+                                showBlockedSheet = true
+                                viewModel.loadBlockedUsers()
+                            },
+                            trailing = { Chevron() },
                         )
                     }
                 }
@@ -236,6 +255,64 @@ fun SettingsScreen(navController: NavController) {
             }
             AnimatedVisibility(visible = state.languageError != null) {
                 state.languageError?.let { ErrorBanner(it, Modifier.padding(horizontal = DsyphrSpacing.xxl)) }
+            }
+        }
+    }
+
+    if (showBlockedSheet) {
+        DsyphrBottomSheet(onDismissRequest = { showBlockedSheet = false }) {
+            Text(
+                "Blocked users",
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier.padding(horizontal = DsyphrSpacing.xxl),
+            )
+            Text(
+                "Blocked people cannot message you or appear in your conversations.",
+                style = MaterialTheme.typography.bodySmall,
+                color = DsyphrColors.TextSecondary,
+                modifier = Modifier.padding(
+                    start = DsyphrSpacing.xxl,
+                    end = DsyphrSpacing.xxl,
+                    top = 4.dp,
+                    bottom = DsyphrSpacing.md,
+                ),
+            )
+            when {
+                state.blockedLoading -> Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(DsyphrSpacing.xl),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    CircularProgressIndicator(
+                        color = DsyphrColors.Primary,
+                        strokeWidth = 2.dp,
+                    )
+                }
+
+                state.blockedUsers.isEmpty() -> EmptyState(
+                    title = "No blocked users",
+                    message = "People you block will appear here so you can unblock them.",
+                    modifier = Modifier.padding(horizontal = DsyphrSpacing.xxl),
+                )
+
+                else -> Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = DsyphrSpacing.xl),
+                ) {
+                    state.blockedUsers.forEach { blocked ->
+                        ListRow(
+                            title = blocked.username,
+                            subtitle = "Blocked",
+                            trailing = {
+                                TextButton(onClick = { viewModel.unblock(blocked.id) }) {
+                                    Text("Unblock")
+                                }
+                            },
+                        )
+                    }
+                }
             }
         }
     }

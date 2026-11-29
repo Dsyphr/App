@@ -19,6 +19,8 @@ import io.github.dsyphr.data.repo.SettingsAuthSource
 import io.github.dsyphr.data.repo.SettingsProfileSource
 import io.github.dsyphr.data.repo.SupabaseAccountRepository
 import io.github.dsyphr.data.repo.ProfileRepository
+import io.github.dsyphr.data.repo.SafetyRepository
+import io.github.dsyphr.data.repo.SupabaseSafetyRepository
 import io.github.dsyphr.data.repo.SupabaseChatRepository
 
 /**
@@ -53,6 +55,8 @@ class AppContainer(context: Context) {
     val settingsAuth: SettingsAuthSource get() = authRepository
 
     val accountDeleter: AccountDeleter by lazy { SupabaseAccountRepository() }
+
+    val safetyRepository: SafetyRepository by lazy { SupabaseSafetyRepository() }
 
     val contactsRepository: ContactsRepository by lazy {
         SupabaseContactsRepository(SupabaseProvider.supabase) {

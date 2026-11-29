@@ -11,6 +11,7 @@ import io.github.dsyphr.data.model.toEpochMillis
 import io.github.dsyphr.data.repo.ChatProfileSource
 import io.github.dsyphr.data.repo.ChatRepository
 import io.github.dsyphr.data.repo.MessageChange
+import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.generateChatId
 import io.github.dsyphr.dataClasses.MessageItem
 import io.github.dsyphr.dataClasses.User
@@ -60,6 +61,8 @@ data class ChatUiState(
 
 sealed interface ChatEvent {
     data class Error(val message: String) : ChatEvent
+    data object UserBlocked : ChatEvent
+    data object UserReported : ChatEvent
 }
 
 class ChatViewModel(
@@ -69,6 +72,7 @@ class ChatViewModel(
     private val chatRepository: ChatRepository,
     private val profileSource: ChatProfileSource,
     private val translations: TranslationProvider,
+    private val safetyRepository: SafetyRepository,
 ) : ViewModel() {
 
     companion object {
@@ -85,6 +89,7 @@ class ChatViewModel(
                     chatRepository = container.chatRepository,
                     profileSource = container.profileSource,
                     translations = container.translations,
+                    safetyRepository = container.safetyRepository,
                 )
             }
         }
@@ -370,6 +375,22 @@ class ChatViewModel(
             } finally {
                 translationJob = null
             }
+        }
+    }
+
+    fun blockUser() {
+        viewModelScope.launch {
+            runCatching { safetyRepository.block(otherUser.uid) }
+                .onSuccess { _events.tryEmit(ChatEvent.UserBlocked) }
+                .onFailure { _events.tryEmit(ChatEvent.Error("Could not block this user.")) }
+        }
+    }
+
+    fun reportUser(reason: String, details: String?) {
+        viewModelScope.launch {
+            runCatching { safetyRepository.report(otherUser.uid, reason, details) }
+                .onSuccess { _events.tryEmit(ChatEvent.UserReported) }
+                .onFailure { _events.tryEmit(ChatEvent.Error("Could not submit the report.")) }
         }
     }
 
