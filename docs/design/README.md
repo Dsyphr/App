@@ -30,7 +30,7 @@ dark text and the same violet/fuchsia brand. System is the default.
 | Stage | Scope | Screenshots |
 |---|---|---|
 | 0 | Tokens + components | `after-stage0-home.png` |
-| 1 | Login + navigation motion (signup removed in 1.0) | `after-stage1-login.png`, `after-stage1-signup.png` |
+| 1 | Login + navigation motion | `after-stage1-login.png` |
 | 2 | Home / Chat | `after-stage2-home.png`, `after-stage2-chat.png` |
 | 3 | Settings / language sheet / delete dialog | `after-stage3-*.png` |
 | 4 | Accessibility, motion and final gallery | — |
@@ -57,5 +57,5 @@ profiles and capture notes.
 - Outgoing screens fade/slide farther out so incoming content does not sit on top of ghost rows.
 - Screen transitions use shared-axis fade/slide; buttons crossfade loading state.
 - Icon-only controls have content descriptions; status is conveyed by text + icon, not colour alone.
-- Error banners are polite live regions; the platform theme is dark so system bars use light icons.
+- Error banners are polite live regions; system bars follow the selected theme.
 - The chat composer and Add contact respect the IME inset.

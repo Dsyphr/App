@@ -17,9 +17,9 @@ text is not sent to a translation API.
 [![Version](https://img.shields.io/badge/version-1.0.0--closed%20beta-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Status:** `v1.0.0` closed beta. Google OAuth stays in **Testing**, so only
-> the Google accounts on the test-user list can sign in. Signed APKs are shared
-> with invited testers; this is not a public launch. Play Store is out of scope.
+> **Status:** `v1.0.0` closed beta, published as a signed APK. Google OAuth stays
+> in **Testing**, so only the Google accounts on the test-user list can sign in.
+> This is not a public launch. Play Store is out of scope.
 
 ## Screens
 
@@ -32,10 +32,9 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 
 ## Install (invited testers)
 
-1. Use the signed APK link shared with your test group. Download `Dsyphr.apk` or
-   the versioned `Dsyphr-x.y.z.apk`. The `v1.0.0` GitHub release stays a draft
-   until the beta opens, so do not install the older public build.
-2. Compare it with `SHA256SUMS`.
+1. Download `Dsyphr.apk` or the versioned `Dsyphr-1.0.0.apk` from the
+   [latest release](https://github.com/Dsyphr/App/releases/latest).
+2. Compare it with `SHA256SUMS` from the same release.
 3. Allow installation from the browser/file manager, and uninstall any debug
    build first because it uses a different signing key.
 4. Requires Android 8.0+ on `arm64-v8a` or `x86_64`.
@@ -306,49 +305,26 @@ Keystore custody, GitHub secrets and the release verification steps are in
 distribution artifact. Play Store submission is intentionally deferred, so the
 AAB is built and retained but not uploaded to Play as part of 1.0.
 
-Resend SMTP, Supabase limits, FCM fan-out and the launch checklist are covered
-in [docs/rate-limits.md](docs/rate-limits.md).
+Supabase limits, FCM fan-out and the launch checklist are covered in
+[docs/rate-limits.md](docs/rate-limits.md).
 
 ## Roadmap
 
-### `v0.9.99` — previous beta
+`v1.0.0` is the current closed beta. Next work is focused on voice and privacy:
 
-- [x] On-device IndicTrans2 across 21 Indic languages + English
-- [x] Supabase auth, RLS, Realtime, account deletion
-- [x] FCM push with notification-tap routing
-- [x] Profile language, read receipts, search, pagination
-- [x] MVVM refactor and manual DI
-- [x] Quiet Signal redesign: onboarding, auth, Home, Chat, Settings, Add contact
-- [x] Demo accounts, cropped screenshots, website gallery
-- [x] Signed release pipeline and versioned builds
-
-### `v1.0.0` — closed beta
-
-- [x] Google OAuth stays in Testing; test-user list is current
-- [x] Android OAuth client registered for debug + release SHA-1
-- [x] `GOOGLE_WEB_CLIENT_ID` set for local and release builds
-- [x] Google-only auth applied; Email provider disabled
-- [x] Supabase auth limits applied and traffic guards migrated
-- [x] Supabase Free limits accepted for the closed beta
-- [x] Onboarding, 18+ gate, light/dark theme and block/report
-- [x] Final device/regression pass on the core flows
-- [ ] Test-account cleanup
-- [ ] Share the signed APK with invited testers
-- [x] Keep the AAB for a future public/Play release
-
-This is a closed, invite-only beta. Google's test-user list is the access gate,
-so the OAuth consent screen stays in Testing. Play Store, public signup and
-CAPTCHA stay in the later backlog. Google handles email verification, so no
-sending domain, SMTP or Resend is needed.
-
-### Later
-
+- **Voice translation** — on-device ASR and TTS so people can speak instead of
+  type, keeping the same local-only pipeline.
+- **End-to-end encryption** — protect message contents so only the participants
+  can read them.
 - Play Store listing and AAB submission
 - Play Integrity-gated signup if abuse appears
 - Santali (Ol Chiki) transliteration
 - Date dividers and a full TalkBack/font-scale pass
 - Screenshot/UI regression tests
 - Richer message search across the full server history
+
+Play Store, public signup and CAPTCHA stay in the later backlog. Google handles
+email verification, so no sending domain, SMTP or Resend is needed.
 
 ## Documentation
 

@@ -130,13 +130,11 @@ from a tag:
 | `v1.1.0` | `1.1.0` | `10100` |
 
 Manual runs use the supplied `version_code`; the workflow defaults are
-`0.9.99` / `999`. Never reuse a code for a Play upload.
+`1.0.0` / `10000`. Never reuse a code for a Play upload.
 
-`v0.9.99` is the current beta. `v1.0.0` is intentionally still a draft and
-should stay unpublished until the launch checklist in the README is complete.
-
-`v1.0.0` is a signed APK for invited testers. Play Store submission is not part
-of this release; the AAB is built and retained for a later public/store release.
+`v1.0.0` is the current closed beta and is published as a signed APK release.
+Play Store submission is not part of this release; the AAB is built and retained
+for a later public/store release.
 
 ## Release workflow
 
@@ -151,5 +149,5 @@ of this release; the AAB is built and retained for a later public/store release.
 
 Manual runs default to a **draft** release. Tag pushes publish the release.
 
-Play Console upload is not part of the 1.0 workflow. The signed APK is the
+Play Console upload is not part of the v1.0.0 workflow. The signed APK is the
 distribution artifact; the AAB is kept for a future Play submission.
