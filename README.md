@@ -114,7 +114,7 @@ flowchart LR
 - **Compose Navigation** with shared-axis transitions and deep-link handling in
   `RootViewModel`.
 - **Quiet Signal design system** — near-black canvas, violet/fuchsia brand,
-  shared components, dark-only for now.
+  shared components, with System/Light/Dark appearance.
 
 ### Modules
 

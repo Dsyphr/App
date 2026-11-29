@@ -35,8 +35,8 @@ Closed, invite-only beta distributed as a signed APK.
 
 ## [0.9.99] — 2026-11-29
 
-First feature-complete beta of the redesigned app. `v1.0.0` remains on hold for
-public-launch work.
+First feature-complete beta of the redesigned app. `v1.0.0` follows as the
+closed, invite-only beta.
 
 ### Translation
 
