@@ -37,9 +37,12 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 2. Compare it with `SHA256SUMS` from the same release.
 3. Allow installation from the browser/file manager, and uninstall any debug
    build first because it uses a different signing key.
-4. Requires Android 8.0+ on `arm64-v8a` or `x86_64`.
+4. Requires Android 8.0+ on `arm64-v8a` or `x86_64`, and about 1.1 GB free for
+   installation plus model setup.
 
-The APK is signed with the Dsyphr upload key. No Play Store account is needed,
+The APK is about 550 MB because both translation directions are bundled. The first
+translation copies about 516 MB into app storage; after that everything is
+offline. The APK is signed with the Dsyphr upload key. No Play Store account is needed,
 and no Play Services dependency is required beyond FCM notifications.
 
 ## What it does
@@ -61,8 +64,9 @@ and no Play Services dependency is required beyond FCM notifications.
 - IndicTrans2 200M distilled, INT8 ONNX, running through ONNX Runtime Android.
 - Any Indic↔Indic pair pivots through English; English↔Indic uses one direction
   model at a time.
-- Resumable, SHA-256-verified model downloads from Hugging Face, then fully
-  offline translation.
+- Both INT8 model directions ship inside the release APK. First use copies them
+  into app-private storage; translation is offline from then on. Debug builds
+  can fall back to resumable, SHA-256-verified downloads from Hugging Face.
 - Batch translation with progress, an LRU cache, and background English-pivot
   writes so sending never waits for the model.
 - Long-press a bubble to show the original text.
@@ -193,6 +197,17 @@ Real ONNX parity tests run when `IT2_MODEL_DIR` points at `indic_en/` and
 IT2_MODEL_DIR=/path/to/models ./gradlew :translation-core:test
 ```
 
+To build a release APK with both model directions bundled:
+
+```bash
+IT2_MODEL_DIR=/path/to/models ./gradlew :app:assembleRelease \
+  -PbundleModels=true -Pit2ModelsDir=/path/to/models
+```
+
+`IT2_MODEL_DIR` may contain `indic-en/` and `en-indic/` or the underscore
+variants. The build refuses to start if `-PbundleModels=true` is set without a
+model directory.
+
 ### Configuration
 
 The app compiles with the project's public Supabase URL and publishable key.
@@ -235,8 +250,10 @@ editing an old one, and only run the workflow from `main`.
 
 ## Translation
 
-The first use downloads ~234 MB (Indic→English) or ~282 MB (English→Indic) and
-verifies SHA-256 before loading. Later runs are offline.
+The release APK bundles both directions: ~234 MB (Indic→English) and ~282 MB
+(English→Indic). On first use the app copies and SHA-256-verifies them into
+app-private storage; later runs are offline. Development builds without bundled
+assets fall back to the same resumable downloader.
 
 | Case | Measured |
 |---|---|
