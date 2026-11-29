@@ -32,9 +32,9 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 
 ## Install (invited testers)
 
-1. Use the APK link shared with your test group, or open
-   [GitHub Releases](https://github.com/Dsyphr/App/releases) if you were invited.
-   Download `Dsyphr.apk` or the versioned `Dsyphr-x.y.z.apk`.
+1. Use the signed APK link shared with your test group. Download `Dsyphr.apk` or
+   the versioned `Dsyphr-x.y.z.apk`. The `v1.0.0` GitHub release stays a draft
+   until the beta opens, so do not install the older public build.
 2. Compare it with `SHA256SUMS`.
 3. Allow installation from the browser/file manager, and uninstall any debug
    build first because it uses a different signing key.
