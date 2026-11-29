@@ -6,7 +6,7 @@ split into two Gradle modules:
 | Module | Type | Responsibility |
 |---|---|---|
 | `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, ONNX engine, downloader, cache |
-| `:translation-android` | Android library | Model manifest/state, download orchestration, `IndicTranslationManager` |
+| `:translation-android` | Android library | Bundled-model install, download fallback, model state and `IndicTranslationManager` |
 
 The chat app (`:app`) consumes `:translation-android` through the existing
 `TranslationManager` facade.
@@ -17,6 +17,19 @@ The chat app (`:app`) consumes `:translation-android` through the existing
 |---|---|---|
 | Indic→English | `ai4bharat/indictrans2-indic-en-dist-200M` | ~234 MB |
 | English→Indic | `ai4bharat/indictrans2-en-indic-dist-200M` | ~282 MB |
+
+## Packaging
+
+Release APKs bundle both directions under `assets/it2/indic-en/` and
+`assets/it2/en-indic/`; the manifest stays at `assets/it2/manifest.json`.
+The release workflow downloads the bundles, verifies them with
+`tools/verify_model_bundles.py`, and builds with `-PbundleModels=true`.
+
+At runtime `BundledModelInstaller` copies each file to
+`filesDir/it2-models/<direction>/`, checks it against the manifest size and
+SHA-256, and only then loads the ONNX graphs. Development builds without
+bundled assets use `ModelDownloader`, which follows the same verification and
+supports HTTP range resumes.
 
 The checked-in manifest points at the official exported bundle
 [`animeshpthk/dsyphr-indictrans2-mobile`](https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile)

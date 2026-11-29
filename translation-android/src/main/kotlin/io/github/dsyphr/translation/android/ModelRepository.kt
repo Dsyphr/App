@@ -31,7 +31,14 @@ sealed interface ModelDownloadState {
  */
 class ModelRepository(context: Context, manifestAsset: String = "it2/manifest.json") {
     private val appContext = context.applicationContext
-    private val downloader = ModelDownloader(File(appContext.filesDir, "it2-models"))
+    private val modelsDir = File(appContext.filesDir, "it2-models")
+    private val downloader = ModelDownloader(modelsDir)
+    private val bundledInstaller = BundledModelInstaller(
+        openAsset = { path -> appContext.assets.open(path) },
+        listAssets = { path -> appContext.assets.list(path)?.toList().orEmpty() },
+        rootDir = modelsDir,
+        verify = downloader::verify,
+    )
     private val bundles: Map<TranslationDirection, ModelBundle> by lazy {
         ModelManifestParser.parse(ModelManifestParser.loadAsset(appContext, manifestAsset))
     }
@@ -65,9 +72,16 @@ class ModelRepository(context: Context, manifestAsset: String = "it2/manifest.js
 
                 setState(direction, ModelDownloadState.Downloading(0, bundle.files.sumOf { it.size }))
                 try {
-                    downloader.ensureBundle(bundle) { done, total ->
-                        setState(direction, ModelDownloadState.Downloading(done, total))
-                        onProgress?.invoke(done, total)
+                    if (bundledInstaller.hasBundle(bundle)) {
+                        bundledInstaller.install(bundle) { done, total ->
+                            setState(direction, ModelDownloadState.Downloading(done, total))
+                            onProgress?.invoke(done, total)
+                        }
+                    } else {
+                        downloader.ensureBundle(bundle) { done, total ->
+                            setState(direction, ModelDownloadState.Downloading(done, total))
+                            onProgress?.invoke(done, total)
+                        }
                     }
                 } catch (t: Throwable) {
                     setState(direction, ModelDownloadState.Failed(t.message ?: "Download failed"))

@@ -106,6 +106,7 @@ class ChatViewModel(
     private var oldestCursor: String? = null
     private var loadingOlder = false
     private var translationJob: Job? = null
+    private var chatEnsured = false
 
     init {
         viewModelScope.launch {
@@ -147,6 +148,11 @@ class ChatViewModel(
                 ?.let(TranslationLanguage::fromFlores)
                 ?: TranslationLanguage.HINDI
             applyLanguage(language, force = true)
+            chatEnsured = runCatching {
+                chatRepository.ensureChat(currentUserId, otherUser.uid)
+            }.onFailure {
+                _events.tryEmit(ChatEvent.Error("Could not open conversation"))
+            }.isSuccess
             loadInitial()
         }
         viewModelScope.launch {
@@ -215,6 +221,10 @@ class ChatViewModel(
         _uiState.update { it.copy(sending = true) }
         viewModelScope.launch {
             try {
+                if (!chatEnsured) {
+                    chatRepository.ensureChat(currentUserId, otherUser.uid)
+                    chatEnsured = true
+                }
                 val dto = chatRepository.sendMessage(
                     chatId = chatId,
                     senderId = currentUserId,

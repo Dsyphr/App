@@ -38,7 +38,7 @@ IDs. The app does **not** read the phone’s address book.
 
 | Question | Answer |
 |---|---|
-| Is all data encrypted in transit? | **Yes** (TLS for Supabase, FCM and model downloads) |
+| Is all data encrypted in transit? | **Yes** (TLS for Supabase and FCM) |
 | Do you provide a way for users to request that their data be deleted? | **Yes** |
 | Do you have an independent security review? | **No** |
 | Is data sold to third parties? | **No** |
@@ -69,7 +69,7 @@ caller’s JWT, so it can only delete the signed-in account.
 | Supabase Auth / Postgrest / Realtime | Processes account data and messages as a service provider. No analytics. |
 | Firebase Cloud Messaging | Processes the FCM token and notification content (sender username + message text) to deliver push. Declare device IDs. |
 | ONNX Runtime / IndicTrans2 | Runs locally. No network calls during translation. |
-| Hugging Face model downloads | Serves model files; receives IP/user-agent in normal HTTP requests. No message content. |
+| Model assets | Both INT8 bundles ship inside the signed APK. No runtime model download and no message content sent for translation. |
 
 Review Google’s current Data Safety guidance for Firebase Messaging before
 submitting, because the SDK’s diagnostics behaviour can change between

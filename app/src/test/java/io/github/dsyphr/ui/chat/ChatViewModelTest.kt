@@ -75,9 +75,18 @@ private class FakeChatRepository(initial: List<MessageDto> = emptyList()) : Chat
     val pivots = mutableMapOf<String, String>()
     var markReadCalls = 0
     var failNextLoads = 0
+    var ensureChatCalls = 0
+    var failNextEnsure = 0
     private var nextId = 100
 
-    override suspend fun ensureChat(uid1: String, uid2: String): String = "chat"
+    override suspend fun ensureChat(uid1: String, uid2: String): String {
+        ensureChatCalls += 1
+        if (failNextEnsure > 0) {
+            failNextEnsure -= 1
+            error("ensure failed")
+        }
+        return "chat"
+    }
 
     override suspend fun messages(chatId: String, before: String?, limit: Int): List<MessageDto> {
         if (failNextLoads > 0) {
@@ -255,6 +264,30 @@ class ChatViewModelTest {
                 it.id == "2" && it.message == "live->tam_Taml"
             },
         )
+    }
+
+    @Test
+    fun openingChatCreatesTheMissingChatRow() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeChatRepository()
+        viewModel(repository = repository)
+        advanceUntilIdle()
+
+        assertEquals(1, repository.ensureChatCalls)
+    }
+
+    @Test
+    fun sendRetriesChatCreationIfOpeningFailed() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeChatRepository()
+        repository.failNextEnsure = 1
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
+
+        vm.onDraftChange("hello")
+        vm.sendMessage()
+        advanceUntilIdle()
+
+        assertEquals(2, repository.ensureChatCalls)
+        assertEquals(listOf("hello"), repository.sentBodies)
     }
 
     @Test
