@@ -4,6 +4,15 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.1] — 2026-11-29
+
+### Fixed
+
+- Create the direct-message chat row when a conversation opens and retry it
+  before sending, fixing “Failed to send message” for contacts added after the
+  test-data cleanup.
+- Added regression tests for chat creation; 32 app tests.
+
 ## [1.0.0] — 2026-11-29
 
 Closed, invite-only beta distributed as a signed APK.
