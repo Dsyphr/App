@@ -70,6 +70,7 @@ and no Play Services dependency is required beyond FCM notifications.
 ### Accounts and privacy
 
 - Google sign-in only. The native Credential Manager account picker is used when `GOOGLE_WEB_CLIENT_ID` is configured; otherwise the app falls back to Supabase's browser OAuth flow. Google verifies the email address, so there are no passwords, SMTP or confirmation links.
+- Invite-only access. People can request a place at `dsyphr7@gmail.com`; the Google OAuth test-user list is the gate.
 - First-run welcome with an explicit **18+** and Terms/Privacy gate before Google sign-in. The gate is shown once per install and recorded locally.
 - Supabase Auth + Postgres + row-level security + Realtime.
 - Account and data deletion from the app or the public website.

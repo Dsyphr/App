@@ -138,10 +138,16 @@ fun LoginScreen() {
                     }
 
                     Text(
-                        "Google verifies your email address. Dsyphr does not read your Gmail, contacts or files.",
+                        "Invite-only beta. Request access at dsyphr7@gmail.com.",
                         style = MaterialTheme.typography.bodySmall,
                         color = DsyphrColors.TextSecondary,
                         modifier = Modifier.padding(top = DsyphrSpacing.lg),
+                    )
+                    Text(
+                        "Google verifies your email address. Dsyphr does not read your Gmail, contacts or files.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DsyphrColors.TextSecondary,
+                        modifier = Modifier.padding(top = DsyphrSpacing.sm),
                     )
                 }
             }

@@ -32,6 +32,10 @@ Closed, invite-only beta distributed as a signed APK.
   and dialogs, unread dots, AA contrast, dark/light system bars.
 - Updated website privacy, terms, support and deletion pages for the closed
   Google-only beta.
+- Added an access-request path by email while keeping invited access very
+  limited.
+- Throttled abuse reports to 10 per reporter per rolling hour with server
+  timestamps.
 
 ## [0.9.99] — 2026-11-29
 
