@@ -14,6 +14,7 @@ import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
+import java.security.MessageDigest
 import java.security.SecureRandom
 
 sealed interface GoogleSignInResult {
@@ -36,6 +37,10 @@ object NativeGoogleSignIn {
         }
 
         val nonce = generateNonce()
+        // Supabase hashes the nonce it receives and compares it with the ID
+        // token claim, so Google must receive the SHA-256 hex value while the
+        // raw nonce goes to Supabase.
+        val googleNonce = sha256Hex(nonce)
         val credentialManager = CredentialManager.create(activity)
         val context = MutableContextWrapper(activity)
 
@@ -77,7 +82,7 @@ object NativeGoogleSignIn {
                 .setFilterByAuthorizedAccounts(false)
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
-                .setNonce(nonce)
+                .setNonce(googleNonce)
                 .build()
         )
         if (first !is GoogleSignInResult.Unavailable) return first
@@ -86,7 +91,7 @@ object NativeGoogleSignIn {
         // flow, which can also add an account before returning a token.
         return request(
             GetSignInWithGoogleOption.Builder(serverClientId)
-                .setNonce(nonce)
+                .setNonce(googleNonce)
                 .build()
         )
     }
@@ -99,4 +104,9 @@ object NativeGoogleSignIn {
             Base64.NO_WRAP or Base64.URL_SAFE or Base64.NO_PADDING,
         )
     }
+
+    private fun sha256Hex(value: String): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(value.toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it) }
 }
