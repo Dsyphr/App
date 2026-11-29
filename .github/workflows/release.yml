@@ -4,14 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version name, for example 1.0.6
+        description: Version name, for example 1.0.7
         required: true
-        default: "1.0.6"
+        default: "1.0.7"
         type: string
       version_code:
         description: Version code (must increase for every Play upload)
         required: true
-        default: "10006"
+        default: "10007"
         type: string
       draft:
         description: Create the GitHub release as a draft

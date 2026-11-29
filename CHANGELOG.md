@@ -4,6 +4,15 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.7] — 2026-11-29
+
+### Maintenance
+
+- Remove downloaded update APKs from app-private storage after a day, keeping
+  the pending/verified update.
+- Make the whole **Wi-Fi only** row toggle once, without a duplicated switch
+  gesture.
+
 ## [1.0.6] — 2026-11-29
 
 ### Fixed
