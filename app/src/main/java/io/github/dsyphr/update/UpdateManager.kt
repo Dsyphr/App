@@ -54,7 +54,11 @@ sealed interface UpdateState {
  * Checks the latest release manifest, downloads the signed APK and hands it to
  * Android's package installer. Updates are Wi-Fi-only by default.
  */
-class UpdateManager(private val context: Context, private val translations: TranslationProvider) {
+class UpdateManager(
+    private val context: Context,
+    private val translations: TranslationProvider,
+    private val currentLanguage: suspend () -> String?,
+) {
     private companion object {
         const val MANIFEST_URL =
             "https://github.com/Dsyphr/App/releases/latest/download/latest.json"
@@ -252,10 +256,13 @@ class UpdateManager(private val context: Context, private val translations: Tran
         UpdatePreferences.setLastCheckAt(context, System.currentTimeMillis())
         try {
             val manifest = fetchManifest()
+            val language = runCatching { currentLanguage() }.getOrNull()
+            val needsModels = language?.let { it != "eng_Latn" } ?: true
             val update = manifest.selectUpdate(
                 installedVersionCode = BuildConfig.VERSION_CODE.toLong(),
-                hasInstalledModels = translations.hasInstalledModels(),
+                hasInstalledModels = if (needsModels) translations.hasInstalledModels() else false,
                 localModelVersion = translations.modelVersion(),
+                needsModels = needsModels,
             )
             if (update == null) {
                 if (manual) _events.tryEmit("Dsyphr is up to date.")

@@ -4,6 +4,15 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.6] — 2026-11-29
+
+### Fixed
+
+- Choose the slim update APK for English-language profiles, which do not need
+  either translation model. Indic-language profiles still use the full APK
+  unless both model directions are already installed.
+- Added an English-profile regression test; 39 app tests.
+
 ## [1.0.5] — 2026-11-29
 
 ### Fixed

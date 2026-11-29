@@ -40,15 +40,21 @@ fun UpdateManifest.selectUpdate(
     installedVersionCode: Long,
     hasInstalledModels: Boolean,
     localModelVersion: String,
+    needsModels: Boolean = true,
 ): AvailableUpdate? {
     if (versionCode <= installedVersionCode) return null
 
     val fullArtifact = full?.takeIf { it.isUsable }
     val slimArtifact = update?.takeIf {
         it.isUsable &&
-            hasInstalledModels &&
-            modelVersion.isNotBlank() &&
-            modelVersion == localModelVersion
+            (
+                !needsModels ||
+                    (
+                        hasInstalledModels &&
+                            modelVersion.isNotBlank() &&
+                            modelVersion == localModelVersion
+                        )
+                )
     }
     val artifact = slimArtifact ?: fullArtifact ?: return null
     val slim = slimArtifact != null

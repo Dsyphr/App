@@ -70,6 +70,8 @@ class AppContainer(context: Context) {
     }
 
     val updateManager: UpdateManager by lazy {
-        UpdateManager(appContext, translations)
+        UpdateManager(appContext, translations) {
+            profileSource.currentProfile()?.language
+        }
     }
 }
