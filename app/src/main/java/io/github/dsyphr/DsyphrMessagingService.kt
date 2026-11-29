@@ -36,7 +36,7 @@ class DsyphrMessagingService : FirebaseMessagingService() {
                     CHANNEL_ID,
                     "Messages",
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "New chat messages" }
+                ).apply { description = "New chat messages" },
             )
         }
 

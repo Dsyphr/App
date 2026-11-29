@@ -4,24 +4,24 @@ import android.content.Context
 import io.github.dsyphr.TranslationManager
 import io.github.dsyphr.TranslationProvider
 import io.github.dsyphr.data.SupabaseProvider
+import io.github.dsyphr.data.repo.AccountDeleter
+import io.github.dsyphr.data.repo.AndroidPushTokenRegistrar
 import io.github.dsyphr.data.repo.AuthActions
 import io.github.dsyphr.data.repo.AuthRepository
 import io.github.dsyphr.data.repo.AuthSessionSource
 import io.github.dsyphr.data.repo.ChatProfileSource
-import io.github.dsyphr.data.repo.AndroidPushTokenRegistrar
-import io.github.dsyphr.data.repo.PushTokenRegistrar
+import io.github.dsyphr.data.repo.ChatRepository
 import io.github.dsyphr.data.repo.ContactsRepository
 import io.github.dsyphr.data.repo.ProfileDirectory
-import io.github.dsyphr.data.repo.SupabaseContactsRepository
-import io.github.dsyphr.data.repo.AccountDeleter
-import io.github.dsyphr.data.repo.ChatRepository
+import io.github.dsyphr.data.repo.ProfileRepository
+import io.github.dsyphr.data.repo.PushTokenRegistrar
+import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.SettingsAuthSource
 import io.github.dsyphr.data.repo.SettingsProfileSource
 import io.github.dsyphr.data.repo.SupabaseAccountRepository
-import io.github.dsyphr.data.repo.ProfileRepository
-import io.github.dsyphr.data.repo.SafetyRepository
-import io.github.dsyphr.data.repo.SupabaseSafetyRepository
 import io.github.dsyphr.data.repo.SupabaseChatRepository
+import io.github.dsyphr.data.repo.SupabaseContactsRepository
+import io.github.dsyphr.data.repo.SupabaseSafetyRepository
 
 /**
  * Manual dependency container. Deliberately small: the app has six screens and

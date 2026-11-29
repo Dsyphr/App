@@ -43,7 +43,7 @@ object PushRepository {
     suspend fun register(userId: String, token: String) {
         withContext(Dispatchers.IO) {
             SupabaseProvider.supabase.postgrest.from("device_tokens").upsert(
-                DeviceTokenDto(userId = userId, token = token)
+                DeviceTokenDto(userId = userId, token = token),
             ) {
                 onConflict = "user_id,token"
             }

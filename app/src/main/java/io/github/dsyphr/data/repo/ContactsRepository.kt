@@ -7,11 +7,11 @@ import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.realtime.PostgresAction
 import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.postgresChangeFlow
+import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
-import java.util.UUID
 
 interface ContactsRepository {
     suspend fun getContacts(): List<ContactSummaryDto>
@@ -22,18 +22,15 @@ interface ContactsRepository {
     fun observeContactChanges(): Flow<Unit>
 }
 
-class SupabaseContactsRepository(
-    private val supabase: SupabaseClient,
-    private val currentUserId: () -> String?,
-) : ContactsRepository {
+class SupabaseContactsRepository(private val supabase: SupabaseClient, private val currentUserId: () -> String?) :
+    ContactsRepository {
 
-    override suspend fun getContacts(): List<ContactSummaryDto> =
-        supabase.postgrest.rpc("get_contacts").decodeList()
+    override suspend fun getContacts(): List<ContactSummaryDto> = supabase.postgrest.rpc("get_contacts").decodeList()
 
     override suspend fun addContact(contactId: String) {
         val ownerId = currentUserId() ?: return
         supabase.postgrest.from("contacts").insert(
-            ContactDto(ownerId = ownerId, contactId = contactId)
+            ContactDto(ownerId = ownerId, contactId = contactId),
         )
     }
 

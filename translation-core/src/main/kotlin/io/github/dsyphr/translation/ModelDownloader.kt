@@ -1,12 +1,12 @@
 package io.github.dsyphr.translation
 
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Resumable HTTPS downloader with SHA-256 verification.
@@ -36,7 +36,7 @@ class ModelDownloader(private val rootDir: File) {
                 if (!verify(part, spec)) {
                     part.delete()
                     throw TranslationException(
-                        "Checksum mismatch for ${spec.fileName} (expected ${spec.sha256})"
+                        "Checksum mismatch for ${spec.fileName} (expected ${spec.sha256})",
                     )
                 }
                 if (target.exists()) target.delete()
@@ -72,13 +72,10 @@ class ModelDownloader(private val rootDir: File) {
         return sha256(file).equals(spec.sha256, ignoreCase = true)
     }
 
-    private fun download(
-        spec: ModelFile,
-        baseUrl: String,
-        part: File,
-        onProgress: (Long) -> Unit,
-    ) {
-        var url = java.net.URI.create(if (baseUrl.endsWith("/")) baseUrl + spec.path else "$baseUrl/${spec.path}").toURL()
+    private fun download(spec: ModelFile, baseUrl: String, part: File, onProgress: (Long) -> Unit) {
+        var url = java.net.URI.create(
+            if (baseUrl.endsWith("/")) baseUrl + spec.path else "$baseUrl/${spec.path}",
+        ).toURL()
         var existing = part.length()
         if (existing > spec.size) {
             part.delete()

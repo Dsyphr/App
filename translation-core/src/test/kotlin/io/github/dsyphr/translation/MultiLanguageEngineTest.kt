@@ -1,9 +1,9 @@
 package io.github.dsyphr.translation
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * Manual multi-language coverage for the exported model. Skipped unless

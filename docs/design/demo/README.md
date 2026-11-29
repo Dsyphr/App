@@ -34,9 +34,9 @@ The screenshots use these seeded profiles:
 | `diya.menon` | Malayalam |
 
 Aarav's profile language is Hindi, so incoming messages are translated into
-Hindi on-device and his replies are written in Hindi as well. The profiles are
-screenshot fixtures; 1.0 sign-in is Google-only and these email/password
-credentials are not published.
+Hindi on-device and his replies are written in Hindi as well. The profiles were
+screenshot fixtures and were removed before the closed beta. 1.0 sign-in is
+Google-only; credentials are not published.
 
 ## Capturing
 

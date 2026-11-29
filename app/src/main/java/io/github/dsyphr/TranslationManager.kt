@@ -17,13 +17,11 @@ class TranslationManager private constructor(context: Context) : TranslationProv
 
     companion object {
         @Volatile
-        private var INSTANCE: TranslationManager? = null
+        private var instance: TranslationManager? = null
 
-        fun getInstance(context: Context): TranslationManager {
-            return INSTANCE ?: synchronized(this) {
-                INSTANCE ?: TranslationManager(context.applicationContext).also {
-                    INSTANCE = it
-                }
+        fun getInstance(context: Context): TranslationManager = instance ?: synchronized(this) {
+            instance ?: TranslationManager(context.applicationContext).also {
+                instance = it
             }
         }
     }
@@ -35,11 +33,8 @@ class TranslationManager private constructor(context: Context) : TranslationProv
 
     override fun batchProgressFlow() = manager.batchProgress
 
-    override suspend fun translate(
-        text: String,
-        from: TranslationLanguage,
-        to: TranslationLanguage,
-    ): Result<String> = manager.translate(text, from, to)
+    override suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String> =
+        manager.translate(text, from, to)
 
     /**
      * Translate a list sequentially, preserving order.  Intended for the chat
@@ -64,10 +59,11 @@ class TranslationManager private constructor(context: Context) : TranslationProv
 
     override fun modelState() = manager.modelState
 
-    fun isReady(language: TranslationLanguage): Boolean =
-        language == TranslationLanguage.ENGLISH ||
-            (manager.isReady(TranslationDirection.EN_INDIC) &&
-                manager.isReady(TranslationDirection.INDIC_EN))
+    fun isReady(language: TranslationLanguage): Boolean = language == TranslationLanguage.ENGLISH ||
+        (
+            manager.isReady(TranslationDirection.EN_INDIC) &&
+                manager.isReady(TranslationDirection.INDIC_EN)
+            )
 
     suspend fun deleteAllModels() {
         manager.deleteAll()

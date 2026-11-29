@@ -33,11 +33,7 @@ import io.github.dsyphr.R
  * G. Kept deliberately distinct from the violet app buttons.
  */
 @Composable
-fun GoogleSignInButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    loading: Boolean = false,
-) {
+fun GoogleSignInButton(onClick: () -> Unit, modifier: Modifier = Modifier, loading: Boolean = false) {
     val shape = RoundedCornerShape(14.dp)
     Row(
         modifier = modifier

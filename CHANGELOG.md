@@ -36,6 +36,8 @@ Closed, invite-only beta distributed as a signed APK.
   limited.
 - Throttled abuse reports to 10 per reporter per rolling hour with server
   timestamps.
+- Spotless/ktlint formatting, Android Lint and the website's HTML, CSS and link
+  checks run in CI.
 
 ## [0.9.99] — 2026-11-29
 

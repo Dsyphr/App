@@ -12,15 +12,14 @@ import io.github.jan.supabase.realtime.channel
 import io.github.jan.supabase.realtime.decodeOldRecord
 import io.github.jan.supabase.realtime.decodeRecord
 import io.github.jan.supabase.realtime.postgresChangeFlow
+import java.time.Instant
+import java.util.UUID
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.util.UUID
 
-fun generateChatId(uid1: String, uid2: String): String =
-    if (uid1 < uid2) "${uid1}_${uid2}" else "${uid2}_${uid1}"
+fun generateChatId(uid1: String, uid2: String): String = if (uid1 < uid2) "${uid1}_$uid2" else "${uid2}_$uid1"
 
 /** A change delivered by the chat's Realtime subscription. */
 sealed interface MessageChange {
@@ -36,18 +35,9 @@ interface ChatRepository {
 
     suspend fun ensureChat(uid1: String, uid2: String): String
 
-    suspend fun messages(
-        chatId: String,
-        before: String? = null,
-        limit: Int = PAGE_SIZE,
-    ): List<MessageDto>
+    suspend fun messages(chatId: String, before: String? = null, limit: Int = PAGE_SIZE): List<MessageDto>
 
-    suspend fun sendMessage(
-        chatId: String,
-        senderId: String,
-        body: String,
-        engBody: String? = null,
-    ): MessageDto
+    suspend fun sendMessage(chatId: String, senderId: String, body: String, engBody: String? = null): MessageDto
 
     suspend fun updateEngBody(messageId: String, engBody: String)
 
@@ -61,25 +51,19 @@ interface ChatRepository {
     fun observeMessages(chatId: String): Flow<MessageChange>
 }
 
-class SupabaseChatRepository(
-    private val supabase: SupabaseClient,
-) : ChatRepository {
+class SupabaseChatRepository(private val supabase: SupabaseClient) : ChatRepository {
 
     override suspend fun ensureChat(uid1: String, uid2: String): String {
         val id = generateChatId(uid1, uid2)
         supabase.postgrest.from("chats").upsert(
-            ChatDto(id, minOf(uid1, uid2), maxOf(uid1, uid2))
+            ChatDto(id, minOf(uid1, uid2), maxOf(uid1, uid2)),
         ) {
             onConflict = "id"
         }
         return id
     }
 
-    override suspend fun messages(
-        chatId: String,
-        before: String?,
-        limit: Int,
-    ): List<MessageDto> =
+    override suspend fun messages(chatId: String, before: String?, limit: Int): List<MessageDto> =
         supabase.postgrest.from("messages")
             .select {
                 filter {
@@ -91,12 +75,7 @@ class SupabaseChatRepository(
             }
             .decodeList()
 
-    override suspend fun sendMessage(
-        chatId: String,
-        senderId: String,
-        body: String,
-        engBody: String?,
-    ): MessageDto =
+    override suspend fun sendMessage(chatId: String, senderId: String, body: String, engBody: String?): MessageDto =
         supabase.postgrest.from("messages")
             .insert(
                 NewMessageDto(
@@ -104,7 +83,7 @@ class SupabaseChatRepository(
                     senderId = senderId,
                     body = body,
                     engBody = engBody,
-                )
+                ),
             ) { select() }
             .decodeSingle()
 

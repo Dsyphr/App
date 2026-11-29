@@ -10,7 +10,10 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.coroutines.flow.StateFlow
 
-class AuthRepository : AuthSessionSource, SettingsAuthSource, AuthActions {
+class AuthRepository :
+    AuthSessionSource,
+    SettingsAuthSource,
+    AuthActions {
 
     private val supabase = SupabaseProvider.supabase
 

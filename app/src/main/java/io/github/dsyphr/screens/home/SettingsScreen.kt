@@ -6,26 +6,26 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -34,12 +34,23 @@ import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.components.DsyphrLinks
 import io.github.dsyphr.translation.TranslationLanguage
-import io.github.dsyphr.ui.components.*
+import io.github.dsyphr.ui.components.Avatar
+import io.github.dsyphr.ui.components.Chevron
+import io.github.dsyphr.ui.components.DsyphrBottomSheet
+import io.github.dsyphr.ui.components.DsyphrDialog
+import io.github.dsyphr.ui.components.DsyphrTextField
+import io.github.dsyphr.ui.components.DsyphrTopBar
+import io.github.dsyphr.ui.components.EmptyState
+import io.github.dsyphr.ui.components.ErrorBanner
+import io.github.dsyphr.ui.components.ListRow
+import io.github.dsyphr.ui.components.LoadingState
+import io.github.dsyphr.ui.components.SectionHeader
+import io.github.dsyphr.ui.components.SurfaceCard
 import io.github.dsyphr.ui.settings.SettingsEvent
 import io.github.dsyphr.ui.settings.SettingsViewModel
+import io.github.dsyphr.ui.theme.DarkDsyphrPalette
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrShapes
-import io.github.dsyphr.ui.theme.DarkDsyphrPalette
 import io.github.dsyphr.ui.theme.DsyphrSpacing
 import io.github.dsyphr.ui.theme.LightDsyphrPalette
 import io.github.dsyphr.ui.theme.ThemeMode
@@ -69,14 +80,17 @@ fun SettingsScreen(navController: NavController) {
                 SettingsEvent.LoggedOut, SettingsEvent.Deleted -> navController.navigate("login") {
                     popUpTo(0) { inclusive = true }
                 }
+
                 SettingsEvent.UsernameUpdated -> {
                     showUsernameDialog = false
                     Toast.makeText(context, "Username updated", Toast.LENGTH_SHORT).show()
                 }
+
                 SettingsEvent.LanguageUpdated -> {
                     showLanguageSheet = false
                     Toast.makeText(context, "Chat language updated", Toast.LENGTH_SHORT).show()
                 }
+
                 is SettingsEvent.Error -> Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
             }
         }
@@ -426,13 +440,8 @@ fun SettingsScreen(navController: NavController) {
     }
 }
 
-
 @Composable
-private fun AppearanceOption(
-    mode: ThemeMode,
-    selected: Boolean,
-    onSelect: () -> Unit,
-) {
+private fun AppearanceOption(mode: ThemeMode, selected: Boolean, onSelect: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
     val description = when (mode) {
         ThemeMode.SYSTEM -> "Follow your phone's theme"
@@ -444,8 +453,11 @@ private fun AppearanceOption(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                if (selected) DsyphrColors.Primary.copy(alpha = 0.10f)
-                else DsyphrColors.Surface
+                if (selected) {
+                    DsyphrColors.Primary.copy(alpha = 0.10f)
+                } else {
+                    DsyphrColors.Surface
+                },
             )
             .border(
                 1.dp,
@@ -536,10 +548,7 @@ private fun ThemeSwatch(mode: ThemeMode) {
 }
 
 @Composable
-private fun AccountCard(
-    username: String,
-    email: String,
-) {
+private fun AccountCard(username: String, email: String) {
     SurfaceCard(
         modifier = Modifier
             .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.md)

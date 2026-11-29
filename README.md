@@ -12,6 +12,7 @@ text is not sent to a translation API.
 [Website](https://dsyphr.github.io) · [Releases](https://github.com/Dsyphr/App/releases) · [Design gallery](docs/design/README.md) · [Report an issue](https://github.com/Dsyphr/App/issues)
 
 [![Translation CI](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml)
+[![Quality](https://github.com/Dsyphr/App/actions/workflows/quality.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/quality.yml)
 [![Release](https://github.com/Dsyphr/App/actions/workflows/release.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/release.yml)
 [![Version](https://img.shields.io/badge/version-1.0.0--closed%20beta-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
@@ -26,8 +27,8 @@ text is not sent to a translation API.
 |:--:|:--:|:--:|
 | <img src="docs/design/demo/home.png" width="250" alt="Home with six conversations"> | <img src="docs/design/demo/chat.png" width="250" alt="Malayalam chat translated into Hindi"> | <img src="docs/design/demo/languages.png" width="250" alt="Searchable language picker"> |
 
-More screens — settings, add contact, sign in, sign up and a contact sheet — are
-in [`docs/design/demo/`](docs/design/demo/).
+More screens — settings, add contact, sign in and the onboarding flow — are in
+[`docs/design/demo/`](docs/design/demo/).
 
 ## Install (invited testers)
 
@@ -266,6 +267,7 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `translation-ci.yml` | push / PR | Translation tests, 30 app tests, chat APK |
+| `quality.yml` | push / PR | Spotless/ktlint formatting and Android Lint |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | `v*` tag or manual | Signed APK + AAB, signature checks, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |

@@ -2,18 +2,18 @@ package io.github.dsyphr.screens.chat
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -40,25 +40,20 @@ import io.github.dsyphr.ui.chat.ChatEvent
 import io.github.dsyphr.ui.chat.ChatUiState
 import io.github.dsyphr.ui.chat.ChatViewModel
 import io.github.dsyphr.ui.components.Avatar
-import io.github.dsyphr.ui.components.EmptyState
 import io.github.dsyphr.ui.components.DsyphrDialog
 import io.github.dsyphr.ui.components.DsyphrTextField
+import io.github.dsyphr.ui.components.EmptyState
 import io.github.dsyphr.ui.components.LoadingState
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrShapes
 import io.github.dsyphr.ui.theme.DsyphrSpacing
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.distinctUntilChanged
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChatScreen(
-    modifier: Modifier = Modifier,
-    secondUser: User,
-    currentUserId: String,
-    onBack: () -> Unit = {},
-) {
+fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, currentUserId: String, onBack: () -> Unit = {}) {
     if (currentUserId.isBlank()) {
         Text("Not signed in", modifier = modifier.padding(16.dp))
         return
@@ -96,10 +91,12 @@ fun ChatScreen(
             when (event) {
                 is ChatEvent.Error ->
                     Toast.makeText(context, event.message, Toast.LENGTH_SHORT).show()
+
                 ChatEvent.UserBlocked -> {
                     Toast.makeText(context, "User blocked", Toast.LENGTH_SHORT).show()
                     onBack()
                 }
+
                 ChatEvent.UserReported -> {
                     showReportDialog = false
                     Toast.makeText(context, "Report submitted", Toast.LENGTH_SHORT).show()
@@ -304,37 +301,37 @@ fun ChatScreen(
                 }
             } else {
                 LazyColumn(
-                state = listState,
-                modifier = Modifier.weight(1f),
-                reverseLayout = true,
-                contentPadding = PaddingValues(
-                    bottom = innerPadding.calculateBottomPadding(),
-                ),
-            ) {
-                items(state.visibleMessages, key = { it.id }) { messageItem ->
-                    MessageCard(
-                        messageItem = messageItem,
-                        secondUser = secondUser,
-                        modifier = Modifier.then(
-                            if (animateMessages) Modifier.animateItem() else Modifier
-                        ),
-                    )
-                }
-                if (state.isLoadingOlder && !state.searchOpen) {
-                    item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                            )
+                    state = listState,
+                    modifier = Modifier.weight(1f),
+                    reverseLayout = true,
+                    contentPadding = PaddingValues(
+                        bottom = innerPadding.calculateBottomPadding(),
+                    ),
+                ) {
+                    items(state.visibleMessages, key = { it.id }) { messageItem ->
+                        MessageCard(
+                            messageItem = messageItem,
+                            secondUser = secondUser,
+                            modifier = Modifier.then(
+                                if (animateMessages) Modifier.animateItem() else Modifier,
+                            ),
+                        )
+                    }
+                    if (state.isLoadingOlder && !state.searchOpen) {
+                        item {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(24.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                            }
                         }
                     }
-                }
                 }
             }
         }
@@ -464,16 +461,10 @@ private fun TranslationProgress(state: ChatUiState) {
             )
         }
     }
-
 }
 
-
 @Composable
-private fun ChatInputBar(
-    state: ChatUiState,
-    onDraftChange: (String) -> Unit,
-    onSend: () -> Unit,
-) {
+private fun ChatInputBar(state: ChatUiState, onDraftChange: (String) -> Unit, onSend: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -497,7 +488,7 @@ private fun ChatInputBar(
                         "Send a message"
                     } else {
                         "Message in ${state.currentLanguage.label}"
-                    }
+                    },
                 )
             },
         )

@@ -18,7 +18,7 @@ class SupabaseAccountRepository : AccountDeleter {
         val response = SupabaseProvider.supabase.functions.invoke("delete-account")
         if (!response.status.isSuccess()) {
             throw IllegalStateException(
-                "Account deletion failed (HTTP ${response.status.value})"
+                "Account deletion failed (HTTP ${response.status.value})",
             )
         }
         // The user no longer exists, so do not call the logout endpoint; just

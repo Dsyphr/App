@@ -7,7 +7,10 @@ import io.github.jan.supabase.postgrest.query.Columns
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-class ProfileRepository : ChatProfileSource, ProfileDirectory, SettingsProfileSource {
+class ProfileRepository :
+    ChatProfileSource,
+    ProfileDirectory,
+    SettingsProfileSource {
 
     private val supabase = SupabaseProvider.supabase
 
@@ -18,21 +21,18 @@ class ProfileRepository : ChatProfileSource, ProfileDirectory, SettingsProfileSo
             .decodeSingleOrNull()
     }
 
-    override suspend fun findById(id: String): ProfileDto? =
-        supabase.postgrest.from("profiles")
-            .select(Columns.list("id", "username")) { filter { eq("id", id) } }
-            .decodeSingleOrNull()
+    override suspend fun findById(id: String): ProfileDto? = supabase.postgrest.from("profiles")
+        .select(Columns.list("id", "username")) { filter { eq("id", id) } }
+        .decodeSingleOrNull()
 
-    override suspend fun findByUsername(username: String): ProfileDto? =
-        supabase.postgrest.from("profiles")
-            .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
-            .decodeSingleOrNull()
+    override suspend fun findByUsername(username: String): ProfileDto? = supabase.postgrest.from("profiles")
+        .select(Columns.list("id", "username")) { filter { eq("username", username.trim()) } }
+        .decodeSingleOrNull()
 
-    override suspend fun isUsernameAvailable(username: String): Boolean =
-        supabase.postgrest.rpc(
-            "username_available",
-            buildJsonObject { put("candidate", username.trim()) },
-        ).decodeAs()
+    override suspend fun isUsernameAvailable(username: String): Boolean = supabase.postgrest.rpc(
+        "username_available",
+        buildJsonObject { put("candidate", username.trim()) },
+    ).decodeAs()
 
     override suspend fun updateUsername(username: String) {
         val id = SupabaseProvider.currentUserId() ?: return

@@ -16,11 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** Progress for a sequential multi-message translation. */
-data class BatchProgress(
-    val completed: Int,
-    val total: Int,
-    val active: Boolean,
-) {
+data class BatchProgress(val completed: Int, val total: Int, val active: Boolean) {
     val fraction: Float get() = if (total <= 0) 0f else completed.toFloat() / total
 }
 
@@ -55,15 +51,12 @@ class IndicTranslationManager(
         }
     }
 
-    suspend fun translate(
-        text: String,
-        from: TranslationLanguage,
-        to: TranslationLanguage,
-    ): Result<String> = withContext(Dispatchers.Default) {
-        translationMutex.withLock {
-            translateInternal(text, from, to)
+    suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String> =
+        withContext(Dispatchers.Default) {
+            translationMutex.withLock {
+                translateInternal(text, from, to)
+            }
         }
-    }
 
     /**
      * Translate [texts] one at a time, preserving order. Cache hits are
@@ -141,30 +134,26 @@ class IndicTranslationManager(
         translated
     }
 
-    private fun directionsFor(
-        from: TranslationLanguage,
-        to: TranslationLanguage,
-    ): List<TranslationDirection> = when {
+    private fun directionsFor(from: TranslationLanguage, to: TranslationLanguage): List<TranslationDirection> = when {
         from == to -> emptyList()
         from == TranslationLanguage.ENGLISH -> listOf(TranslationDirection.EN_INDIC)
         to == TranslationLanguage.ENGLISH -> listOf(TranslationDirection.INDIC_EN)
         else -> listOf(TranslationDirection.INDIC_EN, TranslationDirection.EN_INDIC)
     }
 
-    private suspend fun engineFor(direction: TranslationDirection): IndicTransEngine =
-        engineMutex.withLock {
-            engines[direction] ?: withContext(Dispatchers.IO) {
-                val paths = repository.ensure(direction)
-                repository.markLoading(direction)
-                try {
-                    IndicTransEngine(direction, paths, intraOpThreads).also { engine ->
-                        synchronized(this@IndicTranslationManager) { engines[direction] = engine }
-                        repository.markReady(direction)
-                    }
-                } catch (t: Throwable) {
-                    repository.markFailed(direction, t.message ?: "Failed to load model")
-                    throw t
+    private suspend fun engineFor(direction: TranslationDirection): IndicTransEngine = engineMutex.withLock {
+        engines[direction] ?: withContext(Dispatchers.IO) {
+            val paths = repository.ensure(direction)
+            repository.markLoading(direction)
+            try {
+                IndicTransEngine(direction, paths, intraOpThreads).also { engine ->
+                    synchronized(this@IndicTranslationManager) { engines[direction] = engine }
+                    repository.markReady(direction)
                 }
+            } catch (t: Throwable) {
+                repository.markFailed(direction, t.message ?: "Failed to load model")
+                throw t
             }
         }
+    }
 }

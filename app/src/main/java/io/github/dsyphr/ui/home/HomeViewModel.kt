@@ -72,17 +72,16 @@ class HomeViewModel(
 ) : ViewModel() {
 
     companion object {
-        fun factory(container: AppContainer, currentUserId: String): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    HomeViewModel(
-                        currentUserId = currentUserId,
-                        contactsRepository = container.contactsRepository,
-                        profileSource = container.profileSource,
-                        translations = container.translations,
-                    )
-                }
+        fun factory(container: AppContainer, currentUserId: String): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                HomeViewModel(
+                    currentUserId = currentUserId,
+                    contactsRepository = container.contactsRepository,
+                    profileSource = container.profileSource,
+                    translations = container.translations,
+                )
             }
+        }
     }
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -175,8 +174,10 @@ class HomeViewModel(
                 val mine = dto.lastSenderId == currentUserId
                 val display = when {
                     mine -> dto.lastBody.orEmpty()
+
                     language == TranslationLanguage.ENGLISH ->
                         dto.lastEngBody ?: dto.lastBody.orEmpty()
+
                     else -> translated[dto.contactId] ?: dto.lastBody.orEmpty()
                 }
                 ChatMessage(

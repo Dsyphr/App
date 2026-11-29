@@ -8,12 +8,7 @@ import androidx.compose.ui.unit.sp
 
 private val Sans = FontFamily.SansSerif
 
-private fun style(
-    weight: FontWeight,
-    size: Int,
-    lineHeight: Int,
-    letterSpacing: Double = 0.0,
-) = TextStyle(
+private fun style(weight: FontWeight, size: Int, lineHeight: Int, letterSpacing: Double = 0.0) = TextStyle(
     fontFamily = Sans,
     fontWeight = weight,
     fontSize = size.sp,

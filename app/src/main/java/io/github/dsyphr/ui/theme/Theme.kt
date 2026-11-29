@@ -63,10 +63,7 @@ private fun scheme(palette: DsyphrPalette, dark: Boolean) = if (dark) {
 }
 
 @Composable
-fun DsyphrTheme(
-    darkTheme: Boolean? = null,
-    content: @Composable () -> Unit,
-) {
+fun DsyphrTheme(darkTheme: Boolean? = null, content: @Composable () -> Unit) {
     val mode by ThemePreferences.mode.collectAsState()
     val systemDark = isSystemInDarkTheme()
     val dark = darkTheme ?: when (mode) {

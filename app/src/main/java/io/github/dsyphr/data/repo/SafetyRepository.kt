@@ -25,7 +25,7 @@ class SupabaseSafetyRepository(
 
     override suspend fun block(userId: String) {
         supabase.postgrest.from("blocks").upsert(
-            BlockDto(blockerId = me(), blockedId = userId)
+            BlockDto(blockerId = me(), blockedId = userId),
         ) {
             onConflict = "blocker_id,blocked_id"
         }
@@ -61,7 +61,7 @@ class SupabaseSafetyRepository(
                 reportedId = userId,
                 reason = reason,
                 details = details?.trim()?.takeIf { it.isNotEmpty() },
-            )
+            ),
         )
     }
 }

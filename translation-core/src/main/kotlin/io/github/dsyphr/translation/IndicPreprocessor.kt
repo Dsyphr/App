@@ -11,10 +11,7 @@ package io.github.dsyphr.translation
  */
 class IndicPreprocessor {
 
-    data class Preprocessed(
-        val body: String,
-        val placeholders: Map<String, String>,
-    )
+    data class Preprocessed(val body: String, val placeholders: Map<String, String>)
 
     fun preprocess(text: String, srcLang: String, tgtLang: String): Preprocessed {
         val srcIso = isoOf(srcLang)
@@ -30,8 +27,10 @@ class IndicPreprocessor {
             // because the model handles it directly.
             val normalizer = when (srcIso) {
                 "bn", "as", "mni" -> ::normalizeBengali
+
                 "hi", "brx", "doi", "gom", "mai", "ne", "sa", "ks", "sd" ->
                     ::normalizeDevanagari
+
                 else -> ::commonNormalize
             }
             doIndicTokenizeAndTransliterate(
@@ -57,8 +56,7 @@ class IndicPreprocessor {
 
     // ---------------------------------------------------------------- language
 
-    private fun isoOf(flores: String): String =
-        TranslationLanguage.fromFlores(flores)?.iso ?: "hi"
+    private fun isoOf(flores: String): String = TranslationLanguage.fromFlores(flores)?.iso ?: "hi"
 
     // ------------------------------------------------------------ punctuation
 
@@ -173,10 +171,10 @@ class IndicPreprocessor {
 
     private val emailPattern = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
     private val urlPattern = Regex(
-        "\\b(?<![\\w/.])(?:(?:https?|ftp)://)?(?:(?:[\\w-]+\\.)+(?!\\.))(?:[\\w/\\-?#&=%.]+)+(?!\\.\\w+)\\b"
+        "\\b(?<![\\w/.])(?:(?:https?|ftp)://)?(?:(?:[\\w-]+\\.)+(?!\\.))(?:[\\w/\\-?#&=%.]+)+(?!\\.\\w+)\\b",
     )
     private val numeralPattern = Regex(
-        "(~?\\d+\\.?\\d*\\s?%?\\s?-?\\s?~?\\d+\\.?\\d*\\s?%|~?\\d+%|\\d+[-/.,:']\\d+[-/.,:'+]\\d+(?:\\.\\d+)?|\\d+[-/.:'+]\\d+(?:\\.\\d+)?)"
+        "(~?\\d+\\.?\\d*\\s?%?\\s?-?\\s?~?\\d+\\.?\\d*\\s?%|~?\\d+%|\\d+[-/.,:']\\d+[-/.,:'+]\\d+(?:\\.\\d+)?|\\d+[-/.:'+]\\d+(?:\\.\\d+)?)",
     )
     private val otherPattern = Regex("[A-Za-z0-9]*[#|@]\\w+")
 
@@ -191,7 +189,9 @@ class IndicPreprocessor {
                 if (pattern === urlPattern && match.replace(".", "").length < 4) continue
                 if (pattern === numeralPattern &&
                     match.replace(" ", "").replace(".", "").replace(":", "").length < 4
-                ) continue
+                ) {
+                    continue
+                }
 
                 val placeholder = "<ID$serial>"
                 for (variant in placeholderVariants(serial)) map[variant] = match
