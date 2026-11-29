@@ -90,7 +90,7 @@ cd /var/home/fine/gitclones/App
 export ANDROID_HOME=/home/fine/Android/Sdk
 PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
 
-VERSION_CODE=999 VERSION_NAME=0.9.99 \
+VERSION_CODE=10000 VERSION_NAME=1.0.0 \
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$PW" \
