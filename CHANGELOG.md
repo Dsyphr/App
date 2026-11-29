@@ -4,6 +4,35 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.0] — 2026-11-29
+
+Closed, invite-only beta distributed as a signed APK.
+
+### Access and onboarding
+
+- Google-only sign-in through the native Android account picker, with Supabase
+  browser OAuth as a fallback.
+- Google OAuth remains in **Testing**; the test-user list is the access gate.
+- First-run onboarding with explicit 18+ and Terms/Privacy confirmation.
+- System, Light and Dark appearance modes, persisted locally.
+
+### Safety and security
+
+- Block and report from any chat; Settings → Privacy & safety blocklist with
+  unblock.
+- Server-side blocks reject messages in either direction and hide the pair.
+- Canonical chat IDs, server-stamped message timestamps, encrypted Supabase
+  sessions, no app-data backup/transfer, fail-closed push webhook, and private
+  lock-screen notifications.
+
+### Quality
+
+- 30 app tests; translation tests in CI.
+- Keyboard-safe chat/Add contact, centred empty chat state, themed overflow menu
+  and dialogs, unread dots, AA contrast, dark/light system bars.
+- Updated website privacy, terms, support and deletion pages for the closed
+  Google-only beta.
+
 ## [0.9.99] — 2026-11-29
 
 First feature-complete beta of the redesigned app. `v1.0.0` remains on hold for

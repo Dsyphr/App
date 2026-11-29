@@ -13,12 +13,12 @@ text is not sent to a translation API.
 
 [![Translation CI](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml)
 [![Release](https://github.com/Dsyphr/App/actions/workflows/release.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-0.9.99--preview-c026d3)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.0--closed%20beta-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Status:** closed beta. Google OAuth stays in **Testing**, so only the Google
-> accounts on the test-user list can sign in. Signed APKs are shared with
-> invited testers; this is not a public launch. Play Store is out of scope.
+> **Status:** `v1.0.0` closed beta. Google OAuth stays in **Testing**, so only
+> the Google accounts on the test-user list can sign in. Signed APKs are shared
+> with invited testers; this is not a public launch. Play Store is out of scope.
 
 ## Screens
 
@@ -201,8 +201,8 @@ Override anything in the git-ignored `local.properties` (or CI environment):
 SUPABASE_URL=https://<project>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
-VERSION_CODE=999
-VERSION_NAME=0.9.99
+VERSION_CODE=10000
+VERSION_NAME=1.0.0
 ```
 
 FCM is optional at build time. Put `app/google-services.json` in place (or set
@@ -283,14 +283,13 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 | `v1.0.1` | `1.0.1` | `10001` |
 | `v1.1.0` | `1.1.0` | `10100` |
 
-`v0.1.x` was the early prototype line. `v0.9.99` is the current beta/pre-release
-build. **`v1.0.0` remains a draft on hold** until the public-launch checklist
-below is done.
+`v0.1.x` was the early prototype line. `v0.9.99` was the previous beta;
+**`v1.0.0` is the current closed beta** and is not a public launch.
 
 Local signed build:
 
 ```bash
-VERSION_CODE=999 VERSION_NAME=0.9.99 \
+VERSION_CODE=10000 VERSION_NAME=1.0.0 \
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/path/to/upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$(cat /path/to/password)" \
@@ -309,7 +308,7 @@ in [docs/rate-limits.md](docs/rate-limits.md).
 
 ## Roadmap
 
-### `v0.9.99` — current beta
+### `v0.9.99` — previous beta
 
 - [x] On-device IndicTrans2 across 21 Indic languages + English
 - [x] Supabase auth, RLS, Realtime, account deletion
@@ -320,17 +319,19 @@ in [docs/rate-limits.md](docs/rate-limits.md).
 - [x] Demo accounts, cropped screenshots, website gallery
 - [x] Signed release pipeline and versioned builds
 
-### `v1.0.0` — signed APK release
+### `v1.0.0` — closed beta
 
-- [ ] Google OAuth stays in Testing; test-user list is current
-- [ ] Android OAuth client registered for debug + release SHA-1
-- [ ] `GOOGLE_WEB_CLIENT_ID` set for local and release builds
-- [ ] Google-only auth applied; Email provider disabled
-- [ ] Supabase auth limits applied and traffic guards migrated
-- [ ] Supabase Free limits accepted for the closed beta
-- [ ] Final device/regression pass and test-account cleanup
+- [x] Google OAuth stays in Testing; test-user list is current
+- [x] Android OAuth client registered for debug + release SHA-1
+- [x] `GOOGLE_WEB_CLIENT_ID` set for local and release builds
+- [x] Google-only auth applied; Email provider disabled
+- [x] Supabase auth limits applied and traffic guards migrated
+- [x] Supabase Free limits accepted for the closed beta
+- [x] Onboarding, 18+ gate, light/dark theme and block/report
+- [x] Final device/regression pass on the core flows
+- [ ] Test-account cleanup
 - [ ] Share the signed APK with invited testers
-- [ ] Keep the AAB for a future public/Play release
+- [x] Keep the AAB for a future public/Play release
 
 This is a closed, invite-only beta. Google's test-user list is the access gate,
 so the OAuth consent screen stays in Testing. Play Store, public signup and
@@ -342,7 +343,7 @@ sending domain, SMTP or Resend is needed.
 - Play Store listing and AAB submission
 - Play Integrity-gated signup if abuse appears
 - Santali (Ol Chiki) transliteration
-- Light theme and a user-selectable appearance
+- Date dividers and a full TalkBack/font-scale pass
 - Screenshot/UI regression tests
 - Richer message search across the full server history
 
