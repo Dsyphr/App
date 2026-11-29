@@ -20,6 +20,8 @@ everyone.
 | SMS | 10 per hour (feature off) | `supabase-rate-limits.yml` |
 | Web3 sign-ins | 10 per 5 minutes (feature off) | `supabase-rate-limits.yml` |
 | Messages | 60 per rolling minute per sender, server-stamped | `20261129200000_chat_and_message_integrity.sql` |
+| Session tokens | AES-GCM encrypted SharedPreferences; no backup/transfer | `SupabaseProvider` / manifest |
+| Lock screen | Data-only FCM with a generic public notification | `send-push` / `DsyphrMessagingService` |
 | Device tokens | 10 newest per user; older rows pruned | `20261129180000_traffic_guards.sql` |
 | FCM fan-out | 10 tokens per message, 5 concurrent, 10s timeout | `supabase/functions/send-push` |
 | FCM token registration | At most once per 24h unless the token rotates | `PushRepository` |
@@ -51,14 +53,14 @@ sign-in per IP, and `rate_limit_verify` for token verifications.
 | Inactivity | Project pauses after ~7 days | Never pauses |
 | Backups | None | 7 days |
 
-A public launch should run on **Pro** so the project does not pause and has
-backups. If staying on Free, watch database size and Realtime connections, and
-expect restrictions rather than overage billing.
+The closed beta runs on **Free**. Watch database size and Realtime connections;
+Free projects pause after about a week of inactivity and have no automatic
+backups. Move to Pro before opening signup beyond the invited test-user list.
 
 ### Google OAuth
 
-- The OAuth consent screen must be **published to production**. In “Testing”
-  mode, only listed test users can sign in.
+- The OAuth consent screen stays in **Testing** for the closed beta. Only the
+  listed test users can sign in; that is the access gate.
 - Basic `email` and `profile` scopes do not require Google verification, but the
   consent screen must still be configured with the Dsyphr name, logo, support
   email and privacy policy URL.
@@ -98,10 +100,10 @@ update the manifest.
 
 ## Before publishing the 1.0 APK
 
-- [ ] Google OAuth consent screen published to production
+- [ ] Google OAuth remains in Testing; test-user list is current
 - [ ] Google provider enabled and `io.github.dsyphr://login-callback` allowed
 - [ ] Email provider disabled (`supabase-google-only.yml`)
-- [ ] Supabase project is on Pro (or the free limits are accepted)
+- [ ] Supabase Free limits accepted for the closed beta
 - [ ] **Apply Supabase auth limits** workflow has run from `main`
 - [ ] `20261129180000_traffic_guards.sql` has been applied from `main`
 - [ ] `send-push` and `delete-account` are deployed

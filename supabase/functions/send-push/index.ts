@@ -128,17 +128,14 @@ Deno.serve(async (req) => {
           body: JSON.stringify({
             message: {
               token,
-              notification: { title, body },
-              android: {
-                notification: {
-                  channel_id: "dsyphr_messages",
-                  tag: record.chat_id,
-                },
-              },
+              // Data-only so the app can build a private lock-screen version.
               data: {
+                title,
+                body,
                 chat_id: record.chat_id,
                 message_id: record.id,
               },
+              android: { priority: "high" },
             },
           }),
         },

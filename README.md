@@ -16,9 +16,9 @@ text is not sent to a translation API.
 [![Version](https://img.shields.io/badge/version-0.9.99--preview-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Status:** `v0.9.99` pre-release. The 1.0 build is distributed as a signed
-> APK from GitHub Releases. Play Store submission is **not** part of 1.0; the
-> AAB is kept for a later store release.
+> **Status:** closed beta. Google OAuth stays in **Testing**, so only the Google
+> accounts on the test-user list can sign in. Signed APKs are shared with
+> invited testers; this is not a public launch. Play Store is out of scope.
 
 ## Screens
 
@@ -29,11 +29,11 @@ text is not sent to a translation API.
 More screens — settings, add contact, sign in, sign up and a contact sheet — are
 in [`docs/design/demo/`](docs/design/demo/).
 
-## Install
+## Install (invited testers)
 
-1. Open [GitHub Releases](https://github.com/Dsyphr/App/releases) and download
-   `Dsyphr.apk` (or the versioned `Dsyphr-x.y.z.apk`). Once 1.0 is published the
-   stable link is `https://github.com/Dsyphr/App/releases/latest/download/Dsyphr.apk`.
+1. Use the APK link shared with your test group, or open
+   [GitHub Releases](https://github.com/Dsyphr/App/releases) if you were invited.
+   Download `Dsyphr.apk` or the versioned `Dsyphr-x.y.z.apk`.
 2. Compare it with `SHA256SUMS`.
 3. Allow installation from the browser/file manager, and uninstall any debug
    build first because it uses a different signing key.
@@ -220,8 +220,9 @@ See [supabase/README.md](supabase/README.md) for the full walkthrough:
 1. Apply `supabase/migrations/` from `main` with the **Apply Supabase
    migrations** workflow (or the CLI).
 2. Enable Google auth and add `io.github.dsyphr://login-callback` to the
-   redirect allow list. Add an Android OAuth client for `io.github.dsyphr` in
-   Google Cloud, then put the web client ID in `GOOGLE_WEB_CLIENT_ID`.
+   redirect allow list. Keep the OAuth consent screen in **Testing** and add
+   invited accounts as test users. Add an Android OAuth client for
+   `io.github.dsyphr`, then put the web client ID in `GOOGLE_WEB_CLIENT_ID`.
 3. Disable the Email provider and apply **Enable Google-only auth** from
    `main`.
 4. Deploy the `delete-account` and `send-push` Edge Functions.
@@ -320,22 +321,20 @@ in [docs/rate-limits.md](docs/rate-limits.md).
 
 ### `v1.0.0` — signed APK release
 
-- [ ] Google OAuth consent screen published to production
+- [ ] Google OAuth stays in Testing; test-user list is current
 - [ ] Android OAuth client registered for debug + release SHA-1
 - [ ] `GOOGLE_WEB_CLIENT_ID` set for local and release builds
 - [ ] Google-only auth applied; Email provider disabled
 - [ ] Supabase auth limits applied and traffic guards migrated
-- [ ] Supabase Pro sized for launch (no SMTP/Resend needed)
+- [ ] Supabase Free limits accepted for the closed beta
 - [ ] Final device/regression pass and test-account cleanup
-- [ ] Publish the signed APK on GitHub Releases
-- [ ] Keep the AAB as the future Play Store artifact
+- [ ] Share the signed APK with invited testers
+- [ ] Keep the AAB for a future public/Play release
 
-Play Store listing, data-safety submission and store review move to the post-1.0
-backlog. Google handles email verification, so 1.0 needs no sending domain,
-SMTP or Resend. A CAPTCHA is also deferred: Supabase's global CAPTCHA needs a
-token on native sign-in, and the current Kotlin client does not send one.
-Rate limits are the 1.0 gate; Play Integrity is the preferred native anti-abuse
-upgrade later.
+This is a closed, invite-only beta. Google's test-user list is the access gate,
+so the OAuth consent screen stays in Testing. Play Store, public signup and
+CAPTCHA stay in the later backlog. Google handles email verification, so no
+sending domain, SMTP or Resend is needed.
 
 ### Later
 

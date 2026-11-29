@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        SupabaseProvider.init()
+        SupabaseProvider.init(this)
         if (SupabaseProvider.isConfigured) {
             intent.getStringExtra("chat_id")?.let(rootViewModel::onChatIntent)
             intent.removeExtra("chat_id")
@@ -144,40 +144,39 @@ private fun AppRoot(rootViewModel: RootViewModel) {
         return
     }
 
-    LaunchedEffect(rootViewModel, navController) {
-        rootViewModel.navigation.collect { destination ->
-            val route = navController.currentDestination?.route
-            when (destination) {
-                RootNavigation.Login -> {
-                    if (route != "login") {
-                        navController.navigate("login") {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                }
-
-                RootNavigation.Home -> {
-                    if (route == null || route == "login") {
-                        navController.navigate("home") {
-                            popUpTo(0) { inclusive = true }
-                        }
-                    }
-                }
-
-                is RootNavigation.Chat -> {
-                    navController.navigate(
-                        "contact/${Uri.encode(destination.username)}/${destination.uid}"
-                    ) {
-                        launchSingleTop = true
-                    }
-                }
-            }
-        }
-    }
-
     when (status) {
         SessionStatus.Initializing -> LoadingScreen()
         else -> {
+            LaunchedEffect(rootViewModel, navController, status) {
+                rootViewModel.navigation.collect { destination ->
+                    val route = navController.currentDestination?.route
+                    when (destination) {
+                        RootNavigation.Login -> {
+                            if (route != "login") {
+                                navController.navigate("login") {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+
+                        RootNavigation.Home -> {
+                            if (route == null || route == "login") {
+                                navController.navigate("home") {
+                                    popUpTo(0) { inclusive = true }
+                                }
+                            }
+                        }
+
+                        is RootNavigation.Chat -> {
+                            navController.navigate(
+                                "contact/${Uri.encode(destination.username)}/${destination.uid}"
+                            ) {
+                                launchSingleTop = true
+                            }
+                        }
+                    }
+                }
+            }
             val start = if (status is SessionStatus.Authenticated) "home" else "login"
             NavHost(
                 navController = navController,
