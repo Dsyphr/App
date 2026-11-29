@@ -26,13 +26,14 @@ private class FakeDirectory : ProfileDirectory {
     override suspend fun findByUsername(username: String): ProfileDto? = null
     override suspend fun isUsernameAvailable(username: String): Boolean = true
 
-    override suspend fun findById(id: String): ProfileDto? =
-        if (id == "other") ProfileDto("other", "bob") else null
+    override suspend fun findById(id: String): ProfileDto? = if (id == "other") ProfileDto("other", "bob") else null
 }
 
 private class FakePush : PushTokenRegistrar {
     var registrations = 0
-    override suspend fun register() { registrations += 1 }
+    override suspend fun register() {
+        registrations += 1
+    }
     override suspend fun unregister() = Unit
 }
 
@@ -46,7 +47,7 @@ class RootViewModelTest {
             refreshToken = "refresh",
             expiresIn = 3600,
             tokenType = "bearer",
-        )
+        ),
     )
 
     @Test fun unauthenticatedNavigatesToLogin() = runTest(mainDispatcherRule.testDispatcher) {

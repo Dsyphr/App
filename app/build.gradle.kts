@@ -46,20 +46,20 @@ android {
         buildConfigField(
             "String",
             "GOOGLE_WEB_CLIENT_ID",
-            "\"" + secret("GOOGLE_WEB_CLIENT_ID", "") + "\""
+            "\"" + secret("GOOGLE_WEB_CLIENT_ID", "") + "\"",
         )
         buildConfigField(
             "String",
             "SUPABASE_URL",
-            "\"" + secret("SUPABASE_URL", "https://svqrtnsbkmhynbnohzya.supabase.co") + "\""
+            "\"" + secret("SUPABASE_URL", "https://svqrtnsbkmhynbnohzya.supabase.co") + "\"",
         )
         buildConfigField(
             "String",
             "SUPABASE_PUBLISHABLE_KEY",
             "\"" + secret(
                 "SUPABASE_PUBLISHABLE_KEY",
-                secret("SUPABASE_ANON_KEY", "sb_publishable_c_AlnYNOfB59We0LFty7cw_DD1PUoLb")
-            ) + "\""
+                secret("SUPABASE_ANON_KEY", "sb_publishable_c_AlnYNOfB59We0LFty7cw_DD1PUoLb"),
+            ) + "\"",
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

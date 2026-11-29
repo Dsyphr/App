@@ -122,9 +122,8 @@ class BpeTokenizer private constructor(
         fun fromResources(prefix: String, side: String): BpeTokenizer {
             val loader = BpeTokenizer::class.java.classLoader
                 ?: throw TranslationException("No class loader available")
-            fun open(name: String): InputStream =
-                loader.getResourceAsStream("it2/$prefix/$side.$name")
-                    ?: throw TranslationException("Missing tokenizer asset it2/$prefix/$side.$name")
+            fun open(name: String): InputStream = loader.getResourceAsStream("it2/$prefix/$side.$name")
+                ?: throw TranslationException("Missing tokenizer asset it2/$prefix/$side.$name")
             return fromStreams(
                 open("properties"),
                 open("vocab.tsv"),

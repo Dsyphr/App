@@ -2,6 +2,7 @@
 
 package io.github.dsyphr.screens.home
 
+import android.widget.Toast
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import kotlinx.coroutines.delay
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.dsyphr.DsyphrApplication
@@ -37,19 +37,15 @@ import io.github.dsyphr.screens.home.components.ChatSearchBar
 import io.github.dsyphr.screens.home.components.ContactListItem
 import io.github.dsyphr.ui.components.EmptyState
 import io.github.dsyphr.ui.components.SectionHeader
+import io.github.dsyphr.ui.home.ContactWithLastMessage
 import io.github.dsyphr.ui.home.HomeEvent
 import io.github.dsyphr.ui.home.HomeUiState
 import io.github.dsyphr.ui.home.HomeViewModel
 import io.github.dsyphr.ui.theme.DsyphrColors
-import io.github.dsyphr.ui.home.ContactWithLastMessage
-import android.widget.Toast
+import kotlinx.coroutines.delay
 
 @Composable
-fun HomeScreen(
-    onContactClick: (String, String) -> Unit = { _, _ -> },
-    navController: NavController,
-    uid: String?,
-) {
+fun HomeScreen(onContactClick: (String, String) -> Unit = { _, _ -> }, navController: NavController, uid: String?) {
     val userId = uid ?: SupabaseProvider.currentUserId().orEmpty()
     val context = LocalContext.current
     val app = context.applicationContext as DsyphrApplication
@@ -96,7 +92,7 @@ fun HomeScreen(
                             style = TextStyle(
                                 brush = Brush.horizontalGradient(
                                     colors = DsyphrColors.WordmarkGradient,
-                                )
+                                ),
                             ),
                             fontSize = 30.sp,
                             fontWeight = FontWeight.ExtraBold,
@@ -187,13 +183,14 @@ fun HomeScreen(
     }
 }
 
-private fun readStatusFor(item: ContactWithLastMessage, userId: String): ReadStatus =
-    when {
-        item.lastMessage == null -> ReadStatus.RECEIVED_READ
-        item.lastMessage.senderId == userId ->
-            if (item.lastMessage.readAt != null) ReadStatus.READ else ReadStatus.SENT
-        else -> ReadStatus.RECEIVED_READ
-    }
+private fun readStatusFor(item: ContactWithLastMessage, userId: String): ReadStatus = when {
+    item.lastMessage == null -> ReadStatus.RECEIVED_READ
+
+    item.lastMessage.senderId == userId ->
+        if (item.lastMessage.readAt != null) ReadStatus.READ else ReadStatus.SENT
+
+    else -> ReadStatus.RECEIVED_READ
+}
 
 @Composable
 private fun HomeProgress(state: HomeUiState) {

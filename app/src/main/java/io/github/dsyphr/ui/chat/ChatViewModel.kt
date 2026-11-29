@@ -76,23 +76,20 @@ class ChatViewModel(
 ) : ViewModel() {
 
     companion object {
-        fun factory(
-            container: AppContainer,
-            currentUserId: String,
-            otherUser: User,
-        ): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                ChatViewModel(
-                    chatId = generateChatId(currentUserId, otherUser.uid),
-                    currentUserId = currentUserId,
-                    otherUser = otherUser,
-                    chatRepository = container.chatRepository,
-                    profileSource = container.profileSource,
-                    translations = container.translations,
-                    safetyRepository = container.safetyRepository,
-                )
+        fun factory(container: AppContainer, currentUserId: String, otherUser: User): ViewModelProvider.Factory =
+            viewModelFactory {
+                initializer {
+                    ChatViewModel(
+                        chatId = generateChatId(currentUserId, otherUser.uid),
+                        currentUserId = currentUserId,
+                        otherUser = otherUser,
+                        chatRepository = container.chatRepository,
+                        profileSource = container.profileSource,
+                        translations = container.translations,
+                        safetyRepository = container.safetyRepository,
+                    )
+                }
             }
-        }
     }
 
     private val _uiState = MutableStateFlow(ChatUiState(otherUser = otherUser))
@@ -156,7 +153,7 @@ class ChatViewModel(
             chatRepository.observeMessages(chatId)
                 .catch { error ->
                     _events.tryEmit(
-                        ChatEvent.Error(error.message ?: "Live updates unavailable")
+                        ChatEvent.Error(error.message ?: "Live updates unavailable"),
                     )
                 }
                 .collect(::onChange)
@@ -316,8 +313,10 @@ class ChatViewModel(
                 val mine = dto.senderId == currentUserId
                 val display = when {
                     mine -> dto.body
+
                     _uiState.value.currentLanguage == TranslationLanguage.ENGLISH ->
                         dto.engBody ?: dto.body
+
                     else -> translated[dto.id] ?: dto.body
                 }
                 MessageItem(

@@ -1,9 +1,9 @@
 package io.github.dsyphr.translation
 
+import java.io.File
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
-import java.io.File
 
 /**
  * End-to-end ONNX checks.  These are skipped unless IT2_MODEL_DIR points at a
@@ -12,8 +12,7 @@ import java.io.File
  */
 class IndicTransEngineTest {
 
-    private fun modelsRoot(): File? =
-        System.getenv("IT2_MODEL_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
+    private fun modelsRoot(): File? = System.getenv("IT2_MODEL_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
 
     private fun paths(root: File, id: String): ModelPaths {
         val dir = File(root, id)
@@ -38,14 +37,14 @@ class IndicTransEngineTest {
             val start = System.currentTimeMillis()
             val english = hiEn.translate("यह एक परीक्षण वाक्य है।", "hin_Deva", "eng_Latn")
             val hiMs = System.currentTimeMillis() - start
-            println("hi→en (${hiMs} ms): $english")
+            println("hi→en ($hiMs ms): $english")
             assertTrue("empty hi→en output", english.isNotBlank())
             assertTrue("expected 'test' in $english", english.lowercase().contains("test"))
 
             val start2 = System.currentTimeMillis()
             val hindi = enHi.translate(english, "eng_Latn", "hin_Deva")
             val enMs = System.currentTimeMillis() - start2
-            println("en→hi (${enMs} ms): $hindi")
+            println("en→hi ($enMs ms): $hindi")
             assertTrue("empty en→hi output", hindi.isNotBlank())
         } finally {
             hiEn.close()

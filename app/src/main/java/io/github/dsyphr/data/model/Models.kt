@@ -1,15 +1,11 @@
 package io.github.dsyphr.data.model
 
+import java.time.Instant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.Instant
 
 @Serializable
-data class ProfileDto(
-    val id: String,
-    val username: String,
-    val language: String = "hin_Deva",
-)
+data class ProfileDto(val id: String, val username: String, val language: String = "hin_Deva")
 
 @Serializable
 data class ContactSummaryDto(
@@ -42,17 +38,10 @@ data class NewMessageDto(
 )
 
 @Serializable
-data class ChatDto(
-    val id: String,
-    @SerialName("user_a") val userA: String,
-    @SerialName("user_b") val userB: String,
-)
+data class ChatDto(val id: String, @SerialName("user_a") val userA: String, @SerialName("user_b") val userB: String)
 
 @Serializable
-data class ContactDto(
-    @SerialName("owner_id") val ownerId: String,
-    @SerialName("contact_id") val contactId: String,
-)
+data class ContactDto(@SerialName("owner_id") val ownerId: String, @SerialName("contact_id") val contactId: String)
 
 @Serializable
 data class DeviceTokenDto(
@@ -80,14 +69,10 @@ fun MessageDto.toChatMessage(): ChatMessage = ChatMessage(
     readAt = readAt,
 )
 
-fun String.toEpochMillis(): Long =
-    runCatching { Instant.parse(this).toEpochMilli() }.getOrDefault(0L)
+fun String.toEpochMillis(): Long = runCatching { Instant.parse(this).toEpochMilli() }.getOrDefault(0L)
 
 @Serializable
-data class BlockDto(
-    @SerialName("blocker_id") val blockerId: String,
-    @SerialName("blocked_id") val blockedId: String,
-)
+data class BlockDto(@SerialName("blocker_id") val blockerId: String, @SerialName("blocked_id") val blockedId: String)
 
 @Serializable
 data class ReportDto(
@@ -97,7 +82,4 @@ data class ReportDto(
     val details: String? = null,
 )
 
-data class BlockedUser(
-    val id: String,
-    val username: String,
-)
+data class BlockedUser(val id: String, val username: String)

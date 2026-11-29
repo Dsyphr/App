@@ -17,10 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class AddContactUiState(
-    val username: String = "",
-    val loading: Boolean = false,
-)
+data class AddContactUiState(val username: String = "", val loading: Boolean = false)
 
 sealed interface AddContactEvent {
     data class Added(val username: String) : AddContactEvent
@@ -34,16 +31,15 @@ class AddContactViewModel(
 ) : ViewModel() {
 
     companion object {
-        fun factory(container: AppContainer, currentUserId: String): ViewModelProvider.Factory =
-            viewModelFactory {
-                initializer {
-                    AddContactViewModel(
-                        currentUserId = currentUserId,
-                        profileDirectory = container.profileDirectory,
-                        contactsRepository = container.contactsRepository,
-                    )
-                }
+        fun factory(container: AppContainer, currentUserId: String): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                AddContactViewModel(
+                    currentUserId = currentUserId,
+                    profileDirectory = container.profileDirectory,
+                    contactsRepository = container.contactsRepository,
+                )
             }
+        }
     }
 
     private val _uiState = MutableStateFlow(AddContactUiState())
@@ -77,7 +73,7 @@ class AddContactViewModel(
                 }
             } catch (error: Exception) {
                 _events.tryEmit(
-                    AddContactEvent.Error("Could not add contact: ${error.message}")
+                    AddContactEvent.Error("Could not add contact: ${error.message}"),
                 )
             } finally {
                 _uiState.update { it.copy(loading = false) }

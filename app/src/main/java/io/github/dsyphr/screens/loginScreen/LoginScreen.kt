@@ -23,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
+import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.data.GoogleSignInResult
 import io.github.dsyphr.data.NativeGoogleSignIn
-import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.ui.auth.LoginEvent
 import io.github.dsyphr.ui.auth.LoginViewModel
 import io.github.dsyphr.ui.components.AuthBackground
@@ -112,7 +112,9 @@ fun LoginScreen() {
                                                     result.idToken,
                                                     result.nonce,
                                                 )
+
                                             GoogleSignInResult.Cancelled -> Unit
+
                                             is GoogleSignInResult.Unavailable -> {
                                                 Log.w(
                                                     "Dsyphr",

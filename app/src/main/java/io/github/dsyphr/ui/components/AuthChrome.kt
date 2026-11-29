@@ -33,8 +33,8 @@ fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
                         DsyphrColors.Canvas,
                         DsyphrColors.CanvasAlt,
                         DsyphrColors.Canvas,
-                    )
-                )
+                    ),
+                ),
             ),
         content = content,
     )

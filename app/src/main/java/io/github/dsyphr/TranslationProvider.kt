@@ -8,11 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** Presentation-facing translation boundary. */
 interface TranslationProvider {
-    suspend fun translate(
-        text: String,
-        from: TranslationLanguage,
-        to: TranslationLanguage,
-    ): Result<String>
+    suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String>
 
     suspend fun translateBatch(
         texts: List<String>,

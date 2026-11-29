@@ -33,8 +33,8 @@ import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,7 +97,7 @@ fun OnboardingScreen(onComplete: () -> Unit) {
                 transitionSpec = {
                     (fadeIn(tween(220)) + slideInHorizontally(tween(260)) { it / 10 })
                         .togetherWith(
-                            fadeOut(tween(140)) + slideOutHorizontally(tween(220)) { -it / 10 }
+                            fadeOut(tween(140)) + slideOutHorizontally(tween(220)) { -it / 10 },
                         )
                 },
                 label = "onboarding-step",
@@ -340,11 +340,7 @@ private fun TranslationCard() {
 }
 
 @Composable
-private fun FeatureRow(
-    icon: ImageVector,
-    title: String,
-    body: String,
-) {
+private fun FeatureRow(icon: ImageVector, title: String, body: String) {
     Row(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
@@ -388,7 +384,7 @@ private fun StepDots(step: Int) {
                     .size(if (index == step) 8.dp else 6.dp)
                     .clip(CircleShape)
                     .background(
-                        if (index == step) DsyphrColors.Primary else DsyphrColors.Border
+                        if (index == step) DsyphrColors.Primary else DsyphrColors.Border,
                     ),
             )
         }

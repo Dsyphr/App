@@ -105,7 +105,7 @@ class SettingsViewModel(
             _uiState.update {
                 it.copy(
                     usernameError =
-                        "Use 3–32 letters, numbers, dots, underscores, plus signs or hyphens."
+                        "Use 3–32 letters, numbers, dots, underscores, plus signs or hyphens.",
                 )
             }
             return
@@ -135,7 +135,7 @@ class SettingsViewModel(
                             "That username is already taken."
                         } else {
                             error.message ?: "Could not update username. Try again."
-                        }
+                        },
                     )
                 }
             } finally {

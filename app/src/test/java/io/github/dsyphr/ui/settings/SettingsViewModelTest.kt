@@ -2,11 +2,11 @@ package io.github.dsyphr.ui.settings
 
 import app.cash.turbine.test
 import io.github.dsyphr.MainDispatcherRule
+import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.data.model.ProfileDto
 import io.github.dsyphr.data.repo.AccountDeleter
-import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.PushTokenRegistrar
-import io.github.dsyphr.data.model.BlockedUser
+import io.github.dsyphr.data.repo.SafetyRepository
 import io.github.dsyphr.data.repo.SettingsAuthSource
 import io.github.dsyphr.data.repo.SettingsProfileSource
 import io.github.dsyphr.translation.TranslationLanguage
@@ -39,7 +39,9 @@ private class FakeProfile : SettingsProfileSource {
 private class FakeAuth(var email: String? = "alice@example.com") : SettingsAuthSource {
     var signedOut = false
     override fun currentEmail(): String? = email
-    override suspend fun signOut() { signedOut = true }
+    override suspend fun signOut() {
+        signedOut = true
+    }
 }
 
 private class FakeAccount(var fail: Boolean = false) : AccountDeleter {
@@ -54,7 +56,9 @@ private class FakeSafety : SafetyRepository {
     var blocked = mutableListOf<BlockedUser>()
     var unblocked: String? = null
     override suspend fun block(userId: String) = Unit
-    override suspend fun unblock(userId: String) { unblocked = userId }
+    override suspend fun unblock(userId: String) {
+        unblocked = userId
+    }
     override suspend fun blockedUsers(): List<BlockedUser> = blocked
     override suspend fun report(userId: String, reason: String, details: String?) = Unit
 }
@@ -62,7 +66,9 @@ private class FakeSafety : SafetyRepository {
 private class FakePush : PushTokenRegistrar {
     var unregistered = false
     override suspend fun register() = Unit
-    override suspend fun unregister() { unregistered = true }
+    override suspend fun unregister() {
+        unregistered = true
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

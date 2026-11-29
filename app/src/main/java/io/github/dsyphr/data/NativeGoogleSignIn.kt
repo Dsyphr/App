@@ -83,7 +83,7 @@ object NativeGoogleSignIn {
                 .setServerClientId(serverClientId)
                 .setAutoSelectEnabled(false)
                 .setNonce(googleNonce)
-                .build()
+                .build(),
         )
         if (first !is GoogleSignInResult.Unavailable) return first
 
@@ -92,7 +92,7 @@ object NativeGoogleSignIn {
         return request(
             GetSignInWithGoogleOption.Builder(serverClientId)
                 .setNonce(googleNonce)
-                .build()
+                .build(),
         )
     }
 
@@ -105,8 +105,7 @@ object NativeGoogleSignIn {
         )
     }
 
-    private fun sha256Hex(value: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(value.toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it) }
+    private fun sha256Hex(value: String): String = MessageDigest.getInstance("SHA-256")
+        .digest(value.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }
 }

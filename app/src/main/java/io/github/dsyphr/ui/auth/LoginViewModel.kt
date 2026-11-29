@@ -52,10 +52,12 @@ class LoginViewModel(private val auth: AuthActions) : ViewModel() {
                             when {
                                 message.contains("cancel", ignoreCase = true) ->
                                     "Google sign-in was cancelled."
+
                                 message.isBlank() -> "Google sign-in failed. Please try again."
+
                                 else -> "Google sign-in failed: $message"
-                            }
-                        )
+                            },
+                        ),
                     )
                 }
             _uiState.update { it.copy(loading = false) }

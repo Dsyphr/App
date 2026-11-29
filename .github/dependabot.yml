@@ -1,0 +1,33 @@
+version: 2
+
+updates:
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      kotlin:
+        patterns:
+          - "org.jetbrains.kotlin*"
+      android:
+        patterns:
+          - "androidx.*"
+          - "com.android.*"
+      supabase:
+        patterns:
+          - "io.github.jan-tennert.supabase*"
+      ktor:
+        patterns:
+          - "io.ktor*"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns:
+          - "*"

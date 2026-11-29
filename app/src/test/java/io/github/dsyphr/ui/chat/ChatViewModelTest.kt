@@ -3,6 +3,7 @@ package io.github.dsyphr.ui.chat
 import app.cash.turbine.test
 import io.github.dsyphr.MainDispatcherRule
 import io.github.dsyphr.TranslationProvider
+import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.data.model.MessageDto
 import io.github.dsyphr.data.model.ProfileDto
 import io.github.dsyphr.data.model.toEpochMillis
@@ -10,12 +11,12 @@ import io.github.dsyphr.data.repo.ChatProfileSource
 import io.github.dsyphr.data.repo.ChatRepository
 import io.github.dsyphr.data.repo.MessageChange
 import io.github.dsyphr.data.repo.SafetyRepository
-import io.github.dsyphr.data.model.BlockedUser
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.translation.TranslationDirection
 import io.github.dsyphr.translation.TranslationLanguage
 import io.github.dsyphr.translation.android.BatchProgress
 import io.github.dsyphr.translation.android.ModelDownloadState
+import java.time.Instant
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -28,7 +29,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.Instant
 
 private const val ME = "me"
 private const val OTHER = "other"
@@ -51,21 +51,24 @@ private fun dto(
     readAt = readAt,
 )
 
-private fun timestamp(second: Int) =
-    Instant.parse("2026-01-01T00:00:00Z").plusSeconds(second.toLong()).toString()
+private fun timestamp(second: Int) = Instant.parse("2026-01-01T00:00:00Z").plusSeconds(second.toLong()).toString()
 
 private class FakeSafety : SafetyRepository {
     var blocked = false
     var reported = false
-    override suspend fun block(userId: String) { blocked = true }
-    override suspend fun unblock(userId: String) { blocked = false }
+    override suspend fun block(userId: String) {
+        blocked = true
+    }
+    override suspend fun unblock(userId: String) {
+        blocked = false
+    }
     override suspend fun blockedUsers(): List<BlockedUser> = emptyList()
-    override suspend fun report(userId: String, reason: String, details: String?) { reported = true }
+    override suspend fun report(userId: String, reason: String, details: String?) {
+        reported = true
+    }
 }
 
-private class FakeChatRepository(
-    initial: List<MessageDto> = emptyList(),
-) : ChatRepository {
+private class FakeChatRepository(initial: List<MessageDto> = emptyList()) : ChatRepository {
     val all = initial.toMutableList()
     val changes = MutableSharedFlow<MessageChange>(extraBufferCapacity = 32)
     val sentBodies = mutableListOf<String>()
@@ -86,12 +89,7 @@ private class FakeChatRepository(
         return filtered.take(limit)
     }
 
-    override suspend fun sendMessage(
-        chatId: String,
-        senderId: String,
-        body: String,
-        engBody: String?,
-    ): MessageDto {
+    override suspend fun sendMessage(chatId: String, senderId: String, body: String, engBody: String?): MessageDto {
         sentBodies += body
         val message = dto(
             id = "sent-${nextId++}",
@@ -131,11 +129,8 @@ private class FakeProfileSource(var profile: ProfileDto?) : ChatProfileSource {
 }
 
 private class FakeTranslationProvider : TranslationProvider {
-    override suspend fun translate(
-        text: String,
-        from: TranslationLanguage,
-        to: TranslationLanguage,
-    ): Result<String> = Result.success("$text->${to.flores}")
+    override suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String> =
+        Result.success("$text->${to.flores}")
 
     override suspend fun translateBatch(
         texts: List<String>,
@@ -143,11 +138,9 @@ private class FakeTranslationProvider : TranslationProvider {
         to: TranslationLanguage,
     ): List<Result<String>> = texts.map { Result.success("$it->${to.flores}") }
 
-    override fun batchProgressFlow(): StateFlow<BatchProgress> =
-        MutableStateFlow(BatchProgress(0, 0, false))
+    override fun batchProgressFlow(): StateFlow<BatchProgress> = MutableStateFlow(BatchProgress(0, 0, false))
 
-    override fun modelState(): StateFlow<Map<TranslationDirection, ModelDownloadState>> =
-        MutableStateFlow(emptyMap())
+    override fun modelState(): StateFlow<Map<TranslationDirection, ModelDownloadState>> = MutableStateFlow(emptyMap())
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -196,137 +189,131 @@ class ChatViewModelTest {
     }
 
     @Test
-    fun initialLoadMarksReadAndTranslatesOnlyIncomingMessages() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val repository = FakeChatRepository(
-                listOf(
-                    dto("1", OTHER, "hello", createdAt = timestamp(1)),
-                    dto("2", ME, "mine", engBody = null, createdAt = timestamp(2)),
-                )
-            )
-            val vm = viewModel(repository = repository)
-            advanceUntilIdle()
+    fun initialLoadMarksReadAndTranslatesOnlyIncomingMessages() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeChatRepository(
+            listOf(
+                dto("1", OTHER, "hello", createdAt = timestamp(1)),
+                dto("2", ME, "mine", engBody = null, createdAt = timestamp(2)),
+            ),
+        )
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
 
-            val state = vm.uiState.value
-            assertFalse(state.isLoading)
-            assertEquals(2, state.messages.size)
-            assertEquals("mine", state.messages.first().message)
-            assertEquals("hello->tam_Taml", state.messages.last().message)
-            assertTrue(repository.markReadCalls > 0)
-        }
+        val state = vm.uiState.value
+        assertFalse(state.isLoading)
+        assertEquals(2, state.messages.size)
+        assertEquals("mine", state.messages.first().message)
+        assertEquals("hello->tam_Taml", state.messages.last().message)
+        assertTrue(repository.markReadCalls > 0)
+    }
 
     @Test
-    fun paginationLoadsOlderPageOnceAndDeduplicates() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val all = (1..45).map { index ->
-                dto(
-                    id = "m$index",
-                    sender = OTHER,
-                    body = "message $index",
-                    createdAt = timestamp(index),
-                )
-            }
-            val repository = FakeChatRepository(all)
-            val vm = viewModel(repository = repository)
-            advanceUntilIdle()
-            assertEquals(40, vm.uiState.value.messages.size)
-            assertTrue(vm.uiState.value.hasMore)
+    fun paginationLoadsOlderPageOnceAndDeduplicates() = runTest(mainDispatcherRule.testDispatcher) {
+        val all = (1..45).map { index ->
+            dto(
+                id = "m$index",
+                sender = OTHER,
+                body = "message $index",
+                createdAt = timestamp(index),
+            )
+        }
+        val repository = FakeChatRepository(all)
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
+        assertEquals(40, vm.uiState.value.messages.size)
+        assertTrue(vm.uiState.value.hasMore)
 
+        vm.loadOlder()
+        advanceUntilIdle()
+        assertEquals(45, vm.uiState.value.messages.size)
+        assertFalse(vm.uiState.value.hasMore)
+        assertEquals(45, vm.uiState.value.messages.map { it.id }.distinct().size)
+
+        vm.loadOlder()
+        advanceUntilIdle()
+        assertEquals(45, vm.uiState.value.messages.size)
+    }
+
+    @Test
+    fun realtimeUpsertAddsAndTranslatesMessage() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeChatRepository(
+            listOf(dto("1", OTHER, "first")),
+        )
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
+
+        repository.emit(
+            MessageChange.Upserted(
+                dto("2", OTHER, "live", createdAt = timestamp(5)),
+            ),
+        )
+        advanceUntilIdle()
+
+        assertEquals(2, vm.uiState.value.messages.size)
+        assertTrue(
+            vm.uiState.value.messages.any {
+                it.id == "2" && it.message == "live->tam_Taml"
+            },
+        )
+    }
+
+    @Test
+    fun sendClearsDraftAndWritesEnglishPivot() = runTest(mainDispatcherRule.testDispatcher) {
+        val repository = FakeChatRepository()
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
+
+        vm.onDraftChange("नमस्ते")
+        vm.sendMessage()
+        advanceUntilIdle()
+
+        assertEquals("", vm.uiState.value.draft)
+        assertEquals(listOf("नमस्ते"), repository.sentBodies)
+        assertEquals("नमस्ते->eng_Latn", repository.pivots.values.single())
+        assertFalse(vm.uiState.value.sending)
+    }
+
+    @Test
+    fun searchFiltersVisibleMessagesAndClosingClearsQuery() = runTest(mainDispatcherRule.testDispatcher) {
+        val vm = viewModel(
+            messages = listOf(
+                dto("1", OTHER, "alpha", createdAt = timestamp(1)),
+                dto("2", OTHER, "beta", createdAt = timestamp(2)),
+            ),
+        )
+        advanceUntilIdle()
+
+        vm.onSearchOpenChange(true)
+        vm.onSearchQueryChange("alpha")
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.visibleMessages.size)
+        assertEquals("1", vm.uiState.value.visibleMessages.single().id)
+
+        vm.onSearchOpenChange(false)
+        advanceUntilIdle()
+        assertEquals("", vm.uiState.value.searchQuery)
+        assertEquals(2, vm.uiState.value.visibleMessages.size)
+    }
+
+    @Test
+    fun pagingFailureEmitsAnErrorEvent() = runTest(mainDispatcherRule.testDispatcher) {
+        val all = (1..40).map { index ->
+            dto("m$index", OTHER, "message $index", createdAt = timestamp(index))
+        }
+        val repository = FakeChatRepository(all)
+        val vm = viewModel(repository = repository)
+        advanceUntilIdle()
+        repository.failNextLoads = 1
+
+        vm.events.test {
             vm.loadOlder()
             advanceUntilIdle()
-            assertEquals(45, vm.uiState.value.messages.size)
-            assertFalse(vm.uiState.value.hasMore)
-            assertEquals(45, vm.uiState.value.messages.map { it.id }.distinct().size)
-
-            vm.loadOlder()
-            advanceUntilIdle()
-            assertEquals(45, vm.uiState.value.messages.size)
-        }
-
-    @Test
-    fun realtimeUpsertAddsAndTranslatesMessage() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val repository = FakeChatRepository(
-                listOf(dto("1", OTHER, "first"))
-            )
-            val vm = viewModel(repository = repository)
-            advanceUntilIdle()
-
-            repository.emit(
-                MessageChange.Upserted(
-                    dto("2", OTHER, "live", createdAt = timestamp(5))
-                )
-            )
-            advanceUntilIdle()
-
-            assertEquals(2, vm.uiState.value.messages.size)
-            assertTrue(
-                vm.uiState.value.messages.any {
-                    it.id == "2" && it.message == "live->tam_Taml"
-                }
+            assertEquals(
+                ChatEvent.Error("Could not load older messages"),
+                awaitItem(),
             )
         }
-
-    @Test
-    fun sendClearsDraftAndWritesEnglishPivot() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val repository = FakeChatRepository()
-            val vm = viewModel(repository = repository)
-            advanceUntilIdle()
-
-            vm.onDraftChange("नमस्ते")
-            vm.sendMessage()
-            advanceUntilIdle()
-
-            assertEquals("", vm.uiState.value.draft)
-            assertEquals(listOf("नमस्ते"), repository.sentBodies)
-            assertEquals("नमस्ते->eng_Latn", repository.pivots.values.single())
-            assertFalse(vm.uiState.value.sending)
-        }
-
-    @Test
-    fun searchFiltersVisibleMessagesAndClosingClearsQuery() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val vm = viewModel(
-                messages = listOf(
-                    dto("1", OTHER, "alpha", createdAt = timestamp(1)),
-                    dto("2", OTHER, "beta", createdAt = timestamp(2)),
-                )
-            )
-            advanceUntilIdle()
-
-            vm.onSearchOpenChange(true)
-            vm.onSearchQueryChange("alpha")
-            advanceUntilIdle()
-            assertEquals(1, vm.uiState.value.visibleMessages.size)
-            assertEquals("1", vm.uiState.value.visibleMessages.single().id)
-
-            vm.onSearchOpenChange(false)
-            advanceUntilIdle()
-            assertEquals("", vm.uiState.value.searchQuery)
-            assertEquals(2, vm.uiState.value.visibleMessages.size)
-        }
-
-    @Test
-    fun pagingFailureEmitsAnErrorEvent() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val all = (1..40).map { index ->
-                dto("m$index", OTHER, "message $index", createdAt = timestamp(index))
-            }
-            val repository = FakeChatRepository(all)
-            val vm = viewModel(repository = repository)
-            advanceUntilIdle()
-            repository.failNextLoads = 1
-
-            vm.events.test {
-                vm.loadOlder()
-                advanceUntilIdle()
-                assertEquals(
-                    ChatEvent.Error("Could not load older messages"),
-                    awaitItem(),
-                )
-            }
-        }
+    }
 }
 
 /**
@@ -341,42 +328,41 @@ class ChatFeatureIntegrationTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun initialLoadRealtimePagingAndSendWorkTogether() =
-        runTest(mainDispatcherRule.testDispatcher) {
-            val initial = (1..45).map { index ->
-                dto("m$index", OTHER, "message $index", createdAt = timestamp(index))
-            }
-            val repository = FakeChatRepository(initial)
-            val vm = ChatViewModel(
-                chatId = "chat",
-                currentUserId = ME,
-                otherUser = otherUser,
-                chatRepository = repository,
-                profileSource = FakeProfileSource(ProfileDto(ME, "Me", "tam_Taml")),
-                translations = FakeTranslationProvider(),
-                safetyRepository = FakeSafety(),
-            )
-            advanceUntilIdle()
-            assertEquals(40, vm.uiState.value.messages.size)
-
-            repository.emit(
-                MessageChange.Upserted(
-                    dto("live", OTHER, "live message", createdAt = timestamp(100))
-                )
-            )
-            advanceUntilIdle()
-            assertEquals(41, vm.uiState.value.messages.size)
-            assertTrue(vm.uiState.value.messages.any { it.id == "live" })
-
-            vm.loadOlder()
-            advanceUntilIdle()
-            assertEquals(46, vm.uiState.value.messages.size)
-
-            vm.onDraftChange("reply")
-            vm.sendMessage()
-            advanceUntilIdle()
-            assertTrue(repository.sentBodies.contains("reply"))
-            assertEquals("reply->eng_Latn", repository.pivots.values.single())
-            assertTrue(repository.markReadCalls > 0)
+    fun initialLoadRealtimePagingAndSendWorkTogether() = runTest(mainDispatcherRule.testDispatcher) {
+        val initial = (1..45).map { index ->
+            dto("m$index", OTHER, "message $index", createdAt = timestamp(index))
         }
+        val repository = FakeChatRepository(initial)
+        val vm = ChatViewModel(
+            chatId = "chat",
+            currentUserId = ME,
+            otherUser = otherUser,
+            chatRepository = repository,
+            profileSource = FakeProfileSource(ProfileDto(ME, "Me", "tam_Taml")),
+            translations = FakeTranslationProvider(),
+            safetyRepository = FakeSafety(),
+        )
+        advanceUntilIdle()
+        assertEquals(40, vm.uiState.value.messages.size)
+
+        repository.emit(
+            MessageChange.Upserted(
+                dto("live", OTHER, "live message", createdAt = timestamp(100)),
+            ),
+        )
+        advanceUntilIdle()
+        assertEquals(41, vm.uiState.value.messages.size)
+        assertTrue(vm.uiState.value.messages.any { it.id == "live" })
+
+        vm.loadOlder()
+        advanceUntilIdle()
+        assertEquals(46, vm.uiState.value.messages.size)
+
+        vm.onDraftChange("reply")
+        vm.sendMessage()
+        advanceUntilIdle()
+        assertTrue(repository.sentBodies.contains("reply"))
+        assertEquals("reply->eng_Latn", repository.pivots.values.single())
+        assertTrue(repository.markReadCalls > 0)
+    }
 }

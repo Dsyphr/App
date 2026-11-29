@@ -12,34 +12,20 @@ enum class TranslationDirection(val id: String) {
  * One downloadable file.  [path] may be a bare file name or a path below the
  * bundle's base URL; [sha256] is the hex digest of the complete file.
  */
-data class ModelFile(
-    val path: String,
-    val size: Long,
-    val sha256: String,
-) {
+data class ModelFile(val path: String, val size: Long, val sha256: String) {
     val fileName: String get() = path.substringAfterLast('/')
 }
 
-data class ModelBundle(
-    val direction: TranslationDirection,
-    val baseUrl: String,
-    val files: List<ModelFile>,
-) {
-    fun file(name: String): ModelFile =
-        files.firstOrNull { it.fileName == name }
-            ?: throw TranslationException("Manifest is missing $name for ${direction.id}")
+data class ModelBundle(val direction: TranslationDirection, val baseUrl: String, val files: List<ModelFile>) {
+    fun file(name: String): ModelFile = files.firstOrNull { it.fileName == name }
+        ?: throw TranslationException("Manifest is missing $name for ${direction.id}")
 
     val encoder: ModelFile get() = file(ModelFiles.ENCODER)
     val decoder: ModelFile get() = file(ModelFiles.DECODER)
     val decoderWithPast: ModelFile get() = file(ModelFiles.DECODER_WITH_PAST)
 }
 
-data class ModelPaths(
-    val directory: File,
-    val encoder: File,
-    val decoder: File,
-    val decoderWithPast: File,
-)
+data class ModelPaths(val directory: File, val encoder: File, val decoder: File, val decoderWithPast: File)
 
 object ModelFiles {
     const val ENCODER = "encoder_model.onnx"
@@ -67,12 +53,7 @@ object ModelFiles {
  * Santali (Ol Chiki) is not exposed yet because its script needs a dedicated
  * transliteration table.
  */
-enum class TranslationLanguage(
-    val flores: String,
-    val label: String,
-    val nativeLabel: String,
-    val iso: String,
-) {
+enum class TranslationLanguage(val flores: String, val label: String, val nativeLabel: String, val iso: String) {
     ASSAMESE("asm_Beng", "Assamese", "অসমীয়া", "as"),
     BENGALI("ben_Beng", "Bengali", "বাংলা", "bn"),
     BODO("brx_Deva", "Bodo", "बड़ो", "brx"),
@@ -100,8 +81,7 @@ enum class TranslationLanguage(
     companion object {
         fun fromFlores(tag: String): TranslationLanguage? = entries.firstOrNull { it.flores == tag }
 
-        fun fromIso(iso: String): TranslationLanguage? =
-            entries.firstOrNull { it.iso == iso }
+        fun fromIso(iso: String): TranslationLanguage? = entries.firstOrNull { it.iso == iso }
     }
 }
 

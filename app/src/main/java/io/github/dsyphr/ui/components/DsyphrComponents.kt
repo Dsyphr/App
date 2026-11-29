@@ -25,18 +25,18 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.unit.dp
 import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.theme.DsyphrShapes
 import io.github.dsyphr.ui.theme.DsyphrSpacing
@@ -124,12 +124,7 @@ fun PrimaryButton(
 }
 
 @Composable
-fun SecondaryButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     OutlinedButton(
         onClick = onClick,
         enabled = enabled,
@@ -256,7 +251,7 @@ fun ListRow(
                     Modifier.clickable(role = Role.Button, onClick = onClick)
                 } else {
                     Modifier
-                }
+                },
             )
             .padding(horizontal = DsyphrSpacing.xl, vertical = DsyphrSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
@@ -289,11 +284,7 @@ fun Chevron() {
 }
 
 @Composable
-fun Avatar(
-    name: String,
-    modifier: Modifier = Modifier,
-    size: Dp = 48.dp,
-) {
+fun Avatar(name: String, modifier: Modifier = Modifier, size: Dp = 48.dp) {
     Box(
         modifier = modifier
             .size(size)
@@ -486,10 +477,7 @@ fun DsyphrDialog(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DsyphrBottomSheet(
-    onDismissRequest: () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
+fun DsyphrBottomSheet(onDismissRequest: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
         containerColor = DsyphrColors.SurfaceRaised,

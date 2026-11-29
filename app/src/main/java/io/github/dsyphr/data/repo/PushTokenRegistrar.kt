@@ -7,9 +7,7 @@ interface PushTokenRegistrar {
     suspend fun unregister()
 }
 
-class AndroidPushTokenRegistrar(
-    private val context: Context,
-) : PushTokenRegistrar {
+class AndroidPushTokenRegistrar(private val context: Context) : PushTokenRegistrar {
     override suspend fun register() {
         PushRepository.registerCurrentToken(context.applicationContext)
     }

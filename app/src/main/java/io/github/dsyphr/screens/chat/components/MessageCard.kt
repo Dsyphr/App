@@ -34,11 +34,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 
 @Composable
-fun MessageCard(
-    messageItem: MessageItem,
-    secondUser: User,
-    modifier: Modifier = Modifier,
-) {
+fun MessageCard(messageItem: MessageItem, secondUser: User, modifier: Modifier = Modifier) {
     var translatedOrOriginal by remember {
         mutableStateOf(messageItem.sender.username == secondUser.username)
     }
@@ -88,13 +84,13 @@ fun MessageCard(
                 .then(
                     if (isMine) {
                         Modifier.background(
-                            Brush.horizontalGradient(DsyphrColors.OwnBubbleGradient)
+                            Brush.horizontalGradient(DsyphrColors.OwnBubbleGradient),
                         )
                     } else {
                         Modifier
                             .background(DsyphrColors.SurfaceRaised)
                             .border(1.dp, DsyphrColors.Border, shape)
-                    }
+                    },
                 )
                 .then(interaction)
                 .padding(horizontal = DsyphrSpacing.lg, vertical = DsyphrSpacing.md),
@@ -130,6 +126,6 @@ fun customLocaleDateFormat(timestamp: Long): String {
     val time = Instant.ofEpochSecond(timestamp).atZone(ZoneId.systemDefault()).toLocalDateTime()
     return time.format(
         DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
-            .withLocale(Locale.getDefault())
+            .withLocale(Locale.getDefault()),
     )
 }
