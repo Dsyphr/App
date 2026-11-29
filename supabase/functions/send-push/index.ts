@@ -42,7 +42,10 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method not allowed" }, 405);
 
   const webhookSecret = Deno.env.get("WEBHOOK_SECRET");
-  if (webhookSecret && req.headers.get("x-webhook-secret") !== webhookSecret) {
+  if (!webhookSecret) {
+    return json({ error: "server configuration missing" }, 500);
+  }
+  if (req.headers.get("x-webhook-secret") !== webhookSecret) {
     return json({ error: "unauthorized" }, 401);
   }
 

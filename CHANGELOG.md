@@ -66,6 +66,11 @@ public-launch work.
   sign-in provider, so no SMTP, sending domain or confirmation email is needed.
 - A database migration caps messages at 60 per sender per minute and keeps the
   10 newest device tokens per user.
+- Chat IDs must match their member pair; message timestamps are server-set so a
+  modified client cannot backdate around the rate limit.
+- Android backup and device-transfer extraction are disabled for app data,
+  keeping Supabase session tokens out of backups.
+- FCM webhooks fail closed when `WEBHOOK_SECRET` is missing.
 - FCM fan-out is capped at 10 tokens, 5 concurrent sends and a 10s timeout;
   transient 429/5xx responses keep the token.
 - FCM token registration is debounced to once per 24h unless the token rotates.

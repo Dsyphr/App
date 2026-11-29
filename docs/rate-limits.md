@@ -19,7 +19,7 @@ everyone.
 | Anonymous sign-ins | 10 per hour per IP (feature off) | `supabase-rate-limits.yml` |
 | SMS | 10 per hour (feature off) | `supabase-rate-limits.yml` |
 | Web3 sign-ins | 10 per 5 minutes (feature off) | `supabase-rate-limits.yml` |
-| Messages | 60 per rolling minute per sender | `20261129180000_traffic_guards.sql` |
+| Messages | 60 per rolling minute per sender, server-stamped | `20261129200000_chat_and_message_integrity.sql` |
 | Device tokens | 10 newest per user; older rows pruned | `20261129180000_traffic_guards.sql` |
 | FCM fan-out | 10 tokens per message, 5 concurrent, 10s timeout | `supabase/functions/send-push` |
 | FCM token registration | At most once per 24h unless the token rotates | `PushRepository` |
