@@ -2,6 +2,8 @@ package io.github.dsyphr.screens.home
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -70,6 +72,8 @@ fun AddContact(navController: NavController, currentUid: String?) {
             modifier = Modifier
                 .padding(padding)
                 .fillMaxSize()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = DsyphrSpacing.xl),
         ) {
             Text(

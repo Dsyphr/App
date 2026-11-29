@@ -8,6 +8,7 @@ object DsyphrColors {
     val Surface = Color(0xFF14101D)
     val SurfaceRaised = Color(0xFF1C1628)
     val Border = Color(0xFF2E2540)
+    val ControlOutline = Color(0xFF6F6386)
 
     val Violet = Color(0xFFA855F7)
     val Fuchsia = Color(0xFFD946EF)
@@ -16,7 +17,7 @@ object DsyphrColors {
 
     val TextPrimary = Color(0xFFF7F2FF)
     val TextSecondary = Color(0xFFB9AECF)
-    val TextMuted = Color(0xFF7E7394)
+    val TextMuted = Color(0xFF948BA8)
     val Danger = Color(0xFFF43F5E)
     val Success = Color(0xFF34D399)
 

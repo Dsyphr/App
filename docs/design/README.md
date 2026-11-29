@@ -48,10 +48,12 @@ notes.
 ## Accessibility and motion
 
 - Rows have a 56dp minimum target and button role.
-- Chat bubbles announce a “Show original text” long-press action.
+- Chat bubbles expose sender, translation and read state, plus a dynamic original/translated long-press action.
 - Message content animates size when toggling original/translation.
 - Chat search expands/collapses with fade + vertical expansion.
 - Loading states are centered; list item animations are gated until initial content settles.
 - Outgoing screens fade/slide farther out so incoming content does not sit on top of ghost rows.
 - Screen transitions use shared-axis fade/slide; buttons crossfade loading state.
 - Icon-only controls have content descriptions; status is conveyed by text + icon, not colour alone.
+- Error banners are polite live regions; the platform theme is dark so system bars use light icons.
+- The chat composer and Add contact respect the IME inset.

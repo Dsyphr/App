@@ -27,7 +27,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -174,8 +178,8 @@ fun DsyphrTextField(
         shape = DsyphrShapes.medium,
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = DsyphrColors.Primary,
-            unfocusedBorderColor = DsyphrColors.Border,
-            disabledBorderColor = DsyphrColors.Border,
+            unfocusedBorderColor = DsyphrColors.ControlOutline,
+            disabledBorderColor = DsyphrColors.ControlOutline,
             errorBorderColor = DsyphrColors.Danger,
             focusedContainerColor = DsyphrColors.Surface,
             unfocusedContainerColor = DsyphrColors.Surface,
@@ -235,12 +239,16 @@ fun ListRow(
     subtitle: String? = null,
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
+    selected: Boolean? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     Row(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = 56.dp)
+            .semantics {
+                if (selected != null) this.selected = selected
+            }
             .then(
                 if (onClick != null) {
                     Modifier.clickable(role = Role.Button, onClick = onClick)
@@ -388,6 +396,7 @@ fun LoadingState(message: String, modifier: Modifier = Modifier) {
 fun ErrorBanner(message: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier
+            .semantics { liveRegion = LiveRegionMode.Polite }
             .fillMaxWidth()
             .clip(DsyphrShapes.medium)
             .background(DsyphrColors.Danger.copy(alpha = 0.12f))

@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
@@ -65,7 +66,7 @@ fun SettingsScreen(navController: NavController) {
     }
 
     Scaffold(
-        topBar = { DsyphrTopBar(title = "Settings") },
+        topBar = { DsyphrTopBar(title = "Settings", onBack = { navController.popBackStack() }) },
         containerColor = DsyphrColors.Canvas,
     ) { padding ->
         if (state.isLoading) {
@@ -202,6 +203,7 @@ fun SettingsScreen(navController: NavController) {
                         title = candidate.nativeLabel,
                         subtitle = candidate.label,
                         onClick = { viewModel.updateLanguage(candidate) },
+                        selected = candidate == state.language,
                         trailing = {
                             if (candidate == state.language) {
                                 Icon(Icons.Filled.Check, null, tint = DsyphrColors.Primary)
@@ -303,8 +305,19 @@ private fun AccountCard(
         ) {
             Avatar(username.ifBlank { "?" }, size = 58.dp)
             Column(modifier = Modifier.weight(1f)) {
-                Text(username, style = MaterialTheme.typography.titleLarge)
-                Text(email, style = MaterialTheme.typography.bodySmall, color = DsyphrColors.TextSecondary)
+                Text(
+                    username,
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    email,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = DsyphrColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }

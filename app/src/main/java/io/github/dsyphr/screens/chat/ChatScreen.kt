@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dsyphr.DsyphrApplication
@@ -104,6 +105,8 @@ fun ChatScreen(
                             Text(
                                 text = secondUser.username,
                                 style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = if (state.currentLanguage == TranslationLanguage.ENGLISH) {
@@ -151,7 +154,7 @@ fun ChatScreen(
                 onSend = chatViewModel::sendMessage,
             )
         },
-        modifier = modifier.navigationBarsPadding(),
+        modifier = modifier.imePadding(),
     ) { innerPadding ->
         Column(
             modifier = Modifier

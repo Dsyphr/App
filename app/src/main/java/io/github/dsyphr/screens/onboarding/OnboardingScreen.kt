@@ -282,8 +282,8 @@ private fun AgeStep(
         Spacer(Modifier.height(DsyphrSpacing.md))
         Text(
             "Google verifies your email address. Dsyphr does not read your Gmail, contacts or files.",
-            style = MaterialTheme.typography.labelSmall,
-            color = DsyphrColors.TextMuted,
+            style = MaterialTheme.typography.bodySmall,
+            color = DsyphrColors.TextSecondary,
         )
     }
 }
@@ -333,8 +333,8 @@ private fun TranslationCard() {
         Spacer(Modifier.height(DsyphrSpacing.sm))
         Text(
             "Translated on this phone",
-            style = MaterialTheme.typography.labelSmall,
-            color = DsyphrColors.TextMuted,
+            style = MaterialTheme.typography.bodySmall,
+            color = DsyphrColors.TextSecondary,
         )
     }
 }

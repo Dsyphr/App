@@ -94,7 +94,7 @@ fun HomeScreen(
                             "Dsyphr",
                             style = TextStyle(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF45DFF), Color(0xFF7907FF)),
+                                    colors = listOf(Color(0xFFF45DFF), Color(0xFFC084FC)),
                                 )
                             ),
                             fontSize = 30.sp,

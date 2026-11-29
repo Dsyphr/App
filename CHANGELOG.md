@@ -80,6 +80,11 @@ public-launch work.
   with Supabase's browser OAuth as a fallback.
 - Replaced the violet button with a white, four-colour-G Google sign-in button
   for clear contrast and recognition.
+- Accessibility pass: chat composer and Add contact respect the keyboard inset;
+  chat bubbles expose sender/translation/read state and a dynamic original-text
+  action; error banners announce; muted text and control outlines now clear AA;
+  Settings has a back arrow; timestamps are locale-aware; long names ellipsize.
+- Dark platform theme prevents light system bars/splash on dark mode.
 - Website gallery and social preview updated.
 
 ### Known limitations
