@@ -9,7 +9,7 @@ person writes in the language they know and reads every incoming message in the
 language they chose. Translation runs **on-device with IndicTrans2** — message
 text is not sent to a translation API.
 
-[Website](https://dsyphr.github.io) · [Releases](https://github.com/Dsyphr/App/releases) · [Design gallery](docs/design/README.md) · [Report an issue](https://github.com/Dsyphr/App/issues)
+[Website](https://dsyphr.github.io) · [Request access](mailto:dsyphr7@gmail.com?subject=Dsyphr%20closed%20beta%20access) · [Design gallery](docs/design/README.md) · [Report an issue](https://github.com/Dsyphr/App/issues)
 
 [![Translation CI](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml)
 [![Quality](https://github.com/Dsyphr/App/actions/workflows/quality.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/quality.yml)
