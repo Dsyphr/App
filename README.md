@@ -298,7 +298,7 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 32 app tests, chat APK |
+| `translation-ci.yml` | push / PR | Translation tests, 38 app tests, chat APK |
 | `quality.yml` | push / PR | Spotless/ktlint formatting and Android Lint |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | manual, `main` only | Signed full + slim APKs, AAB, model checks, `latest.json`, checksums, GitHub Release |
