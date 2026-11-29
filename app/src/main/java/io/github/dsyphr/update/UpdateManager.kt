@@ -99,6 +99,7 @@ class UpdateManager(
         if (started) return
         started = true
         scope.launch {
+            cleanupOldDownloads()
             checkPostUpdate()
             val resumed = resumePendingDownload()
             if (!resumed) autoCheck()
@@ -522,6 +523,25 @@ class UpdateManager(
 
             else -> UpdatePreferences.clearUpdateNotes(context)
         }
+    }
+
+    /**
+     * Keep the pending/verified update, but remove old downloaded APKs after a
+     * day. The delay avoids touching a file DownloadManager is still writing.
+     */
+    private fun cleanupOldDownloads() {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS) ?: return
+        val keep = UpdatePreferences.pendingFilePath(context)
+        val cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L
+        dir.listFiles()
+            ?.filter { file ->
+                file.isFile &&
+                    file.name.startsWith(DOWNLOAD_PREFIX) &&
+                    file.extension.equals("apk", ignoreCase = true) &&
+                    file.absolutePath != keep &&
+                    file.lastModified() < cutoff
+            }
+            ?.forEach { runCatching { it.delete() } }
     }
 
     private fun clearPendingFiles() {

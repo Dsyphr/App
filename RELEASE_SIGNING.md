@@ -90,7 +90,7 @@ cd /var/home/fine/gitclones/App
 export ANDROID_HOME=/home/fine/Android/Sdk
 PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
 
-VERSION_CODE=10006 VERSION_NAME=1.0.6 \
+VERSION_CODE=10007 VERSION_NAME=1.0.7 \
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$PW" \
@@ -130,9 +130,9 @@ from a tag:
 | `v1.1.0` | `1.1.0` | `10100` |
 
 Manual runs use the supplied `version_code`; the workflow defaults are
-`1.0.6` / `10006`. Never reuse a code for a Play upload.
+`1.0.7` / `10007`. Never reuse a code for a Play upload.
 
-`v1.0.6` is the current closed beta and is published as a signed APK release.
+`v1.0.7` is the current closed beta and is published as a signed APK release.
 Play Store submission is not part of this release; the AAB is built and retained
 for a later public/store release.
 
@@ -157,5 +157,5 @@ Manual runs default to a **draft** release. Tag pushes publish the release. A
 tag push is skipped when that release already has assets, so publishing a draft
 does not rebuild or overwrite it.
 
-Play Console upload is not part of the v1.0.6 workflow. The signed APK is the
+Play Console upload is not part of the v1.0.7 workflow. The signed APK is the
 distribution artifact; the AAB is kept for a future Play submission.

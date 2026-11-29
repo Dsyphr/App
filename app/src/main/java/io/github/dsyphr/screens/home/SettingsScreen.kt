@@ -169,7 +169,7 @@ fun SettingsScreen(navController: NavController) {
                             trailing = {
                                 Switch(
                                     checked = wifiOnly,
-                                    onCheckedChange = updateManager::setWifiOnly,
+                                    onCheckedChange = null,
                                 )
                             },
                         )
