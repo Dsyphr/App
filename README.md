@@ -42,8 +42,9 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 
 The APK is about 550 MB because both translation directions are bundled. The first
 translation copies about 516 MB into app storage; after that everything is
-offline. The APK is signed with the Dsyphr upload key. No Play Store account is needed,
-and no Play Services dependency is required beyond FCM notifications.
+offline. The APK is signed with the Dsyphr upload key. No Play Store account is needed.
+FCM push and the native Credential Manager account picker use Google Play
+services; without them, the browser OAuth fallback is used.
 
 ## What it does
 
