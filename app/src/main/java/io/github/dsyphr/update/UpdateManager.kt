@@ -281,11 +281,15 @@ class UpdateManager(private val context: Context, private val translations: Tran
     }
 
     private suspend fun fetchManifest(): UpdateManifest = withContext(Dispatchers.IO) {
-        val connection = (URL(MANIFEST_URL).openConnection() as HttpURLConnection).apply {
+        // GitHub caches the "latest/download" redirect at its edge. Bust it so a
+        // fresh release is visible immediately after publishing.
+        val url = "$MANIFEST_URL?ts=${System.currentTimeMillis()}"
+        val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 15_000
             readTimeout = 30_000
             instanceFollowRedirects = true
             setRequestProperty("Accept", "application/json")
+            setRequestProperty("Cache-Control", "no-cache")
             setRequestProperty("User-Agent", "Dsyphr-Android/${BuildConfig.VERSION_NAME}")
         }
         try {

@@ -341,6 +341,7 @@ Version scheme: `versionCode = major × 10000 + minor × 100 + patch`.
 | `v1.0.2` | `1.0.2` | `10002` |
 | `v1.0.3` | `1.0.3` | `10003` |
 | `v1.0.4` | `1.0.4` | `10004` |
+| `v1.0.5` | `1.0.5` | `10005` |
 
 Process:
 
@@ -364,7 +365,8 @@ workflow builds both with the same `versionCode`, verifies the model assets, and
 generates `latest.json`.
 
 The app checks:
-`https://github.com/Dsyphr/App/releases/latest/download/latest.json`.
+`https://github.com/Dsyphr/App/releases/latest/download/latest.json` with a
+cache-busting query, because GitHub caches the latest-release redirect.
 
 Rules:
 

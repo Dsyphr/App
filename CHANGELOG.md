@@ -4,6 +4,13 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.5] — 2026-11-29
+
+### Fixed
+
+- Bust GitHub’s cached `latest/download` redirect when checking for updates so
+  a newly published release is visible immediately.
+
 ## [1.0.4] — 2026-11-29
 
 ### Fixed
