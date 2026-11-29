@@ -147,7 +147,9 @@ for a later public/store release.
 - writes `SHA256SUMS`;
 - uploads artifacts and creates a GitHub Release.
 
-Manual runs default to a **draft** release. Tag pushes publish the release.
+Manual runs default to a **draft** release. Tag pushes publish the release. A
+tag push is skipped when that release already has assets, so publishing a draft
+does not rebuild or overwrite it.
 
 Play Console upload is not part of the v1.0.1 workflow. The signed APK is the
 distribution artifact; the AAB is kept for a future Play submission.

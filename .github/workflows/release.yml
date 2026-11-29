@@ -30,8 +30,35 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check:
+    name: Check for an existing release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      skip: ${{ steps.decide.outputs.skip }}
+    steps:
+      - name: Decide whether to build
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v${{ inputs.version_name }}"
+          fi
+          state=$(gh release view "$TAG" --json isDraft,assets -q '"\(.isDraft) \(.assets|length)"' 2>/dev/null || true)
+          if [[ "$state" == false* && "${state##* }" -gt 0 ]]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "Release $TAG is already published with assets; skipping rebuild."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
   release:
     name: Build signed APK + AAB
+    needs: check
+    if: needs.check.outputs.skip != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
