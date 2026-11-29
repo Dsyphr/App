@@ -4,6 +4,15 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.2] — 2026-11-29
+
+### Credits and licences
+
+- Add the full AI4Bharat IndicTrans2 MIT notice and ONNX Runtime notice to the
+  app assets, repository and `/licenses/` page.
+- Add **Settings → Licences and credits** in the app.
+- Add the agent operating policy in `AGENTS.md`.
+
 ## [1.0.1] — 2026-11-29
 
 ### Translation

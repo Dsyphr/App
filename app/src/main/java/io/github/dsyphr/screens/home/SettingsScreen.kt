@@ -177,6 +177,9 @@ fun SettingsScreen(navController: NavController) {
                         ListRow("Support", "Help, reports and data requests", onClick = {
                             DsyphrLinks.open(context, DsyphrLinks.SUPPORT)
                         }, trailing = { Chevron() })
+                        ListRow("Licences and credits", "Open-source notices and AI4Bharat", onClick = {
+                            DsyphrLinks.open(context, DsyphrLinks.LICENSES)
+                        }, trailing = { Chevron() })
                     }
                 }
                 item { SectionHeader("Danger zone") }

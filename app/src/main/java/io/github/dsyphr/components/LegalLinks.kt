@@ -22,6 +22,7 @@ object DsyphrLinks {
     const val PRIVACY = "https://dsyphr.github.io/privacy/"
     const val TERMS = "https://dsyphr.github.io/terms/"
     const val SUPPORT = "https://dsyphr.github.io/support/"
+    const val LICENSES = "https://dsyphr.github.io/licenses/"
     const val DELETE_ACCOUNT = "https://dsyphr.github.io/delete-account/"
 
     fun open(context: Context, url: String) {
