@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +43,7 @@ fun GoogleSignInButton(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
+            .shadow(2.dp, shape, clip = false)
             .clip(shape)
             .background(Color.White)
             .border(1.dp, Color(0xFFDADCE0), shape)

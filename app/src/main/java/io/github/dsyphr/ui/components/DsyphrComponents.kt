@@ -94,7 +94,7 @@ fun PrimaryButton(
         shape = shape,
         colors = ButtonDefaults.buttonColors(
             containerColor = Color.Transparent,
-            contentColor = Color(0xFF21052F),
+            contentColor = DsyphrColors.OnBrand,
             disabledContainerColor = Color.Transparent,
             disabledContentColor = DsyphrColors.TextMuted,
         ),
@@ -321,7 +321,7 @@ fun UnreadBadge(count: Int, modifier: Modifier = Modifier) {
         Text(
             text = count.toString(),
             style = MaterialTheme.typography.labelSmall,
-            color = Color(0xFF3B0710),
+            color = Color.White,
             fontWeight = FontWeight.Bold,
         )
     }

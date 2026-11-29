@@ -55,6 +55,7 @@ import io.github.dsyphr.screens.onboarding.OnboardingScreen
 import io.github.dsyphr.ui.root.RootNavigation
 import io.github.dsyphr.ui.root.RootViewModel
 import io.github.dsyphr.ui.theme.DsyphrTheme
+import io.github.dsyphr.ui.theme.ThemePreferences
 import io.github.jan.supabase.auth.status.SessionStatus
 
 class MainActivity : ComponentActivity() {
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        ThemePreferences.load(this)
         SupabaseProvider.init(this)
         if (SupabaseProvider.isConfigured) {
             intent.getStringExtra("chat_id")?.let(rootViewModel::onChatIntent)

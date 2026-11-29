@@ -40,6 +40,7 @@ import io.github.dsyphr.ui.components.SectionHeader
 import io.github.dsyphr.ui.home.HomeEvent
 import io.github.dsyphr.ui.home.HomeUiState
 import io.github.dsyphr.ui.home.HomeViewModel
+import io.github.dsyphr.ui.theme.DsyphrColors
 import io.github.dsyphr.ui.home.ContactWithLastMessage
 import android.widget.Toast
 
@@ -94,7 +95,7 @@ fun HomeScreen(
                             "Dsyphr",
                             style = TextStyle(
                                 brush = Brush.horizontalGradient(
-                                    colors = listOf(Color(0xFFF45DFF), Color(0xFFC084FC)),
+                                    colors = DsyphrColors.WordmarkGradient,
                                 )
                             ),
                             fontSize = 30.sp,

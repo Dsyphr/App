@@ -91,6 +91,8 @@ public-launch work.
   action; error banners announce; muted text and control outlines now clear AA;
   Settings has a back arrow; timestamps are locale-aware; long names ellipsize.
 - Dark platform theme prevents light system bars/splash on dark mode.
+- Added System / Light / Dark appearance selection with theme-aware semantic
+  colours, a branded appearance sheet, and system-bar icon switching.
 - Website gallery and social preview updated.
 
 ### Known limitations

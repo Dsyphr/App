@@ -8,4 +8,5 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="dsyphr_canvas">#FF09070D</color>
+    <color name="dsyphr_canvas_light">#FFFBF8FF</color>
 </resources>

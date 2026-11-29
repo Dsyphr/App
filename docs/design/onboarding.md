@@ -62,7 +62,8 @@ not read your Gmail, contacts or files.”
 
 ## Design rules
 
-- Dark-only Quiet Signal canvas; brand violet only for the active step and CTA.
+- Quiet Signal canvas in the selected System/Light/Dark appearance; brand violet
+  only for the active step and CTA.
 - One primary action per screen; no skip that bypasses the age/terms gate.
 - No auto-advance, timers or motion that can hide the age/terms text.
 - Checkboxes are full-row toggle targets, not just the 20dp box.
@@ -97,3 +98,4 @@ the onboarding UI.
 - `docs/design/demo/onboarding-age.png`
 - `docs/design/demo/onboarding-age-checked.png`
 - `docs/design/demo/onboarding-sheet.png`
+- `docs/design/demo/onboarding-light.png`

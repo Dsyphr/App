@@ -253,10 +253,11 @@ the gated AI4Bharat weights.
 
 ## Design system
 
-The **Quiet Signal** theme uses a near-black canvas, violet/fuchsia brand,
-coral signal accent, crisp surfaces and a restrained type scale. Dynamic colour
-is disabled, and the app is dark-only for now. Shared primitives live in
-`ui/theme/` and `ui/components/`; motion and accessibility rules are in
+The **Quiet Signal** theme now supports **System, Light and Dark** from
+Settings → Appearance. Dark remains the primary canvas; the light palette uses
+warm near-white surfaces, dark text and the same violet/fuchsia brand. Dynamic
+colour is disabled and system bars follow the selected theme. Shared primitives
+live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 [docs/design/README.md](docs/design/README.md).
 
 ## CI and release
