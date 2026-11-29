@@ -56,6 +56,7 @@ import io.github.dsyphr.ui.root.RootNavigation
 import io.github.dsyphr.ui.root.RootViewModel
 import io.github.dsyphr.ui.theme.DsyphrTheme
 import io.github.dsyphr.ui.theme.ThemePreferences
+import io.github.dsyphr.update.UpdateHost
 import io.github.jan.supabase.auth.status.SessionStatus
 
 class MainActivity : ComponentActivity() {
@@ -132,6 +133,9 @@ private fun AppRoot(rootViewModel: RootViewModel) {
     val navController = rememberNavController()
     val status by rootViewModel.sessionStatus.collectAsState()
     val context = LocalContext.current
+    val updateManager = remember {
+        (context.applicationContext as DsyphrApplication).container.updateManager
+    }
     var onboardingComplete by remember {
         mutableStateOf(OnboardingPreferences.isComplete(context))
     }
@@ -227,6 +231,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                     )
                 }
             }
+            UpdateHost(updateManager)
         }
     }
 }

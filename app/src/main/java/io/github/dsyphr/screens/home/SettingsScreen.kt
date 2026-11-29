@@ -63,6 +63,8 @@ fun SettingsScreen(navController: NavController) {
     val factory = remember { SettingsViewModel.factory(app.container) }
     val viewModel: SettingsViewModel = viewModel(key = "settings", factory = factory)
     val state by viewModel.uiState.collectAsState()
+    val updateManager = app.container.updateManager
+    val wifiOnly by updateManager.wifiOnly.collectAsState()
 
     val themeMode by ThemePreferences.mode.collectAsState()
     var showAppearanceDialog by remember { mutableStateOf(false) }
@@ -143,6 +145,32 @@ fun SettingsScreen(navController: NavController) {
                             onClick = viewModel::logout,
                             trailing = {
                                 Icon(Icons.AutoMirrored.Filled.Logout, null, tint = DsyphrColors.TextMuted)
+                            },
+                        )
+                    }
+                }
+                item { SectionHeader("Updates") }
+                item {
+                    SettingsCard {
+                        ListRow(
+                            title = "Check for updates",
+                            subtitle = "Dsyphr ${BuildConfig.VERSION_NAME}",
+                            onClick = updateManager::checkNow,
+                            trailing = { Chevron() },
+                        )
+                        ListRow(
+                            title = "Wi-Fi only",
+                            subtitle = if (wifiOnly) {
+                                "Check and download updates on Wi-Fi"
+                            } else {
+                                "Mobile data is allowed for updates"
+                            },
+                            onClick = { updateManager.setWifiOnly(!wifiOnly) },
+                            trailing = {
+                                Switch(
+                                    checked = wifiOnly,
+                                    onCheckedChange = updateManager::setWifiOnly,
+                                )
                             },
                         )
                     }
