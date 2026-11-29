@@ -35,6 +35,18 @@ class UpdateManifestTest {
     }
 
     @Test
+    fun usesSlimApkForEnglishEvenWithoutModels() {
+        val selected = manifest.selectUpdate(
+            installedVersionCode = 10002,
+            hasInstalledModels = false,
+            localModelVersion = "export-other",
+            needsModels = false,
+        )
+        assertEquals(slim, selected?.artifact)
+        assertTrue(selected?.slim == true)
+    }
+
+    @Test
     fun usesFullApkWhenModelsAreMissing() {
         val selected = manifest.selectUpdate(10002, hasInstalledModels = false, localModelVersion = "export-1")
         assertEquals(full, selected?.artifact)
