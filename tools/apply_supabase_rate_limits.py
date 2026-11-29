@@ -31,14 +31,12 @@ API = f"https://api.supabase.com/v1/projects/{PROJECT_REF}/config/auth"
 #   rate_limit_verify     -> token/OTP verifications per 5 min per IP
 #   rate_limit_email_sent -> project-wide auth emails per hour
 DESIRED = {
-    "rate_limit_email_sent": 300,
     "rate_limit_sms_sent": 10,
     "rate_limit_verify": 100,
     "rate_limit_token_refresh": 600,
     "rate_limit_otp": 100,
     "rate_limit_anonymous_users": 10,
     "rate_limit_web3": 10,
-    "smtp_max_frequency": 60,
 }
 
 # Never print these, even if the API returns them.
@@ -80,10 +78,8 @@ def summary(config: dict) -> dict:
     result = {k: config.get(k) for k in keys}
     result["mailer_autoconfirm"] = config.get("mailer_autoconfirm")
     result["external_email_enabled"] = config.get("external_email_enabled")
+    result["external_google_enabled"] = config.get("external_google_enabled")
     result["disable_signup"] = config.get("disable_signup")
-    result["smtp_host"] = config.get("smtp_host")
-    result["smtp_sender_name"] = config.get("smtp_sender_name")
-    result["smtp_configured"] = bool(config.get("smtp_host") and config.get("smtp_pass"))
     return result
 
 
@@ -92,38 +88,21 @@ def main() -> int:
     print("Auth config before:")
     print(json.dumps(summary(before), indent=2, sort_keys=True))
 
-    smtp_ready = bool(before.get("smtp_host") and before.get("smtp_pass"))
-    desired = dict(DESIRED)
-    if not smtp_ready:
-        # Supabase rejects these fields until SMTP_HOST/PORT/USER/PASS and
-        # SMTP_ADMIN_EMAIL exist. Apply the rest now; rerun after adding Resend.
-        for key in ("rate_limit_email_sent", "smtp_max_frequency"):
-            desired.pop(key, None)
-        print(
-            "WARNING: custom SMTP is not configured; skipping email limits "
-            "until SMTP_HOST/SMTP_PASS are set.",
-            file=sys.stderr,
-        )
-
     if DRY_RUN:
         print("DRY_RUN=1; would apply:")
-        print(json.dumps(desired, indent=2, sort_keys=True))
+        print(json.dumps(DESIRED, indent=2, sort_keys=True))
         return 0
 
-    request("PATCH", desired)
+    request("PATCH", DESIRED)
     after = request("GET")
     print("Auth config after:")
     print(json.dumps(summary(after), indent=2, sort_keys=True))
 
     warnings: list[str] = []
-    if not after.get("smtp_host"):
-        warnings.append("SMTP host is empty; confirmation emails will use the built-in sender.")
-    elif "resend.com" not in str(after.get("smtp_host", "")).lower():
-        warnings.append(f"SMTP host is {after.get('smtp_host')!r}, not smtp.resend.com.")
-    if after.get("mailer_autoconfirm") is True:
-        warnings.append("mailer_autoconfirm is still true; turn it off after testing Resend.")
-    if after.get("external_email_enabled") is False:
-        warnings.append("Email auth is disabled.")
+    if after.get("external_email_enabled") is True:
+        warnings.append("Email auth is still enabled; apply Google-only auth.")
+    if after.get("external_google_enabled") is not True:
+        warnings.append("Google auth is not enabled.")
     if after.get("disable_signup") is True:
         warnings.append("Signups are disabled.")
 

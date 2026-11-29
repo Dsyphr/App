@@ -33,7 +33,7 @@ object DsyphrLinks {
     }
 }
 
-/** Consent line shown on the login and signup screens. */
+/** Consent line shown on the login screen. */
 @Composable
 fun LegalFooter(modifier: Modifier = Modifier) {
     val context = LocalContext.current

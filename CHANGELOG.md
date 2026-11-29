@@ -23,7 +23,7 @@ public-launch work.
 
 ### Chat and accounts
 
-- Supabase Auth (email/password and Google PKCE), Postgres, RLS and Realtime.
+- Supabase Auth with Google OAuth only (PKCE), Postgres, RLS and Realtime.
 - One-to-one chats, contacts by username, 40-message pages, in-conversation
   search and Home conversation search.
 - Sent/read receipts and unread handling.
@@ -37,7 +37,7 @@ public-launch work.
 - Manual `AppContainer` dependency injection.
 - Repository interfaces for testable auth, chat, contacts, profile and push
   flows.
-- App tests cover Auth, Home, Chat, Root and Settings ViewModels (30 tests).
+- App tests cover Auth, Home, Chat, Root and Settings ViewModels (27 tests).
 
 ### Design
 
@@ -60,24 +60,31 @@ public-launch work.
 - CI builds the chat app, runs app and translation tests, and uploads reports.
 - Removed the standalone `:translation-demo` module and its CI build; the
   production app is the only Android application.
-- Supabase Auth rate limits are applied by workflow; Resend SMTP guidance and
-  the 300 emails/hour project limit are documented.
+- Supabase Auth rate limits are applied by workflow; Google is the only
+  sign-in provider, so no SMTP, sending domain or confirmation email is needed.
 - A database migration caps messages at 60 per sender per minute and keeps the
   10 newest device tokens per user.
 - FCM fan-out is capped at 10 tokens, 5 concurrent sends and a 10s timeout;
   transient 429/5xx responses keep the token.
 - FCM token registration is debounced to once per 24h unless the token rotates.
-- Confirmation resend has a 60-second client cooldown and a friendly 429 error.
+- Email/password signup, login, confirmation resend and the signup screen were
+  removed; the login screen is a single Google action.
+- Added native Google sign-in through Credential Manager (ID token + nonce),
+  with Supabase's browser OAuth as a fallback.
+- Replaced the violet button with a white, four-colour-G Google sign-in button
+  for clear contrast and recognition.
 - Website gallery and social preview updated.
 
 ### Known limitations
 
-- Email auto-confirm is still enabled until Resend SMTP and confirmation are
-  switched on in Supabase; the 1.0 APK must not be distributed before then.
+- Google is the only sign-in provider; people without a Google account cannot
+  create an account in 1.0. The native picker needs Play services and an
+  Android OAuth client; without them the browser flow is used.
 - Play Store listing is deferred until after 1.0; signed APKs ship through
   GitHub Releases.
 - CAPTCHA is deferred because Supabase's global toggle needs a native token on
-  sign-up and sign-in; email confirmation and rate limits are the 1.0 gate.
+  sign-in, and the current Kotlin client does not send one. Rate limits are the
+  1.0 gate.
 - Santali is not exposed yet; 32-bit ABIs are unsupported.
 - Translation is automated and may make mistakes.
 

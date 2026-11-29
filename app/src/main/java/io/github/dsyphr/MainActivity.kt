@@ -48,7 +48,6 @@ import io.github.dsyphr.screens.home.AddContact
 import io.github.dsyphr.screens.home.HomeScreen
 import io.github.dsyphr.screens.home.SettingsScreen
 import io.github.dsyphr.screens.loginScreen.LoginScreen
-import io.github.dsyphr.screens.loginScreen.SignupScreen
 import io.github.dsyphr.ui.root.RootNavigation
 import io.github.dsyphr.ui.root.RootViewModel
 import io.github.dsyphr.ui.theme.DsyphrTheme
@@ -132,7 +131,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
             val route = navController.currentDestination?.route
             when (destination) {
                 RootNavigation.Login -> {
-                    if (route != "login" && route != "signup") {
+                    if (route != "login") {
                         navController.navigate("login") {
                             popUpTo(0) { inclusive = true }
                         }
@@ -140,7 +139,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                 }
 
                 RootNavigation.Home -> {
-                    if (route == null || route == "login" || route == "signup") {
+                    if (route == null || route == "login") {
                         navController.navigate("home") {
                             popUpTo(0) { inclusive = true }
                         }
@@ -178,8 +177,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                     fadeOut(tween(140)) + slideOutHorizontally(tween(260)) { it / 3 }
                 },
             ) {
-                composable("login") { LoginScreen(navController) }
-                composable("signup") { SignupScreen(navController) }
+                composable("login") { LoginScreen() }
                 composable("settings") { SettingsScreen(navController) }
                 composable("addContact") {
                     AddContact(navController, SupabaseProvider.currentUserId())

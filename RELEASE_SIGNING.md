@@ -74,6 +74,8 @@ The **Release** workflow reads these repository secrets:
 - `RELEASE_KEY_ALIAS` — `dsyphr`
 - `RELEASE_KEY_PASSWORD`
 - `GOOGLE_SERVICES_JSON` — raw or base64 Firebase Android config
+- `GOOGLE_WEB_CLIENT_ID` — web OAuth client ID used for native Google sign-in
+  (public, but kept in secrets so release builds use the same value)
 - `SUPABASE_ACCESS_TOKEN` — not needed for the app build, but already used by
   the migration workflows
 
@@ -89,6 +91,7 @@ export ANDROID_HOME=/home/fine/Android/Sdk
 PW="$(cat /home/fine/keystores/dsyphr-upload.password)"
 
 VERSION_CODE=999 VERSION_NAME=0.9.99 \
+GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/home/fine/keystores/dsyphr-upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$PW" \
 RELEASE_KEY_ALIAS=dsyphr \

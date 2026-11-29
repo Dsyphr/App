@@ -42,9 +42,16 @@ already run; add a new file instead.
 
 ## 2. Auth
 
-Enable **Email** and **Google** providers in Authentication → Providers.
+Dsyphr 1.0 uses **Google OAuth only**. Google verifies the email address, so
+there is no password auth, SMTP provider, sending domain, confirmation email or
+Resend quota.
 
-For Google, Google Cloud needs an OAuth web client whose authorized redirect URI
+In Supabase Authentication → Providers:
+
+- **Google:** enabled.
+- **Email:** disabled.
+
+For Google, Google Cloud needs an OAuth web client whose authorised redirect URI
 is:
 
 ```
@@ -59,56 +66,38 @@ In Supabase Authentication → URL Configuration:
 
 The Android client sets the same scheme/host and uses PKCE. If the app scheme is
 missing from the allow list, Supabase falls back to the Site URL and the OAuth
-code is lost (for example, a redirect to `localhost:3000`).
+code is lost.
 
-**Email confirmation:** for the current beta, the project has
-`mailer_autoconfirm: true`, so signup returns a session immediately and no auth
-email is sent. This avoids the default mailer's bounce and rate limits. Before
-public launch, configure custom SMTP and turn confirmation back on; the app
-handles the unconfirmed state and exposes a 60-second resend action. The signup
-and resend calls pass `io.github.dsyphr://login-callback` as the redirect.
+Google Cloud → OAuth consent screen must be **published to production** before
+public distribution. In “Testing” mode only listed test users can sign in.
 
-### Resend SMTP
+### Native Google account picker
 
-Resend is the intended production sender:
+The app uses Credential Manager's native account picker when
+`GOOGLE_WEB_CLIENT_ID` is set. Google Cloud needs an **Android** OAuth client
+with package `io.github.dsyphr` and the signing SHA-1:
 
-| Field | Value |
+| Build | SHA-1 |
 |---|---|
-| Host | `smtp.resend.com` |
-| Port | `465` (SSL) or `587` (STARTTLS) |
-| Username | `resend` |
-| Password | Resend API key |
-| Sender | An address on a domain verified in Resend |
-| Frequency | 60 seconds per address (`smtp_max_frequency`) |
+| Debug (this machine) | `7A:D1:ED:03:13:21:55:E1:7E:09:45:CB:F5:BB:BB:7E:BC:58:14:B3` |
+| Release upload key | `ED:DA:96:4B:56:30:CD:49:3B:5A:F4:DD:50:46:68:00:DD:D5:9B:E7` |
 
-Verify the domain in Resend and publish its SPF/DKIM records, plus a DMARC
-policy. The free plan is 100 emails/day and 3,000/month; upgrade before opening
-signup publicly. After changing SMTP, send a real confirmation email and check
-Resend → Emails and Supabase Auth logs before turning `mailer_autoconfirm` off.
+Use the **web** OAuth client ID (the one configured in the Supabase Google
+provider) as `GOOGLE_WEB_CLIENT_ID` in `local.properties` and as the release
+workflow secret. It is public, not a secret. Without it, or on a device without
+Play services, the app falls back to the browser OAuth flow. If Play App Signing
+is added later, add Google's app-signing SHA-1 too.
+
+After testing Google sign-in, apply the **Enable Google-only auth** workflow
+(`supabase-google-only.yml`) from `main`. It disables the Email provider and
+fails if Google is not enabled. Existing email/password accounts remain in Auth
+but cannot sign in while Email is disabled; this is expected for pre-1.0 test
+data. Do not enable automatic identity linking.
 
 Rate limits and the launch capacity checklist are in
 [docs/rate-limits.md](../docs/rate-limits.md). The **Apply Supabase auth limits**
 workflow (`supabase-rate-limits.yml`) applies the hosted Auth limits from
-`main`. Until the dashboard has SMTP_HOST/SMTP_PASS, the workflow skips the
-email-related fields and applies the rest; rerun it after adding Resend.
-
-### Email deliverability
-
-Supabase's built-in SMTP service is for testing only: it has a very low rate
-limit and can restrict delivery to organization members. Before opening email
-signup to the public:
-
-1. Configure a custom SMTP provider (Brevo, Resend, Postmark, SES, SendGrid or
-   similar) under Authentication → Emails → SMTP Settings.
-2. Verify the sender domain and set SPF, DKIM and DMARC.
-3. Keep email confirmation enabled.
-4. Add CAPTCHA (hCaptcha or Cloudflare Turnstile) to signup.
-5. Never test with made-up addresses at `gmail.com` or other real domains; use
-   addresses you control or an email sandbox such as Mailtrap.
-
-While using the default mailer, only test with addresses that belong to the
-Supabase organization. Bounce-backs can get the project's email sending
-restricted.
+`main`.
 
 ## 3. Edge Functions
 
@@ -200,9 +189,11 @@ membership, and A can read the chat.
 - Add the **secret key** only to the Edge Function secrets/webhook header; never
   into the Android app, `local.properties`, git, or chat.
 - Deploy `delete-account` and `send-push`, and create the Database Webhook.
-- Enable Google in Supabase Auth and add the redirect URL above.
-- Configure Resend SMTP, turn off `mailer_autoconfirm`, and run the auth-limits
-  workflow.
+- Enable Google in Supabase Auth, add the redirect URL above, and publish the
+  OAuth consent screen to production.
+- Add the Android OAuth client with the debug and release SHA-1, and set
+  `GOOGLE_WEB_CLIENT_ID` for native account selection.
+- Run **Enable Google-only auth** and **Apply Supabase auth limits** from `main`.
 - Apply `20261129180000_traffic_guards.sql` on `main`.
 - Keep the Play Data Safety answers in `docs/play-data-safety.md` in sync with
   the shipped app.
