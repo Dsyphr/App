@@ -34,14 +34,16 @@ theme pass; shipped layouts assume the dark canvas.
 | 3 | Settings / language sheet / delete dialog | `after-stage3-*.png` |
 | 4 | Accessibility, motion and final gallery | — |
 | 5 | Add contact, auth insets and legal footer | `demo/add-contact.png` |
+| 6 | First-run onboarding + 18+ gate | `demo/onboarding-welcome.png`, `demo/onboarding-age.png` |
 
 `before/` contains the original captures.
 
 ## Demo screenshots
 
 `demo/` holds the seeded marketing set, cropped to remove the status bar:
-home, both chat variants, language picker, settings, add contact and login.
-See `demo/README.md` for the demo profiles and capture notes.
+home, both chat variants, language picker, settings, add contact, login and
+first-run onboarding. See `demo/README.md` for the demo profiles and capture
+notes.
 
 ## Accessibility and motion
 

@@ -70,6 +70,7 @@ and no Play Services dependency is required beyond FCM notifications.
 ### Accounts and privacy
 
 - Google sign-in only. The native Credential Manager account picker is used when `GOOGLE_WEB_CLIENT_ID` is configured; otherwise the app falls back to Supabase's browser OAuth flow. Google verifies the email address, so there are no passwords, SMTP or confirmation links.
+- First-run welcome with an explicit **18+** and Terms/Privacy gate before Google sign-in. The gate is shown once per install and recorded locally.
 - Supabase Auth + Postgres + row-level security + Realtime.
 - Account and data deletion from the app or the public website.
 - No ads, analytics, crash-reporting SDK or data sale.
@@ -313,7 +314,7 @@ in [docs/rate-limits.md](docs/rate-limits.md).
 - [x] FCM push with notification-tap routing
 - [x] Profile language, read receipts, search, pagination
 - [x] MVVM refactor and manual DI
-- [x] Quiet Signal redesign: auth, Home, Chat, Settings, Add contact
+- [x] Quiet Signal redesign: onboarding, auth, Home, Chat, Settings, Add contact
 - [x] Demo accounts, cropped screenshots, website gallery
 - [x] Signed release pipeline and versioned builds
 
@@ -355,6 +356,7 @@ upgrade later.
 | [docs/rate-limits.md](docs/rate-limits.md) | Auth, message, Edge Function and FCM limits |
 | [docs/play-data-safety.md](docs/play-data-safety.md) | Future Play data-safety answers |
 | [docs/design/README.md](docs/design/README.md) | Tokens, components, motion, screenshots |
+| [docs/design/onboarding.md](docs/design/onboarding.md) | First-run flow, copy, age/terms gate |
 | [RELEASE_SIGNING.md](RELEASE_SIGNING.md) | Keystore custody, secrets, release verification |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 

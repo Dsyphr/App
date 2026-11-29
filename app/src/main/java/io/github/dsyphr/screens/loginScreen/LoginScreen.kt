@@ -9,8 +9,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,21 +18,18 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
-import io.github.dsyphr.R
 import io.github.dsyphr.data.GoogleSignInResult
 import io.github.dsyphr.data.NativeGoogleSignIn
 import io.github.dsyphr.components.LegalFooter
 import io.github.dsyphr.ui.auth.LoginEvent
 import io.github.dsyphr.ui.auth.LoginViewModel
+import io.github.dsyphr.ui.components.AuthBackground
+import io.github.dsyphr.ui.components.DsyphrBrand
 import io.github.dsyphr.ui.components.ErrorBanner
 import io.github.dsyphr.ui.components.GoogleSignInButton
 import io.github.dsyphr.ui.components.SurfaceCard
@@ -157,44 +152,8 @@ fun LoginScreen() {
     }
 }
 
-@Composable
-internal fun AuthBackground(content: @Composable BoxScope.() -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        DsyphrColors.Canvas,
-                        Color(0xFF130C1D),
-                        DsyphrColors.Canvas,
-                    )
-                )
-            ),
-        content = content,
-    )
-}
-
 private fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
-}
-
-@Composable
-internal fun DsyphrBrand() {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Image(
-            painter = painterResource(id = R.drawable.logo2),
-            contentDescription = "Logo of Dsyphr",
-            modifier = Modifier.size(44.dp),
-        )
-        Spacer(Modifier.width(DsyphrSpacing.md))
-        Text(
-            "Dsyphr",
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.ExtraBold,
-            color = DsyphrColors.Primary,
-        )
-    }
 }

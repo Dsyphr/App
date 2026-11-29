@@ -41,6 +41,8 @@ public-launch work.
 
 ### Design
 
+- Two-step first-run onboarding with value props, an explicit 18+ confirmation,
+  Terms/Privacy acceptance and a locally recorded completion state.
 - Quiet Signal dark theme: near-black canvas, violet/fuchsia brand, coral signal
   accent, shared typography, spacing and shapes.
 - Redesigned auth, Home, Chat, Settings, language sheet, dialogs and Add contact.
