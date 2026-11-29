@@ -3,7 +3,7 @@ package io.github.dsyphr.screens.chat.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -17,7 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import io.github.dsyphr.dataClasses.MessageItem
 import io.github.dsyphr.dataClasses.User
@@ -27,6 +30,8 @@ import io.github.dsyphr.ui.theme.DsyphrSpacing
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
 
 @Composable
 fun MessageCard(
@@ -38,6 +43,31 @@ fun MessageCard(
         mutableStateOf(messageItem.sender.username == secondUser.username)
     }
     val isMine = messageItem.sender.uid != secondUser.uid
+    val canToggle = messageItem.message != messageItem.originalMessage
+    val stateLabel = when {
+        isMine && messageItem.read -> "Your message, read"
+        isMine -> "Your message, sent"
+        canToggle && translatedOrOriginal -> "Message from ${messageItem.sender.username}, translated"
+        else -> "Message from ${messageItem.sender.username}, original"
+    }
+    val toggleLabel = if (translatedOrOriginal) "Show original text" else "Show translated text"
+    val interaction = if (canToggle) {
+        Modifier
+            .pointerInput(canToggle) {
+                detectTapGestures(
+                    onLongPress = { translatedOrOriginal = !translatedOrOriginal },
+                )
+            }
+            .semantics {
+                stateDescription = stateLabel
+                onLongClick(label = toggleLabel) {
+                    translatedOrOriginal = !translatedOrOriginal
+                    true
+                }
+            }
+    } else {
+        Modifier.semantics { stateDescription = stateLabel }
+    }
     val shape = if (isMine) {
         RoundedCornerShape(18.dp, 18.dp, 6.dp, 18.dp)
     } else {
@@ -66,11 +96,7 @@ fun MessageCard(
                             .border(1.dp, DsyphrColors.Border, shape)
                     }
                 )
-                .combinedClickable(
-                    onClick = {},
-                    onLongClickLabel = "Show original text",
-                    onLongClick = { translatedOrOriginal = !translatedOrOriginal },
-                )
+                .then(interaction)
                 .padding(horizontal = DsyphrSpacing.lg, vertical = DsyphrSpacing.md),
         ) {
             Text(
@@ -102,5 +128,8 @@ fun MessageCard(
 
 fun customLocaleDateFormat(timestamp: Long): String {
     val time = Instant.ofEpochSecond(timestamp).atZone(ZoneId.systemDefault()).toLocalDateTime()
-    return time.format(DateTimeFormatter.ofPattern("hh:mm"))
+    return time.format(
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+            .withLocale(Locale.getDefault())
+    )
 }

@@ -139,8 +139,8 @@ fun LoginScreen() {
 
                     Text(
                         "Google verifies your email address. Dsyphr does not read your Gmail, contacts or files.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = DsyphrColors.TextMuted,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = DsyphrColors.TextSecondary,
                         modifier = Modifier.padding(top = DsyphrSpacing.lg),
                     )
                 }

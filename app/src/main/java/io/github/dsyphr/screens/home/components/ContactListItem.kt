@@ -29,7 +29,7 @@ fun ContactListItem(
     last: ChatMessage?,
     readStatus: Enum<ReadStatus> = ReadStatus.RECEIVED,
 ) {
-    val timestamp = (last?.createdAt ?: (System.currentTimeMillis() / 1000)) / 1000
+    val timestamp = last?.createdAt?.let { it / 1000 }
     val ownMessage = readStatus == ReadStatus.SENT || readStatus == ReadStatus.READ
     Row(
         modifier = modifier
@@ -54,11 +54,13 @@ fun ContactListItem(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                Text(
-                    customLocaleDateFormat(timestamp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = DsyphrColors.TextMuted,
-                )
+                if (timestamp != null) {
+                    Text(
+                        customLocaleDateFormat(timestamp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = DsyphrColors.TextMuted,
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
