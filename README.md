@@ -14,10 +14,10 @@ text is not sent to a translation API.
 [![Translation CI](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/translation-ci.yml)
 [![Quality](https://github.com/Dsyphr/App/actions/workflows/quality.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/quality.yml)
 [![Release](https://github.com/Dsyphr/App/actions/workflows/release.yml/badge.svg)](https://github.com/Dsyphr/App/actions/workflows/release.yml)
-[![Version](https://img.shields.io/badge/version-1.0.3--closed%20beta-c026d3)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.0.4--closed%20beta-c026d3)](CHANGELOG.md)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
-> **Status:** `v1.0.3` closed beta, published as a signed APK. Google OAuth stays
+> **Status:** `v1.0.4` closed beta, published as a signed APK. Google OAuth stays
 > in **Testing**, so only the Google accounts on the test-user list can sign in.
 > This is not a public launch. Play Store is out of scope.
 
@@ -32,7 +32,7 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 
 ## Install (invited testers)
 
-1. Download `Dsyphr.apk` or the versioned `Dsyphr-1.0.3.apk` from the
+1. Download `Dsyphr.apk` or the versioned `Dsyphr-1.0.4.apk` from the
    [latest release](https://github.com/Dsyphr/App/releases/latest).
 2. Compare it with `SHA256SUMS` from the same release.
 3. Allow installation from the browser/file manager, and uninstall any debug
@@ -46,7 +46,7 @@ offline. The APK is signed with the Dsyphr upload key. No Play Store account is 
 FCM push and the native Credential Manager account picker use Google Play
 services; without them, the browser OAuth fallback is used.
 
-`v1.0.3` is the first build with the in-app updater. Install it once; later
+`v1.0.3` introduced the in-app updater. Install it once; later
 releases arrive from **Settings → Updates** or the automatic prompt. Existing
 installs receive a slim update APK and keep the models already on the phone.
 
@@ -232,8 +232,8 @@ Override anything in the git-ignored `local.properties` (or CI environment):
 SUPABASE_URL=https://<project>.supabase.co
 SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com
-VERSION_CODE=10003
-VERSION_NAME=1.0.3
+VERSION_CODE=10004
+VERSION_NAME=1.0.4
 ```
 
 FCM is optional at build time. Put `app/google-services.json` in place (or set
@@ -318,15 +318,16 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 | `v1.0.1` | `1.0.1` | `10001` |
 | `v1.0.2` | `1.0.2` | `10002` |
 | `v1.0.3` | `1.0.3` | `10003` |
+| `v1.0.4` | `1.0.4` | `10004` |
 | `v1.1.0` | `1.1.0` | `10100` |
 
 `v0.1.x` was the early prototype line. `v0.9.99` was the previous beta;
-**`v1.0.3` is the current closed beta** and is not a public launch.
+**`v1.0.4` is the current closed beta** and is not a public launch.
 
 Local signed build:
 
 ```bash
-VERSION_CODE=10003 VERSION_NAME=1.0.3 \
+VERSION_CODE=10004 VERSION_NAME=1.0.4 \
 GOOGLE_WEB_CLIENT_ID=<web-client-id>.apps.googleusercontent.com \
 RELEASE_KEYSTORE_PATH=/path/to/upload.jks \
 RELEASE_KEYSTORE_PASSWORD="$(cat /path/to/password)" \
@@ -345,7 +346,7 @@ Supabase limits, FCM fan-out and the launch checklist are covered in
 
 ## Roadmap
 
-`v1.0.3` is the current closed beta. Next work is focused on voice and privacy:
+`v1.0.4` is the current closed beta. Next work is focused on voice and privacy:
 
 - **Voice translation** — on-device ASR and TTS so people can speak instead of
   type, keeping the same local-only pipeline.

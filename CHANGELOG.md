@@ -4,6 +4,14 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.4] — 2026-11-29
+
+### Fixed
+
+- Make the updater's model-presence check size-based instead of hashing both
+  bundled model sets on every check. Full SHA-256 verification still runs when
+  a model is loaded.
+
 ## [1.0.3] — 2026-11-29
 
 ### Updates

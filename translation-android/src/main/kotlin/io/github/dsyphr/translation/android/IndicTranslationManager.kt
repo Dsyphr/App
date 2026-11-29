@@ -88,7 +88,7 @@ class IndicTranslationManager(
 
     fun isReady(direction: TranslationDirection): Boolean = repository.isReady(direction)
 
-    fun hasInstalledModels(): Boolean = TranslationDirection.entries.all { repository.isComplete(it) }
+    fun hasInstalledModels(): Boolean = TranslationDirection.entries.all { repository.hasInstalledFiles(it) }
 
     fun modelVersion(): String = repository.modelVersion()
 

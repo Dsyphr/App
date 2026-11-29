@@ -65,6 +65,18 @@ class ModelRepository(context: Context, manifestAsset: String = "it2/manifest.js
     /** True when every file for [direction] is already installed and verified. */
     fun isComplete(direction: TranslationDirection): Boolean = downloader.isComplete(bundle(direction))
 
+    /**
+     * Cheap presence/size check used by the updater. Full SHA-256 verification
+     * still happens in [ensure] before a model is loaded.
+     */
+    fun hasInstalledFiles(direction: TranslationDirection): Boolean {
+        val dir = File(modelsDir, direction.id)
+        return bundle(direction).files.all { spec ->
+            val file = File(dir, spec.fileName)
+            file.isFile && file.length() == spec.size
+        }
+    }
+
     /** Version string from the packaged model manifest. */
     fun modelVersion(): String = manifestVersion
 
