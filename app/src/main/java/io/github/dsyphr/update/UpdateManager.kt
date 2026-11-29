@@ -1,6 +1,7 @@
 package io.github.dsyphr.update
 
 import android.app.DownloadManager
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
@@ -101,6 +102,7 @@ class UpdateManager(
         scope.launch {
             cleanupOldDownloads()
             checkPostUpdate()
+            clearInstalledPending()
             val resumed = resumePendingDownload()
             if (!resumed) autoCheck()
         }
@@ -217,7 +219,6 @@ class UpdateManager(
             versionName = ready.update.versionName,
             notes = ready.update.notes,
         )
-        UpdatePreferences.clearPendingDownload(context)
 
         val uri = FileProvider.getUriForFile(
             context,
@@ -228,6 +229,8 @@ class UpdateManager(
             .setDataAndType(uri, APK_MIME)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Some OEM resolvers drop the URI grant unless it is also in ClipData.
+        intent.clipData = ClipData.newRawUri("", uri)
         runCatching { context.startActivity(intent) }.onFailure { error ->
             _state.value = UpdateState.Error(error.message ?: "Could not open the installer.")
         }
@@ -542,6 +545,20 @@ class UpdateManager(
                     file.lastModified() < cutoff
             }
             ?.forEach { runCatching { it.delete() } }
+    }
+
+    /** Drop a pending update once its version is already installed. */
+    private fun clearInstalledPending() {
+        val payload = UpdatePreferences.pendingUpdateJson(context) ?: return
+        val update = runCatching {
+            json.decodeFromString(AvailableUpdate.serializer(), payload)
+        }.getOrNull() ?: return
+        if (update.versionCode <= BuildConfig.VERSION_CODE) {
+            UpdatePreferences.pendingFilePath(context)?.let { path ->
+                runCatching { File(path).delete() }
+            }
+            UpdatePreferences.clearPendingDownload(context)
+        }
     }
 
     private fun clearPendingFiles() {

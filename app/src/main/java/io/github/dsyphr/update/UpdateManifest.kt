@@ -30,6 +30,7 @@ data class AvailableUpdate(
     val artifact: UpdateArtifact,
     val slim: Boolean,
     val mandatory: Boolean,
+    val requiresModels: Boolean = true,
 )
 
 /**
@@ -67,5 +68,6 @@ fun UpdateManifest.selectUpdate(
         artifact = artifact,
         slim = slim,
         mandatory = minSupportedVersionCode > installedVersionCode,
+        requiresModels = needsModels,
     )
 }

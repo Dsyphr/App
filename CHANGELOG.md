@@ -4,6 +4,16 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.8] — 2026-11-29
+
+### Fixed
+
+- Keep the downloaded update pending after opening Android’s installer, so
+  cancelling the install does not discard the “Ready to install” state.
+- Show the correct slim-update explanation for English profiles.
+- Attach the FileProvider URI to ClipData so OEM installer resolvers receive the
+  read grant.
+
 ## [1.0.7] — 2026-11-29
 
 ### Maintenance

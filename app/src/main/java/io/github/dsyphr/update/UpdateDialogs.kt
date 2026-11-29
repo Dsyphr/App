@@ -105,10 +105,17 @@ private fun AvailableDialog(update: AvailableUpdate, onDownload: () -> Unit, onL
         )
         Spacer(Modifier.height(DsyphrSpacing.sm))
         Text(
-            if (update.slim) {
-                "Download size: ${formatBytes(update.artifact.size)}. This uses the models already on this phone."
-            } else {
-                "Download size: ${formatBytes(update.artifact.size)}. This includes both translation models."
+            when {
+                update.slim && update.requiresModels ->
+                    "Download size: ${formatBytes(update.artifact.size)}. This uses the models already on this phone."
+
+                update.slim ->
+                    "Download size: ${formatBytes(
+                        update.artifact.size,
+                    )}. English does not need the translation models, so this update leaves them out."
+
+                else ->
+                    "Download size: ${formatBytes(update.artifact.size)}. This includes both translation models."
             },
             style = MaterialTheme.typography.bodySmall,
             color = DsyphrColors.TextSecondary,
