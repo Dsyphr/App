@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import io.github.dsyphr.data.OnboardingPreferences
 import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.screens.chat.ChatScreen
@@ -48,6 +51,7 @@ import io.github.dsyphr.screens.home.AddContact
 import io.github.dsyphr.screens.home.HomeScreen
 import io.github.dsyphr.screens.home.SettingsScreen
 import io.github.dsyphr.screens.loginScreen.LoginScreen
+import io.github.dsyphr.screens.onboarding.OnboardingScreen
 import io.github.dsyphr.ui.root.RootNavigation
 import io.github.dsyphr.ui.root.RootViewModel
 import io.github.dsyphr.ui.theme.DsyphrTheme
@@ -125,6 +129,20 @@ class MainActivity : ComponentActivity() {
 private fun AppRoot(rootViewModel: RootViewModel) {
     val navController = rememberNavController()
     val status by rootViewModel.sessionStatus.collectAsState()
+    val context = LocalContext.current
+    var onboardingComplete by remember {
+        mutableStateOf(OnboardingPreferences.isComplete(context))
+    }
+
+    if (status is SessionStatus.NotAuthenticated && !onboardingComplete) {
+        OnboardingScreen(
+            onComplete = {
+                OnboardingPreferences.complete(context)
+                onboardingComplete = true
+            },
+        )
+        return
+    }
 
     LaunchedEffect(rootViewModel, navController) {
         rootViewModel.navigation.collect { destination ->

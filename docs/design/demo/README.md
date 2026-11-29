@@ -12,6 +12,10 @@ and cropped to remove the status bar and system insets.
 | `settings.png` | Account, preferences, legal and danger zone |
 | `add-contact.png` | Add a contact by username |
 | `login.png` | Google sign-in |
+| `onboarding-welcome.png` | First-run welcome and value props |
+| `onboarding-age.png` | 18+ and Terms gate, unchecked |
+| `onboarding-age-checked.png` | Gate with both confirmations |
+| `onboarding-sheet.png` | Onboarding at a glance |
 | `contact-sheet.png` | All screens at a glance |
 
 ## Demo data
