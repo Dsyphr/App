@@ -75,7 +75,9 @@ The hook is in `IndicTranslationManager.translateInternal`: it runs only when
 are untouched. The stored message and `eng_body` never change; only the model
 input is transliterated. A failure returns the original text.
 
-Evaluation on the 64-segment chat set: romanized **3.61 → 22.05 BLEU** and
+The Kotlin engine measures ~4.3 ms/word on a desktop JVM with models loaded
+(~43 ms for a 10-word message). Evaluation on the 64-segment chat set: romanized
+**3.61 → 22.05 BLEU** and
 **18.76 → 45.56 chrF++**, with formal native-script text unchanged. Real
 Hinglish (PHINC) goes from **37.67 → 46.64 chrF++** and drops from 11 to 0
 copied segments. See [docs/evaluation/README.md](evaluation/README.md) and
