@@ -21,4 +21,6 @@ data class MessageItem(
     val read: Boolean = false,
     /** Heuristic flag for a translation that should be checked by the reader. */
     val lowConfidence: Boolean = false,
+    /** True when the source message was romanized before translation. */
+    val transliterated: Boolean = false,
 )

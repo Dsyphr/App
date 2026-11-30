@@ -1,6 +1,8 @@
 package io.github.dsyphr.screens.chat
 
+import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
@@ -28,6 +30,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,6 +60,14 @@ fun ChatScreen(modifier: Modifier = Modifier, secondUser: User, currentUserId: S
     if (currentUserId.isBlank()) {
         Text("Not signed in", modifier = modifier.padding(16.dp))
         return
+    }
+
+    // Back with the keyboard open should dismiss the keyboard, not pop the
+    // chat and leave an empty IME-sized window on some OEM skins.
+    val rootView = LocalView.current
+    BackHandler(enabled = WindowInsets.isImeVisible) {
+        rootView.context.getSystemService(InputMethodManager::class.java)
+            ?.hideSoftInputFromWindow(rootView.windowToken, 0)
     }
 
     val context = LocalContext.current

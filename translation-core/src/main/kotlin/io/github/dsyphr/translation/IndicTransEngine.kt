@@ -52,97 +52,134 @@ class IndicTransEngine(
     val directionId: String get() = direction.id
 
     fun translate(text: String, srcLang: String, tgtLang: String, maxNewTokens: Int = 128): String =
-        synchronized(this) {
-            if (text.isBlank()) return ""
+        translateWithConfidence(text, srcLang, tgtLang, maxNewTokens).text
 
-            val preprocessed = preprocessor.preprocess(text, srcLang, tgtLang)
-            val srcTag = srcTokenizer.idOf(srcLang)
-                ?: throw TranslationException("Unknown source language tag: $srcLang")
-            val tgtTag = srcTokenizer.idOf(tgtLang)
-                ?: throw TranslationException("Unknown target language tag: $tgtLang")
+    /**
+     * Translate and return the decoder's mean/min token log-probability.
+     * The score is only meaningful when [TranslationOutput.hasSignal] is true.
+     */
+    fun translateWithConfidence(
+        text: String,
+        srcLang: String,
+        tgtLang: String,
+        maxNewTokens: Int = 128,
+    ): TranslationOutput = synchronized(this) {
+        if (text.isBlank()) return TranslationOutput.certain("")
 
-            var sourceIds = srcTokenizer.encode(preprocessed.body, intArrayOf(srcTag, tgtTag))
-            if (sourceIds.size > MAX_SOURCE_TOKENS) {
-                sourceIds = sourceIds.copyOf(MAX_SOURCE_TOKENS)
-                sourceIds[MAX_SOURCE_TOKENS - 1] = srcTokenizer.eosId
-            }
+        val preprocessed = preprocessor.preprocess(text, srcLang, tgtLang)
+        val srcTag = srcTokenizer.idOf(srcLang)
+            ?: throw TranslationException("Unknown source language tag: $srcLang")
+        val tgtTag = srcTokenizer.idOf(tgtLang)
+            ?: throw TranslationException("Unknown target language tag: $tgtLang")
 
-            val encoderIds =
-                longTensor(sourceIds.map(Int::toLong).toLongArray(), longArrayOf(1, sourceIds.size.toLong()))
-            val encoderMask = longTensor(
-                LongArray(sourceIds.size) { 1L },
-                longArrayOf(1, sourceIds.size.toLong()),
-            )
-
-            var encoderResult: OrtSession.Result? = null
-            var previous: OrtSession.Result? = null
-            try {
-                encoderResult = encoder.run(
-                    mapOf("input_ids" to encoderIds, "attention_mask" to encoderMask),
-                )
-                val hidden = encoderResult.get(encoderOutputName()).get() as OnnxTensor
-
-                var token = decoderStartId()
-                val generated = ArrayList<Int>(maxNewTokens)
-
-                // Step 0: full encoder states, no cache.
-                val firstInput = longTensor(longArrayOf(token.toLong()), longArrayOf(1, 1))
-                var result = decoder.run(
-                    mapOf(
-                        "input_ids" to firstInput,
-                        "encoder_attention_mask" to encoderMask,
-                        "encoder_hidden_states" to hidden,
-                    ),
-                )
-                firstInput.close()
-                previous = result
-                // The encoder hidden states are not needed after step 0.
-                encoderResult.close()
-                encoderResult = null
-
-                var nextId = argmax(result.get("logits").get() as OnnxTensor)
-                if (nextId != tgtTokenizer.eosId) {
-                    generated.add(nextId)
-                    token = nextId
-
-                    // Steps 1..N: reuse the KV cache from the previous run.
-                    for (step in 1 until maxNewTokens) {
-                        val tokenInput = longTensor(longArrayOf(token.toLong()), longArrayOf(1, 1))
-                        val inputs = HashMap<String, OnnxTensor>(2 + layerCount * 4)
-                        inputs["input_ids"] = tokenInput
-                        inputs["encoder_attention_mask"] = encoderMask
-                        for (i in 0 until layerCount) {
-                            inputs["past_key_values.$i.decoder.key"] =
-                                result.get("present.$i.decoder.key").get() as OnnxTensor
-                            inputs["past_key_values.$i.decoder.value"] =
-                                result.get("present.$i.decoder.value").get() as OnnxTensor
-                            inputs["past_key_values.$i.encoder.key"] =
-                                result.get("present.$i.encoder.key").get() as OnnxTensor
-                            inputs["past_key_values.$i.encoder.value"] =
-                                result.get("present.$i.encoder.value").get() as OnnxTensor
-                        }
-                        val next = decoderWithPast.run(inputs)
-                        tokenInput.close()
-                        result.close()
-                        result = next
-                        previous = result
-
-                        nextId = argmax(result.get("logits").get() as OnnxTensor)
-                        if (nextId == tgtTokenizer.eosId) break
-                        generated.add(nextId)
-                        token = nextId
-                    }
-                }
-
-                val raw = tgtTokenizer.decode(generated.toIntArray(), skipSpecial = true)
-                preprocessor.postprocess(raw, tgtLang, preprocessed.placeholders)
-            } finally {
-                previous?.close()
-                encoderResult?.close()
-                encoderIds.close()
-                encoderMask.close()
-            }
+        var sourceIds = srcTokenizer.encode(preprocessed.body, intArrayOf(srcTag, tgtTag))
+        if (sourceIds.size > MAX_SOURCE_TOKENS) {
+            sourceIds = sourceIds.copyOf(MAX_SOURCE_TOKENS)
+            sourceIds[MAX_SOURCE_TOKENS - 1] = srcTokenizer.eosId
         }
+
+        val encoderIds =
+            longTensor(sourceIds.map(Int::toLong).toLongArray(), longArrayOf(1, sourceIds.size.toLong()))
+        val encoderMask = longTensor(
+            LongArray(sourceIds.size) { 1L },
+            longArrayOf(1, sourceIds.size.toLong()),
+        )
+
+        var encoderResult: OrtSession.Result? = null
+        var previous: OrtSession.Result? = null
+        try {
+            encoderResult = encoder.run(
+                mapOf("input_ids" to encoderIds, "attention_mask" to encoderMask),
+            )
+            val hidden = encoderResult.get(encoderOutputName()).get() as OnnxTensor
+
+            var token = decoderStartId()
+            val generated = ArrayList<Int>(maxNewTokens)
+            var sumLogProb = 0.0
+            var minLogProb = Float.MAX_VALUE
+            var sumMargin = 0.0
+            var minMargin = Float.MAX_VALUE
+            var generatedCount = 0
+
+            // Step 0: full encoder states, no cache.
+            val firstInput = longTensor(longArrayOf(token.toLong()), longArrayOf(1, 1))
+            var result = decoder.run(
+                mapOf(
+                    "input_ids" to firstInput,
+                    "encoder_attention_mask" to encoderMask,
+                    "encoder_hidden_states" to hidden,
+                ),
+            )
+            firstInput.close()
+            previous = result
+            // The encoder hidden states are not needed after step 0.
+            encoderResult.close()
+            encoderResult = null
+
+            var (nextId, nextLogProb, nextMargin) = argmaxWithLogProb(result.get("logits").get() as OnnxTensor)
+            if (nextId != tgtTokenizer.eosId) {
+                generated.add(nextId)
+                sumLogProb += nextLogProb
+                minLogProb = minOf(minLogProb, nextLogProb)
+                sumMargin += nextMargin
+                minMargin = minOf(minMargin, nextMargin)
+                generatedCount++
+                token = nextId
+
+                // Steps 1..N: reuse the KV cache from the previous run.
+                for (step in 1 until maxNewTokens) {
+                    val tokenInput = longTensor(longArrayOf(token.toLong()), longArrayOf(1, 1))
+                    val inputs = HashMap<String, OnnxTensor>(2 + layerCount * 4)
+                    inputs["input_ids"] = tokenInput
+                    inputs["encoder_attention_mask"] = encoderMask
+                    for (i in 0 until layerCount) {
+                        inputs["past_key_values.$i.decoder.key"] =
+                            result.get("present.$i.decoder.key").get() as OnnxTensor
+                        inputs["past_key_values.$i.decoder.value"] =
+                            result.get("present.$i.decoder.value").get() as OnnxTensor
+                        inputs["past_key_values.$i.encoder.key"] =
+                            result.get("present.$i.encoder.key").get() as OnnxTensor
+                        inputs["past_key_values.$i.encoder.value"] =
+                            result.get("present.$i.encoder.value").get() as OnnxTensor
+                    }
+                    val next = decoderWithPast.run(inputs)
+                    tokenInput.close()
+                    result.close()
+                    result = next
+                    previous = result
+
+                    val scored = argmaxWithLogProb(result.get("logits").get() as OnnxTensor)
+                    nextId = scored.first
+                    nextLogProb = scored.second
+                    nextMargin = scored.third
+                    if (nextId == tgtTokenizer.eosId) break
+                    generated.add(nextId)
+                    sumLogProb += nextLogProb
+                    minLogProb = minOf(minLogProb, nextLogProb)
+                    sumMargin += nextMargin
+                    minMargin = minOf(minMargin, nextMargin)
+                    generatedCount++
+                    token = nextId
+                }
+            }
+
+            val raw = tgtTokenizer.decode(generated.toIntArray(), skipSpecial = true)
+            val output = preprocessor.postprocess(raw, tgtLang, preprocessed.placeholders)
+            TranslationOutput(
+                text = output,
+                confidence = if (generatedCount > 0) (sumLogProb / generatedCount).toFloat() else 0f,
+                minTokenConfidence = if (generatedCount > 0) minLogProb else 0f,
+                margin = if (generatedCount > 0) (sumMargin / generatedCount).toFloat() else 0f,
+                minMargin = if (generatedCount > 0) minMargin else 0f,
+                tokens = generatedCount,
+            )
+        } finally {
+            previous?.close()
+            encoderResult?.close()
+            encoderIds.close()
+            encoderMask.close()
+        }
+    }
 
     private fun decoderStartId(): Int = srcTokenizer.decoderStartId
 
@@ -151,20 +188,30 @@ class IndicTransEngine(
     private fun longTensor(values: LongArray, shape: LongArray): OnnxTensor =
         OnnxTensor.createTensor(env, LongBuffer.wrap(values), shape)
 
-    private fun argmax(tensor: OnnxTensor): Int {
+    private fun argmaxWithLogProb(tensor: OnnxTensor): Triple<Int, Float, Float> {
         val buffer = tensor.floatBuffer
         val vocab = tensor.info.shape.last().toInt()
         val offset = buffer.limit() - vocab
         var best = 0
         var bestValue = -Float.MAX_VALUE
+        var secondValue = -Float.MAX_VALUE
         for (i in 0 until vocab) {
             val value = buffer.get(offset + i)
             if (value > bestValue) {
+                secondValue = bestValue
                 bestValue = value
                 best = i
+            } else if (value > secondValue) {
+                secondValue = value
             }
         }
-        return best
+        // log-softmax denominator, computed stably around the max logit.
+        var sumExp = 0.0
+        for (i in 0 until vocab) {
+            sumExp += kotlin.math.exp((buffer.get(offset + i) - bestValue).toDouble())
+        }
+        val logProb = -kotlin.math.ln(sumExp).toFloat()
+        return Triple(best, logProb, bestValue - secondValue)
     }
 
     override fun close() {

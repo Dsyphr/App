@@ -350,6 +350,8 @@ class ChatViewModel(
                     id = dto.id,
                     read = dto.readAt != null,
                     lowConfidence = lowConfidence[dto.id] == true,
+                    transliterated = !mine &&
+                        MessageSource.isTransliterated(dto.body, dto.engBody),
                 )
             }
         _uiState.update { it.copy(messages = items) }
@@ -374,7 +376,7 @@ class ChatViewModel(
                         .sortedBy { it.createdAt.toEpochMillis() }
                     if (pending.isEmpty()) break
 
-                    val results = translations.translateBatch(
+                    val results = translations.translateBatchWithConfidence(
                         texts = pending.map { it.engBody.orEmpty() },
                         from = TranslationLanguage.ENGLISH,
                         to = language,
@@ -382,12 +384,16 @@ class ChatViewModel(
                     var anyTranslated = false
                     results.forEachIndexed { index, result ->
                         result.onSuccess { value ->
-                            translated[pending[index].id] = value
-                            lowConfidence[pending[index].id] = TranslationConfidence.isLow(
+                            translated[pending[index].id] = value.text
+                            val heuristic = TranslationConfidence.isLow(
                                 source = pending[index].engBody.orEmpty(),
-                                output = value,
+                                output = value.text,
                                 target = language,
                             )
+                            // Decoder log-prob/margin were measured but do not
+                            // separate good from bad translations (held-out
+                            // AUC ~0.5), so they are diagnostics only.
+                            lowConfidence[pending[index].id] = heuristic
                             anyTranslated = true
                         }
                     }

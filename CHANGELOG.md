@@ -4,7 +4,7 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
-## [Unreleased]
+## [1.0.11] — 2026-11-30 — “Translations improvement”
 
 ### Translation quality
 
@@ -14,7 +14,7 @@ versioning for release tags; Android `versionCode` is derived as
 - On a frozen 200-row PHINC test set the pre-pass gains **+3.24 BLEU
   [+1.80, +4.71] / +7.13 chrF++ [+5.44, +8.86]**, cuts copy-through from
   49 to 1, and keeps 180/183 protected tokens. The synthetic chat set's 9
-  romanized segments improve from 3.61 to 22.05 BLEU, but that row is too small
+  romanized segments improve from 3.61 to 31.76 BLEU, but that row is too small
   to headline.
 - Add PHINC (dev/validation/test), FLORES-200, IN22-Conv and Dakshina
   evaluation tooling, bootstrap intervals, and an INT8-vs-FP32 control
@@ -24,6 +24,28 @@ versioning for release tags; Android `versionCode` is derived as
   with an expected row count.
 - Repair contraction/time detokenisation (`I 'm`, `9: 30`) and add a
   degenerate-repetition guard; chat base rises 31.54 → 32.43 BLEU.
+- Evaluate decoder mean log-probability and top-2 margin as quality signals.
+  They do not generalise: held-out PHINC test AUC is 0.49 / 0.44, and a combined
+  rule only reaches high recall by flagging almost every message. Keep both as
+  diagnostics, not as a user-facing confidence score.
+
+### Translation experience
+
+- Show a category-level disclaimer under received translations whose source was
+  romanized: “Translated from romanized text, may be less accurate.” The
+  classification uses the stored original body and English pivot, so it survives
+  reloads and does not depend on decoder confidence.
+- Add a visible **View original** action to every received translation, and
+  **View translation** to switch back. Long-press still works.
+- Add **Settings → Diagnostics (beta)** with last/average translation latency,
+  decoder log-prob, top-2 margin, JVM heap, native heap and available RAM. The
+  `DsyphrPerf` log line contains no message text or identifiers.
+
+### Fixed
+
+- Fix the blank window after pressing Back with the keyboard open. Back now
+  dismisses the IME first, then navigates; predictive back is enabled and the
+  chat remains rendered when the keyboard closes.
 
 ## [1.0.10] — 2026-11-30
 

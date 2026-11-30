@@ -81,10 +81,15 @@ segments improve from 3.61 to 31.76 BLEU (18.76 to 47.23 chrF++), with
 native-script text unchanged. On a 200-row PHINC test the pre-pass gains
 **+7.13 chrF++** and cuts copy-through from 49 to 1, but only **97/200 outputs
 were judged acceptable** on the earlier debug test in a single-author review
-(about half remain bad). The **Check
-translation** marker is nearly silent on the shipped pipeline (recall 0.03), so
-do not describe romanized chat as solved or the marker as full coverage. See
-[docs/evaluation/README.md](evaluation/README.md) and [docs/xlit.md](xlit.md).
+(about half remain bad). The **Check translation** marker is nearly silent on
+the shipped pipeline (recall 0.03), so do not describe romanized chat as solved
+or the marker as full coverage. Decoder log-probability and top-2 margin were
+also evaluated; they do not separate good from bad output on held-out data
+(AUC 0.49 / 0.44), so they are diagnostics only. The chat UI instead shows a
+category-level **“Translated from romanized text, may be less accurate”** note
+with **View original** for received translations whose source was romanized.
+See [docs/evaluation/README.md](evaluation/README.md) and
+[docs/xlit.md](xlit.md).
 
 ## Supported languages
 
