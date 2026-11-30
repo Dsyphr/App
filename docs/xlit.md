@@ -133,6 +133,13 @@ through.
 - Full suite: 44 app tests, 25 translation-core tests, 2 translation-android
   tests; Spotless and Android Lint pass.
 
+### Performance
+
+Desktop JVM (Linux, 2 ORT threads, models already loaded): **~4.3 ms/word**,
+so a 10-word message adds roughly 43 ms before the MT call. First use also
+copies 13 MB and creates two sessions. Device wall-clock still needs measuring;
+expect a small multiple of the desktop number.
+
 ## Remaining before release
 
 1. Device test: romanized Hindi → English, romanized Tamil → English,
