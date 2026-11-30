@@ -4,6 +4,18 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [Unreleased]
+
+### Translation quality
+
+- Transliterate romanized Indic input on-device with the bundled IndicXlit INT8
+  model before translation. URLs, emails, handles, hashtags and common English
+  words stay intact. Romanized chat improves from 3.61 to 22.05 BLEU and 18.76
+  to 45.56 chrF++ on the chat evaluation; native-script text is unchanged.
+- Add PHINC (real Hinglish) and FLORES-200 evaluation sets, a Dakshina
+  transliteration benchmark, and an INT8-vs-FP32 comparison (0.44 BLEU loss on
+  FLORES).
+
 ## [1.0.10] — 2026-11-30
 
 ### Translation quality

@@ -201,3 +201,6 @@ fabric.properties
 # Python bytecode
 __pycache__/
 *.py[cod]
+
+# Kotlin build caches
+.kotlin/

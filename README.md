@@ -387,7 +387,8 @@ email verification, so no sending domain, SMTP or Resend is needed.
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | AI4Bharat IndicTrans2, ONNX Runtime and library notices |
 | [AGENTS.md](AGENTS.md) | Operating policy for coding agents |
 | [docs/e2ee.md](docs/e2ee.md) | End-to-end encryption design and migration plan |
-| [docs/evaluation/README.md](docs/evaluation/README.md) | Messy chat translation evaluation, BLEU/chrF++ and error analysis |
+| [docs/evaluation/README.md](docs/evaluation/README.md) | Messy chat, PHINC, FLORES and Dakshina evaluation, BLEU/chrF++ and error analysis |
+| [docs/xlit.md](docs/xlit.md) | Romanized input, IndicXlit evaluation and integration |
 
 ## Limitations
 
