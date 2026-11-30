@@ -72,7 +72,7 @@ def is_romanized(text: str) -> bool:
 def load(path: Path, dataset: str, pipeline: str) -> list[Row]:
     rows = []
     with path.open(encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f, delimiter="\t"):
+        for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
             if not r.get("hypothesis"):
                 continue
             rows.append(

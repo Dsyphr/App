@@ -46,12 +46,20 @@ class IndicPreprocessor {
     fun postprocess(text: String, lang: String, placeholders: Map<String, String>): String {
         var s = restorePlaceholders(text, placeholders)
         val iso = isoOf(lang)
-        return if (iso == "en") {
+        val out = if (iso == "en") {
             englishDetokenize(s)
         } else {
             s = transliterate(s, "hi", iso)
             indicDetokenize(s)
         }
+        return guardRepetition(out)
+    }
+
+    /** Collapse a decoder degeneration such as "Ooooo…" or a repeated token. */
+    private fun guardRepetition(text: String): String {
+        var s = Regex("(.)\\1{12,}").replace(text) { it.groupValues[1].repeat(2) }
+        s = Regex("\\b(\\S+)( \\1){5,}\\b").replace(s) { it.groupValues[1] }
+        return s
     }
 
     // ---------------------------------------------------------------- language
@@ -335,10 +343,17 @@ class IndicPreprocessor {
         return spaces.replace(s, " ").trim()
     }
 
+    private val contractionSpace = Regex(
+        "(?i)\\b(I|you|we|they|he|she|it|that|there|what|who)\\s+'\\s*(m|s|re|ve|ll|d)\\b",
+    )
+    private val clockSpace = Regex("(\\d)\\s*:\\s*(\\d)")
+
     private fun englishDetokenize(text: String): String {
         var s = spaces.replace(text, " ").trim()
         s = Regex("\\s+([,.;:!?%)\\]}])").replace(s) { it.groupValues[1] }
         s = Regex("([(\\[{<])\\s+").replace(s) { it.groupValues[1] }
+        s = contractionSpace.replace(s) { it.groupValues[1] + "'" + it.groupValues[2] }
+        s = clockSpace.replace(s) { it.groupValues[1] + ":" + it.groupValues[2] }
         return spaces.replace(s, " ").trim()
     }
 

@@ -30,7 +30,7 @@ ITERATIONS = int(os.environ.get("BOOTSTRAP_ITERATIONS", "2000"))
 
 def load(path: Path) -> list[dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as f:
-        return [r for r in csv.DictReader(f, delimiter="\t") if r.get("hypothesis")]
+        return [r for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r.get("hypothesis")]
 
 
 def group_key(row: dict[str, str], mode: str) -> str:

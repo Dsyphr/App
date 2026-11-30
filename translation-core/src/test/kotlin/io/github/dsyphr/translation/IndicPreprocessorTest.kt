@@ -124,6 +124,22 @@ class IndicPreprocessorTest {
     }
 
     @Test
+    fun detokenizesContractionsAndTimes() {
+        val pre = IndicPreprocessor()
+        assertEquals(
+            "I'm here at 9:30.",
+            pre.postprocess("I 'm here at 9 : 30 .", "eng_Latn", emptyMap()),
+        )
+    }
+
+    @Test
+    fun collapsesDegenerateRepetition() {
+        val pre = IndicPreprocessor()
+        val out = pre.postprocess("O" + "o".repeat(60), "eng_Latn", emptyMap())
+        assertTrue(out.length < 10)
+    }
+
+    @Test
     fun roundTripKeepsHindiText() {
         val pre = IndicPreprocessor()
         val preprocessed = pre.preprocess("यह एक परीक्षण है।", "hin_Deva", "eng_Latn")

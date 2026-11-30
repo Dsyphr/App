@@ -55,8 +55,8 @@ The transliterated set is then scored with the normal app MT path.
 | Romanized | 3.61 / 18.76 | **22.05 / 45.56** | **+18.44 / +26.80** |
 | Code-mixed | 25.15 / 38.35 | **32.60 / 51.15** | +7.45 / +12.80 |
 | Messy | 25.86 / 39.09 | **34.02 / 53.55** | +8.16 / +14.46 |
-| Formal (native script) | 45.55 / 65.18 | 45.55 / 65.18 | no change |
-| **All** | 31.54 / 47.08 | **36.92 / 56.45** | **+5.38 / +9.37** |
+| Formal (native script) | 47.39 / 65.54 | 47.39 / 65.54 | no change |
+| **All** | 32.43 / 47.26 | **38.89 / 56.61** | **+6.46 / +9.35** |
 
 The gate is a no-op on native-script input, so formal quality is unchanged.
 
@@ -68,13 +68,13 @@ disjoint samples are used: dev (tuning), validation and a locked test.
 
 | Sample | Raw BLEU / chrF++ | With Xlit | Copy-through |
 |---|---:|---:|---:|
-| Dev (100) | 32.43 / 38.77 | **33.44 / 47.06** | 18 → 0 |
-| Validation (100) | 29.27 / 40.39 | **32.45 / 46.68** | 13 → 0 |
-| **Final test (200, frozen at tag)** | **31.70 / 39.16** | **35.16 / 46.28** | **49 → 1** |
+| Dev (100) | 33.03 / 39.04 | **38.34 / 48.05** | 18 → 0 |
+| Validation (100) | 29.89 / 40.51 | **33.33 / 46.97** | 13 → 0 |
+| **Final test (200, frozen at tag)** | **32.16 / 39.25** | **35.42 / 46.36** | **49 → 1** |
 
-On the final test the paired delta is **+3.43 BLEU [+1.95, +4.98]** and
-**+7.15 chrF++ [+5.45, +8.85]** (2,000 resamples). With protected tokens
-stripped from both sides it is **+2.62 BLEU / +8.77 chrF++**, so the gain is not
+On the final test the paired delta is **+3.24 BLEU [+1.80, +4.71]** and
+**+7.13 chrF++ [+5.44, +8.86]** (2,000 resamples). With protected tokens
+stripped from both sides it is **+2.45 BLEU / +8.76 chrF++**, so the gain is not
 a URL-counting artefact. The sample was committed and tagged before its first
 run; quote it, not the earlier debug test.
 

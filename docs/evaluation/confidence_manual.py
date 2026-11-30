@@ -34,7 +34,7 @@ def main() -> int:
     rows = {r.id: r for r in load(Path(args.results), args.dataset, "manual")}
     labels: dict[str, bool] = {}
     with open(args.labels, encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f, delimiter="\t"):
+        for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
             labels[r["id"]] = r["acceptable"] == "1"
 
     tp = fp = fn = tn = 0
