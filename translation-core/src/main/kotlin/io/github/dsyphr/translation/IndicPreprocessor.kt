@@ -176,13 +176,17 @@ class IndicPreprocessor {
     private val numeralPattern = Regex(
         "(~?\\d+\\.?\\d*\\s?%?\\s?-?\\s?~?\\d+\\.?\\d*\\s?%|~?\\d+%|\\d+[-/.,:']\\d+[-/.,:'+]\\d+(?:\\.\\d+)?|\\d+[-/.:'+]\\d+(?:\\.\\d+)?)",
     )
+    private val emojiPattern = Regex(
+        "[\\x{1F000}-\\x{1FAFF}\\x{2600}-\\x{27BF}\\x{2B00}-\\x{2BFF}" +
+            "\\x{FE00}-\\x{FE0F}\\x{200D}]+",
+    )
     private val otherPattern = Regex("[A-Za-z0-9]*[#|@]\\w+")
 
     private fun wrapWithPlaceholders(text: String): Pair<String, Map<String, String>> {
         var s = text
         var serial = 1
         val map = LinkedHashMap<String, String>()
-        val patterns = listOf(emailPattern, urlPattern, numeralPattern, otherPattern)
+        val patterns = listOf(emailPattern, urlPattern, emojiPattern, numeralPattern, otherPattern)
         for (pattern in patterns) {
             val matches = pattern.findAll(s).map { it.value }.toSet()
             for (match in matches) {
@@ -214,6 +218,17 @@ class IndicPreprocessor {
         var s = text
         for ((placeholder, value) in map.entries.sortedByDescending { it.key.length }) {
             s = s.replace(placeholder, value)
+        }
+        // A second translation hop (Indic→English→Indic) can transliterate
+        // "<ID1>" into the target script. Match any bracketed marker carrying
+        // the serial number and restore it.
+        val serials = map.keys.mapNotNull { Regex("\\d+").find(it)?.value }.toSet()
+        for (serial in serials) {
+            val value = map.entries.firstOrNull {
+                Regex("\\d+").find(it.key)?.value == serial
+            }?.value ?: continue
+            s = Regex("[<\\[]\\s*[^<>\\[\\]]{0,24}?" + serial + "\\s*[>\\]]")
+                .replace(s, value)
         }
         return s
     }

@@ -59,3 +59,7 @@ ta_hi_05	tam_Taml	hin_Deva	code_mixed	Bro naalai meeting 10 mani, link anuppu.	�
 ta_hi_06	tam_Taml	hin_Deva	code_mixed	Indha movie romba worst, waste of time.	यह मूवी बहुत बकवास थी, टाइम वेस्ट।
 ta_hi_07	tam_Taml	hin_Deva	romanized	naalai office poganum, appo pesalam.	कल ऑफिस जाना है, फिर बात करेंगे।
 ta_hi_08	tam_Taml	hin_Deva	messy	pdf anuppu asap, naalai submit!!	पीडीएफ जल्दी भेज दे, कल सबमिट है!!
+hi_en_13	hin_Deva	eng_Latn	formal	मीटिंग लिंक https://example.com/meet/42 भेज दो, ईमेल test@example.com पर है।	Send the meeting link https://example.com/meet/42; the email is test@example.com.
+en_hi_13	eng_Latn	hin_Deva	formal	Mail test@example.com or open https://example.com/docs.	test@example.com पर मेल करें या https://example.com/docs खोलें।
+hi_bn_09	hin_Deva	ben_Beng	code_mixed	Bro link https://example.com/x bhej de, email test@example.com pe.	ভাই লিঙ্ক https://example.com/x পাঠা দে, ইমেল test@example.com-এ।
+ta_hi_09	tam_Taml	hin_Deva	messy	pdf link https://example.com/p.pdf anuppu, mail test@example.com	पीडीएफ लिंक https://example.com/p.pdf भेज दे, मेल test@example.com

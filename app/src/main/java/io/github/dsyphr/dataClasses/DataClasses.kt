@@ -19,4 +19,6 @@ data class MessageItem(
     val id: String = "",
     /** True when the recipient has read this message. */
     val read: Boolean = false,
+    /** Heuristic flag for a translation that should be checked by the reader. */
+    val lowConfidence: Boolean = false,
 )

@@ -42,8 +42,14 @@ fun MessageCard(messageItem: MessageItem, secondUser: User, modifier: Modifier =
     val canToggle = messageItem.message != messageItem.originalMessage
     val stateLabel = when {
         isMine && messageItem.read -> "Your message, read"
+
         isMine -> "Your message, sent"
+
+        canToggle && translatedOrOriginal && messageItem.lowConfidence ->
+            "Message from ${messageItem.sender.username}, translated, low-confidence translation"
+
         canToggle && translatedOrOriginal -> "Message from ${messageItem.sender.username}, translated"
+
         else -> "Message from ${messageItem.sender.username}, original"
     }
     val toggleLabel = if (translatedOrOriginal) "Show original text" else "Show translated text"
@@ -115,6 +121,13 @@ fun MessageCard(messageItem: MessageItem, secondUser: User, modifier: Modifier =
                 style = MaterialTheme.typography.labelSmall,
                 color = DsyphrColors.TextMuted,
             )
+            if (!isMine && translatedOrOriginal && messageItem.lowConfidence) {
+                Text(
+                    "Check translation",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DsyphrColors.Danger,
+                )
+            }
             if (isMine) {
                 StatusTicks(isRead = messageItem.read)
             }

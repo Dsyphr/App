@@ -4,6 +4,17 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.10] — 2026-11-30
+
+### Translation quality
+
+- Preserve emoji and URL/email tokens with placeholders through translation,
+  including the two-hop Indic→Indic pivot.
+- Add a “Check translation” marker in chat for likely low-confidence output:
+  copied pivots, Latin-heavy Indic output, or implausible length changes.
+- Expand the messy chat evaluation to 64 segments and document BLEU/chrF++,
+  preservation checks and error types; 44 app tests.
+
 ## [1.0.9] — 2026-11-30
 
 ### Fixed
