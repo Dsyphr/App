@@ -14,6 +14,7 @@ reference per segment, and no native-speaker adjudication has been done.
 | FLORES INT8 | 6,072 | 36.09 BLEU [35.31, 36.85], 55.56 chrF++ [54.97, 56.15] | Full devtest, joint sentence bootstrap; run before the hygiene guard |
 | IN22-Conv INT8 | 600 | 28.19 BLEU [26.02, 30.31], 47.11 chrF++ [45.40, 48.89] | Conversational; one reference per sentence |
 | Shipping-pipeline labels | 200 | **97/200 acceptable**; marker P1.00 / R0.03 | Earlier debug test, v3 output; single author, unblinded |
+| Decoder confidence, held-out test | 200 | AUC **0.49** log-prob / **0.44** margin; not shipped | Dev AUC 0.69 did not generalise; confidently wrong |
 
 ### Provenance
 
@@ -384,8 +385,9 @@ when a lightweight post-translation check fires:
 
 This is a heuristic warning, not a model probability. It deliberately catches
 romanized/code-mixed and untranslated outputs; it can false-positive on a
-legitimate brand name or short reply. A decoder-probability confidence score is
-a later improvement.
+legitimate brand name or short reply. A decoder-probability score was evaluated
+and rejected (see below); the UI now also shows a category-level romanized
+disclaimer rather than a quality badge.
 
 ### Measured effectiveness
 
@@ -431,11 +433,38 @@ blinded sheet and [`kappa.py`](kappa.py) for agreement if a second rater becomes
 available. The shipped
 marker flags only
 3 of the 103 bad rows (**precision 1.00, recall 0.03**). After Xlit, the copy
-rule almost never fires, so the marker is nearly silent; a decoder-probability
-score is the next step. The Bengali/Tamil rows especially need a native
-speaker; a second rater is not available, so the number is single-author and
-should be quoted with that caveat. The blinded sheet and `kappa.py` are ready if
-one becomes available.
+rule almost never fires, so the marker is nearly silent. The decoder score was
+evaluated as a replacement and did not work (below). The Bengali/Tamil rows
+especially need a native speaker; a second rater is not available, so the number
+is single-author and should be quoted with that caveat. The blinded sheet and
+`kappa.py` are ready if one becomes available.
+
+### Decoder confidence (negative result)
+
+The engine was instrumented to return the mean token log-probability and the
+mean top-2 logit margin from the greedy decode. These signals were scored
+against the same labels:
+
+| Set | N | Bad | AUC −log-prob | AUC margin | AUC −margin |
+|---|---:|---:|---:|---:|---:|
+| Chat (chrF++ < 20) | 64 | 15 | 0.58 | 0.60 | 0.40 |
+| PHINC dev (manual) | 100 | 89 | 0.69 | 0.26 | 0.74 |
+| PHINC test (manual) | 200 | 103 | 0.49 | 0.44 | 0.56 |
+
+The dev result did not generalise: on the held-out test the mean log-probability
+is at chance (0.49) and the margin is anti-correlated (0.44). Combining the
+existing heuristic with log-prob at a threshold that flags 55% of rows reaches
+P0.51/R0.55 on test; at a usable threshold (−0.5) it falls to P0.33/R0.04, below
+the heuristic alone (P0.56/R0.23). The best F1 (0.68) only comes from flagging
+196/200 rows, i.e. predicting the 51.5% base rate. The decoder is confidently
+wrong, so the score ships only in Settings diagnostics and is not used to mark
+messages.
+
+The UI therefore uses the deterministic input category: a received translation
+whose stored original is romanized (Latin-script body plus a distinct English
+pivot) gets the caveat **“Translated from romanized text, may be less
+accurate.”** with **View original**. This is honest about the category without
+pretending the decoder knows which individual outputs are bad.
 
 **Manual semantic check (dev, raw).** chrF++ < 20 is a noisy label for copy-through: a
 copied romanized sentence can score well when the reference shares its words.
@@ -454,9 +483,10 @@ Indic-target rules never fired on the 31 chat rows, and the five bad Indic
 targets are native-script *transliterations* (Tamil input rendered in
 Devanagari rather than translated), which script-ratio and length checks cannot
 see. A "romanized input" flag catches all five but also 18 good rows (23/31
-flagged, precision 0.22), so it is a useful pre-filter, not a badge. A
-decoder-probability score or transliteration-similarity check is still the
-right next step.
+flagged, precision 0.22), so it is a useful pre-filter, not a badge. That is why
+the shipped category label is a caveat (“may be less accurate”) with **View
+original**, not a “bad translation” verdict. The decoder score did not solve
+this (above); the marker remains for obvious copy/script/length failures.
 
 ## Interpretation
 

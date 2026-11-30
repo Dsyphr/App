@@ -3,6 +3,7 @@ package io.github.dsyphr
 import android.content.Context
 import io.github.dsyphr.translation.TranslationDirection
 import io.github.dsyphr.translation.TranslationLanguage
+import io.github.dsyphr.translation.TranslationOutput
 import io.github.dsyphr.translation.android.BatchProgress
 import io.github.dsyphr.translation.android.IndicTranslationManager
 
@@ -35,6 +36,20 @@ class TranslationManager private constructor(context: Context) : TranslationProv
 
     override suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String> =
         manager.translate(text, from, to)
+
+    override suspend fun translateWithConfidence(
+        text: String,
+        from: TranslationLanguage,
+        to: TranslationLanguage,
+    ): Result<TranslationOutput> = manager.translateWithConfidence(text, from, to)
+
+    override suspend fun translateBatchWithConfidence(
+        texts: List<String>,
+        from: TranslationLanguage,
+        to: TranslationLanguage,
+    ): List<Result<TranslationOutput>> = manager.translateBatchWithConfidence(texts, from, to)
+
+    override val stats get() = manager.stats
 
     /**
      * Translate a list sequentially, preserving order.  Intended for the chat

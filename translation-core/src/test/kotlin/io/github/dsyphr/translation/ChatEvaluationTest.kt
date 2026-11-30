@@ -5,6 +5,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 
+private data class EvalRow(
+    val text: String,
+    val pivot: String,
+    val confidence: Float,
+    val minConfidence: Float,
+    val margin: Float,
+    val minMargin: Float,
+    val tokens: Int,
+)
+
 /** Manual evaluation harness; skipped unless IT2_MODEL_DIR and IT2_EVAL_INPUT are set. */
 class ChatEvaluationTest {
     private fun modelsRoot(): File? = System.getenv("IT2_MODEL_DIR")?.takeIf { it.isNotBlank() }?.let(::File)
@@ -34,7 +44,8 @@ class ChatEvaluationTest {
         try {
             val lines = input!!.readLines().filter { it.isNotBlank() }
             val out = ArrayList<String>()
-            out += "id\tsrc\ttgt\tstyle\tsource\treference\thypothesis\tpivot"
+            out +=
+                "id\tsrc\ttgt\tstyle\tsource\treference\thypothesis\tpivot\tconfidence\tmin_confidence\tmargin\tmin_margin\ttokens"
             lines.drop(1).forEach { line ->
                 val cols = line.split('\t')
                 if (cols.size < 6) return@forEach
@@ -44,18 +55,52 @@ class ChatEvaluationTest {
                 val style = cols[3]
                 val source = cols[4]
                 val reference = cols[5]
-                val (hypothesis, pivot) = when {
-                    src == "eng_Latn" -> enIndic.translate(source, src, tgt) to ""
+                val (hypothesis, pivot, confidence, minConfidence, margin, minMargin, tokens) = when {
+                    src == "eng_Latn" -> {
+                        val output = enIndic.translateWithConfidence(source, src, tgt)
+                        EvalRow(
+                            output.text,
+                            "",
+                            output.confidence,
+                            output.minTokenConfidence,
+                            output.margin,
+                            output.minMargin,
+                            output.tokens,
+                        )
+                    }
 
-                    tgt == "eng_Latn" -> indicEn.translate(source, src, tgt) to ""
+                    tgt == "eng_Latn" -> {
+                        val output = indicEn.translateWithConfidence(source, src, tgt)
+                        EvalRow(
+                            output.text,
+                            "",
+                            output.confidence,
+                            output.minTokenConfidence,
+                            output.margin,
+                            output.minMargin,
+                            output.tokens,
+                        )
+                    }
 
                     else -> {
-                        val english = indicEn.translate(source, src, "eng_Latn")
-                        enIndic.translate(english, "eng_Latn", tgt) to english
+                        val english = indicEn.translateWithConfidence(source, src, "eng_Latn")
+                        val final = enIndic.translateWithConfidence(english.text, "eng_Latn", tgt)
+                        EvalRow(
+                            text = final.text,
+                            pivot = english.text,
+                            confidence = minOf(english.confidence, final.confidence),
+                            minConfidence = minOf(english.minTokenConfidence, final.minTokenConfidence),
+                            margin = minOf(english.margin, final.margin),
+                            minMargin = minOf(english.minMargin, final.minMargin),
+                            tokens = english.tokens + final.tokens,
+                        )
                     }
                 }
                 println("$id\t$hypothesis")
-                out += listOf(id, src, tgt, style, source, reference, hypothesis, pivot).joinToString("\t")
+                out += listOf(
+                    id, src, tgt, style, source, reference, hypothesis, pivot,
+                    confidence, minConfidence, margin, minMargin, tokens,
+                ).joinToString("\t")
             }
             output!!.writeText(out.joinToString("\n") + "\n")
             assertTrue("no rows evaluated", out.size > 1)

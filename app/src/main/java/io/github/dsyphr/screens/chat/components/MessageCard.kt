@@ -3,6 +3,7 @@ package io.github.dsyphr.screens.chat.components
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,10 +19,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import io.github.dsyphr.R
 import io.github.dsyphr.dataClasses.MessageItem
 import io.github.dsyphr.dataClasses.User
 import io.github.dsyphr.ui.components.StatusTicks
@@ -40,17 +44,25 @@ fun MessageCard(messageItem: MessageItem, secondUser: User, modifier: Modifier =
     }
     val isMine = messageItem.sender.uid != secondUser.uid
     val canToggle = messageItem.message != messageItem.originalMessage
-    val stateLabel = when {
-        isMine && messageItem.read -> "Your message, read"
+    val stateLabel = buildString {
+        when {
+            isMine && messageItem.read -> append("Your message, read")
 
-        isMine -> "Your message, sent"
+            isMine -> append("Your message, sent")
 
-        canToggle && translatedOrOriginal && messageItem.lowConfidence ->
-            "Message from ${messageItem.sender.username}, translated, low-confidence translation"
+            canToggle && translatedOrOriginal ->
+                append("Message from ${messageItem.sender.username}, translated")
 
-        canToggle && translatedOrOriginal -> "Message from ${messageItem.sender.username}, translated"
-
-        else -> "Message from ${messageItem.sender.username}, original"
+            else -> append("Message from ${messageItem.sender.username}, original")
+        }
+        if (!isMine && canToggle && translatedOrOriginal) {
+            if (messageItem.transliterated) {
+                append(", romanized input, accuracy may vary")
+            }
+            if (messageItem.lowConfidence) {
+                append(", low-confidence translation")
+            }
+        }
     }
     val toggleLabel = if (translatedOrOriginal) "Show original text" else "Show translated text"
     val interaction = if (canToggle) {
@@ -132,7 +144,40 @@ fun MessageCard(messageItem: MessageItem, secondUser: User, modifier: Modifier =
                 StatusTicks(isRead = messageItem.read)
             }
         }
+        if (!isMine && canToggle) {
+            if (translatedOrOriginal && messageItem.transliterated) {
+                Text(
+                    stringResource(R.string.chat_transliterated_disclaimer),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DsyphrColors.TextMuted,
+                    modifier = Modifier.padding(horizontal = 2.dp, vertical = 1.dp),
+                )
+            }
+            InlineAction(
+                text = stringResource(
+                    if (translatedOrOriginal) {
+                        R.string.chat_view_original
+                    } else {
+                        R.string.chat_view_translation
+                    },
+                ),
+                onClick = { translatedOrOriginal = !translatedOrOriginal },
+            )
+        }
     }
+}
+
+@Composable
+private fun InlineAction(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = DsyphrColors.Primary,
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(role = Role.Button, onClickLabel = text, onClick = onClick)
+            .padding(horizontal = 2.dp, vertical = 2.dp),
+    )
 }
 
 fun customLocaleDateFormat(timestamp: Long): String {

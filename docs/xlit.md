@@ -1,6 +1,6 @@
 # Romanized Indic input — IndicXlit evaluation and integration plan
 
-Status: **implemented; device test and release pending**. This note records
+Status: **implemented and device-tested; shipping in 1.0.11**. This note records
 why the app needs a transliteration step, what it buys, and how it is wired in.
 
 ## Problem
@@ -86,8 +86,13 @@ also flags a dropped protected token.
 **Quality caveat.** The pre-pass is not a quality guarantee. On the 200-row
 test, a single-author review marked **97/200 acceptable** (about half are still
 bad), and the shipped **Check translation** marker flags only 3 of the 103 bad
-rows (precision 1.00, recall 0.03). The marker is nearly silent after Xlit; the
-next step is a decoder-probability score. The labels were made with the
+rows (precision 1.00, recall 0.03). The marker is nearly silent after Xlit.
+Decoder mean log-probability and top-2 margin were evaluated as replacements and
+rejected: held-out PHINC test AUC **0.49 / 0.44** (dev 0.69 / 0.26), and a
+combined rule only reached high recall by flagging almost every row. The app
+therefore labels the deterministic category instead: received translations from
+romanized text show a **“may be less accurate”** caveat with **View original**,
+and the decoder score is diagnostics-only. The labels were made with the
 reference visible and are not native-speaker adjudicated. A blinded sheet is
 kept in `docs/evaluation/phinc_test_label_sheet_blinded.tsv` if a second rater
 becomes available; none is claimed now.
@@ -148,23 +153,29 @@ becomes available; none is claimed now.
   email/handle/hashtag protection, native no-op, language coverage.
 - `IndicXlitEngineTest` (skipped unless `IT2_XLIT_DIR` is set): real INT8 assets
   produce `kal → कल`, `ghar → घर`, `shaam → शाम`.
-- Full suite: 44 app tests, 25 translation-core tests, 2 translation-android
-  tests; Spotless and Android Lint pass.
+- Full suite: 51 app tests, 31 translation-core tests (7 model-dependent tests
+  skipped without `IT2_MODEL_DIR`/`IT2_XLIT_DIR`), 2 translation-android tests;
+  Spotless and Android Lint pass.
 
 ### Performance
 
 Desktop JVM (Linux, 2 ORT threads, models already loaded): **~4.3 ms/word**,
-so a 10-word message adds roughly 43 ms before the MT call. First use also
-copies 13 MB and creates two sessions. Device wall-clock still needs measuring;
-expect a small multiple of the desktop number.
+so a 10-word message adds roughly 43 ms before the MT call. On a Redmi Note 11
+(arm64, Android 13, release build) the first romanized message took **3.07 s**
+including first-use model/Xlit load, and the next message **292 ms**. Native
+heap settled around **355–363 MB**, JVM heap at **55–63 MB**, with about
+**1.9 GB** available. The in-app **Settings → Diagnostics (beta)** panel and the
+content-free `DsyphrPerf` log line expose the same numbers.
 
-## Remaining before release
+## Release status
 
-1. Device test: romanized Hindi → English, romanized Tamil → English,
-   native-script input, English input, URL/emoji message. Measure first-message
-   latency and steady-state per-word latency on a mid-range phone.
-2. Add the release notes and CHANGELOG entry, bump to `1.0.11` (`10011`), and
-   update the website `/licences/` page when the build ships.
+1. Device test: completed 30 November 2026 on the Redmi Note 11. Romanized
+   Hindi → English, romanized Tamil → English (partial, second clause dropped),
+   native-script input, English input, URLs/`#test`/`@team`, repetition and
+   emoji were exercised. The 1.0.8 → 1.0.11 in-place update preserved the
+   session and models. The Back/IME blank window was reproduced and fixed.
+2. Release notes, CHANGELOG, version `1.0.11` (`10011`) and website
+   `/licences/` are part of the 1.0.11 release PR.
 
 Dakshina has been re-run against the shipping Kotlin ONNX engine:
 **60.23% Hindi / 65.47% Tamil** (reference model: 60.07 / 65.53; published:

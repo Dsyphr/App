@@ -34,6 +34,7 @@ import io.github.dsyphr.BuildConfig
 import io.github.dsyphr.DsyphrApplication
 import io.github.dsyphr.components.DsyphrLinks
 import io.github.dsyphr.translation.TranslationLanguage
+import io.github.dsyphr.translation.android.TranslationStats
 import io.github.dsyphr.ui.components.Avatar
 import io.github.dsyphr.ui.components.Chevron
 import io.github.dsyphr.ui.components.DsyphrBottomSheet
@@ -55,6 +56,7 @@ import io.github.dsyphr.ui.theme.DsyphrSpacing
 import io.github.dsyphr.ui.theme.LightDsyphrPalette
 import io.github.dsyphr.ui.theme.ThemeMode
 import io.github.dsyphr.ui.theme.ThemePreferences
+import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 fun SettingsScreen(navController: NavController) {
@@ -175,6 +177,8 @@ fun SettingsScreen(navController: NavController) {
                         )
                     }
                 }
+                item { SectionHeader("Diagnostics (beta)") }
+                item { DebugDiagnostics(app.container.translations.stats) }
                 item { SectionHeader("Privacy & safety") }
                 item {
                     SettingsCard {
@@ -606,6 +610,41 @@ private fun AccountCard(username: String, email: String) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun DebugDiagnostics(statsFlow: StateFlow<TranslationStats>?) {
+    if (statsFlow == null) return
+    val stats by statsFlow.collectAsState()
+    val idle = stats.count == 0L
+    SettingsCard {
+        DiagnosticRow("Last translation", if (idle) "—" else "${stats.lastMs} ms")
+        DiagnosticRow("Average", if (idle) "—" else "${stats.averageMs} ms (${stats.count})")
+        DiagnosticRow(
+            "Last log-prob",
+            if (idle) "—" else "%.2f".format(stats.lastConfidence),
+        )
+        DiagnosticRow(
+            "Last margin",
+            if (idle) "—" else "%.2f".format(stats.lastMargin),
+        )
+        DiagnosticRow("JVM heap", if (idle) "—" else "${stats.heapUsedMb} MB")
+        DiagnosticRow("Native heap", if (idle) "—" else "${stats.nativeHeapMb} MB")
+        DiagnosticRow("Available RAM", if (idle) "—" else "${stats.availableMb} MB")
+    }
+}
+
+@Composable
+private fun DiagnosticRow(label: String, value: String) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = DsyphrSpacing.lg, vertical = DsyphrSpacing.sm),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = DsyphrColors.TextMuted, style = MaterialTheme.typography.bodyMedium)
+        Text(value, color = DsyphrColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
