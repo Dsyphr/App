@@ -67,12 +67,19 @@ CC-BY-4.0) is a real social-media Hinglish/English parallel corpus.
 
 | Pipeline | BLEU | chrF++ | Exact copies |
 |---|---:|---:|---:|
-| Raw romanized input | 31.98 | 38.62 | 12/100 |
+| Raw romanized input | 31.98 | 38.62 | 18/100 |
 | With IndicXlit | 31.99 | **45.51** | **0/100** |
 
-BLEU is flat because the MT model still struggles with social-media register,
-but chrF++ rises by ~6.9 points and the model stops copying romanized text
-through.
+The gate was tuned on this sample, so the unbiased estimate is the disjoint
+100-row holdout:
+
+| Pipeline | BLEU | chrF++ | Copy-through |
+|---|---:|---:|---:|
+| Raw romanized input | 26.19 | 38.94 | 12/100 |
+| With IndicXlit | **28.29** | **44.28** | **0/100** |
+
+That is **+2.10 BLEU / +5.34 chrF++** and zero copies on data not used for
+tuning. The tuning sample overstates the chrF gain by about 1.5 points.
 
 ### Caveats
 
@@ -145,8 +152,9 @@ expect a small multiple of the desktop number.
 1. Device test: romanized Hindi → English, romanized Tamil → English,
    native-script input, English input, URL/emoji message. Measure first-message
    latency and steady-state per-word latency on a mid-range phone.
-2. Re-run the Dakshina benchmark against the Kotlin ONNX engine (the Python
-   numbers above use the reference model; the greedy INT8 engine is expected to
-   be within ~1–2 points).
-3. Add the release notes and CHANGELOG entry, bump to `1.0.11` (`10011`), and
+2. Add the release notes and CHANGELOG entry, bump to `1.0.11` (`10011`), and
    update the website `/licences/` page when the build ships.
+
+Dakshina has been re-run against the shipping Kotlin ONNX engine:
+**60.23% Hindi / 65.47% Tamil** (reference model: 60.07 / 65.53; published:
+60.56 / 68.10). The export is not the gap.

@@ -76,11 +76,11 @@ are untouched. The stored message and `eng_body` never change; only the model
 input is transliterated. A failure returns the original text.
 
 The Kotlin engine measures ~4.3 ms/word on a desktop JVM with models loaded
-(~43 ms for a 10-word message). Evaluation on the 64-segment chat set: romanized
-**3.61 → 22.05 BLEU** and
-**18.76 → 45.56 chrF++**, with formal native-script text unchanged. Real
-Hinglish (PHINC) goes from **37.67 → 46.64 chrF++** and drops from 11 to 0
-copied segments. See [docs/evaluation/README.md](evaluation/README.md) and
+(~43 ms for a 10-word message). On the synthetic chat set the 9 romanized
+segments improve from 3.61 to 22.05 BLEU (18.76 to 45.56 chrF++), with
+native-script text unchanged. The unbiased check is a held-out 100-row PHINC
+sample: **26.19 → 28.29 BLEU / 38.94 → 44.28 chrF++** and copy-through falls
+from 12 to 0. See [docs/evaluation/README.md](evaluation/README.md) and
 [docs/xlit.md](xlit.md).
 
 ## Supported languages

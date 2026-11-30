@@ -12,9 +12,9 @@ versioning for release tags; Android `versionCode` is derived as
   model before translation. URLs, emails, handles, hashtags and common English
   words stay intact. Romanized chat improves from 3.61 to 22.05 BLEU and 18.76
   to 45.56 chrF++ on the chat evaluation; native-script text is unchanged.
-- Add PHINC (real Hinglish) and FLORES-200 evaluation sets, a Dakshina
-  transliteration benchmark, and an INT8-vs-FP32 comparison (0.44 BLEU loss on
-  FLORES).
+- Add PHINC (real Hinglish), FLORES-200 and IN22-Conv evaluation sets, a
+  Dakshina transliteration benchmark, and an INT8-vs-FP32 comparison (0.30 BLEU
+  point estimate, 95% CI −0.94 to +0.46, on seeded FLORES segments).
 
 ## [1.0.10] — 2026-11-30
 
