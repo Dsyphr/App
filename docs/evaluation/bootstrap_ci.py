@@ -24,7 +24,7 @@ from sacrebleu.metrics import BLEU, CHRF
 
 BLEU = BLEU(tokenize="flores200", effective_order=True)
 CHRF = CHRF(word_order=2)
-ITERATIONS = 400
+ITERATIONS = 2000
 
 
 def load(path: Path) -> list[dict[str, str]]:

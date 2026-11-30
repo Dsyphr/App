@@ -114,6 +114,16 @@ class IndicPreprocessorTest {
     }
 
     @Test
+    fun droppedProtectedTokensAreReappended() {
+        val pre = IndicPreprocessor()
+        val text = "see https://example.com/x and #launch now"
+        val preprocessed = pre.preprocess(text, "eng_Latn", "hin_Deva")
+        val restored = pre.postprocess("यह देखें", "hin_Deva", preprocessed.placeholders)
+        assertTrue(restored.contains("https://example.com/x"))
+        assertTrue(restored.contains("#launch"))
+    }
+
+    @Test
     fun roundTripKeepsHindiText() {
         val pre = IndicPreprocessor()
         val preprocessed = pre.preprocess("यह एक परीक्षण है।", "hin_Deva", "eng_Latn")

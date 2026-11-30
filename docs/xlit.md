@@ -14,7 +14,7 @@ naalai office poganum, appo pesalam.
 ```
 
 IndicTrans2 expects native script. On the 64-segment chat evaluation the
-romanized subset scored **3.61 BLEU / 18.76 chrF++** against **46.80 / 65.77**
+romanized subset scored **3.61 BLEU / 18.76 chrF++** against **45.55 / 65.18**
 for native-script formal chat, and several outputs were copies or
 transliterations of the input.
 
@@ -55,33 +55,31 @@ The transliterated set is then scored with the normal app MT path.
 | Romanized | 3.61 / 18.76 | **22.05 / 45.56** | **+18.44 / +26.80** |
 | Code-mixed | 25.15 / 38.35 | **32.60 / 51.15** | +7.45 / +12.80 |
 | Messy | 25.86 / 39.09 | **34.02 / 53.55** | +8.16 / +14.46 |
-| Formal (native script) | 46.80 / 65.77 | 46.80 / 65.77 | no change |
-| **All** | 32.06 / 47.32 | **37.86 / 56.90** | **+5.80 / +9.58** |
+| Formal (native script) | 45.55 / 65.18 | 45.55 / 65.18 | no change |
+| **All** | 31.54 / 47.08 | **36.92 / 56.45** | **+5.38 / +9.37** |
 
 The gate is a no-op on native-script input, so formal quality is unchanged.
 
-### PHINC (real Hinglish → English, 100 segments)
+### PHINC (real Hinglish → English)
 
 [PHINC](https://aclanthology.org/2020.wnut-1.7/) (Srivastava & Singh, WNUT 2020,
-CC-BY-4.0) is a real social-media Hinglish/English parallel corpus.
+CC-BY-4.0) is a real social-media Hinglish/English parallel corpus. Three
+disjoint samples are used: dev (tuning), validation and a locked test.
 
-| Pipeline | BLEU | chrF++ | Exact copies |
+| Sample | Raw BLEU / chrF++ | With Xlit | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 31.98 | 38.62 | 18/100 |
-| With IndicXlit | 31.99 | **45.51** | **0/100** |
+| Dev (100) | 32.43 / 38.77 | **33.44 / 47.06** | 18 → 0 |
+| Validation (100) | 29.27 / 40.39 | **32.45 / 46.68** | 13 → 0 |
+| **Test (200, locked)** | **34.54 / 39.26** | **38.68 / 48.21** | **42 → 3** |
 
-The gate was tuned on this sample, so it is optimistic. A disjoint 100-row
-validation sample gives **26.19 → 28.29 BLEU / 38.94 → 44.28 chrF++** (12 → 0
-copies), and a locked 200-row test gives:
+On the locked test the paired delta is **+4.16 BLEU [+1.38, +6.49]** and
+**+8.92 chrF++ [+6.85, +11.01]** (2,000 resamples). The test set was not used
+to change the gate. The dev and test chrF gains are close (+8.3 vs +8.9), so the
+tuning optimism is small after the protected-token fix. Quote the test.
 
-| Pipeline | BLEU [95% CI] | chrF++ | Copy-through |
-|---|---:|---:|---:|
-| Raw romanized input | 31.11 | 38.79 | 40/200 |
-| With IndicXlit | **34.25** | **46.74** | **3/200** |
-| **Paired delta** | **+3.14 [+0.91, +5.42]** | **+7.95 [+6.26, +9.99]** | |
-
-The test set was not used to change the gate. Quote these numbers externally;
-the dev sample's +6.9 chrF++ is about 1.5 points optimistic.
+Protected tokens (URLs, emails, handles, hashtags) are restored and re-appended
+if the decoder drops them; the test keeps **204/204**, up from 177/204 before
+the fix. `TranslationConfidence` also flags a dropped protected token.
 
 ### Caveats
 
