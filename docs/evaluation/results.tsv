@@ -1,0 +1,61 @@
+id	src	tgt	style	source	reference	hypothesis	pivot
+hi_en_01	hin_Deva	eng_Latn	formal	मैं कल स्कूल नहीं जा पाऊंगा क्योंकि मेरी तबीयत ठीक नहीं है।	I won't be able to go to school tomorrow because I'm not feeling well.	I will not be able to go to school tomorrow because I am not feeling well.	
+hi_en_02	hin_Deva	eng_Latn	formal	क्या तुमने मीटिंग का लिंक मुझे भेज दिया है?	Did you send me the meeting link?	Have you sent me a link to the meeting?	
+hi_en_03	hin_Deva	eng_Latn	formal	मेरा फोन चार्ज नहीं हो रहा है, कृपया मुझे कॉल करें।	My phone isn't charging; please call me.	My phone is not charging, please call me.	
+hi_en_04	hin_Deva	eng_Latn	formal	आज शाम छह बजे तक मैं ऑफिस में रहूंगा।	I'll be in the office until six this evening.	I will be in the office till 6 pm today.	
+hi_en_05	hin_Deva	eng_Latn	code_mixed	Bro kal ki meeting 10 baje hai na? Link bhej de please.	Bro, tomorrow's meeting is at 10, right? Please send the link.	Bro kal ki meeting 10 is it?	
+hi_en_06	hin_Deva	eng_Latn	code_mixed	Yaar ye movie bahut bakwas thi, total waste of time.	Dude, this movie was really bad, a total waste of time.	Yaar ye movie bahut bakhwas thi, total waste of time.	
+hi_en_07	hin_Deva	eng_Latn	code_mixed	Mujhe naya laptop chahiye, budget 50k tak hai.	I need a new laptop; my budget is up to 50k.	Mujhe naya laptop chaiye, budget is 50k taka.	
+hi_en_08	hin_Deva	eng_Latn	romanized	kal shaam ko ghar aa jaana, mummy pooch rahi thi.	Come home tomorrow evening; mom was asking about you.	Kal sham ko ghar aa jaana, mummy pooch rahi thi.	
+hi_en_09	hin_Deva	eng_Latn	romanized	main abhi busy hoon, baad me call karta hoon.	I'm busy right now; I'll call you later.	main abhi busy hoon, baad me call karta hoon.	
+hi_en_10	hin_Deva	eng_Latn	messy	plz pdf bhej de asap, kal tak submit karna hai!!	Please send the PDF ASAP; I have to submit it by tomorrow!!	plz submit pdf bhej de asap, kal tak!!	
+hi_en_11	hin_Deva	eng_Latn	messy	Happy birthday 🎂🎉 tu toh bhool hi gaya mujhe 😅	Happy birthday 🎂🎉 You totally forgot me 😅	Happy Birthday	
+hi_en_12	hin_Deva	eng_Latn	messy	meeting 2moro 9:30 am, room no. 4 me	Meeting tomorrow at 9:30 am in room no. 4.	meeting 2moro 9: 30 am, room no. 4 me	
+en_hi_01	eng_Latn	hin_Deva	formal	I'll call you after the meeting.	मीटिंग के बाद मैं तुम्हें कॉल करूंगा।	मैं आपको बैठक के बाद फोन करूँगा।	
+en_hi_02	eng_Latn	hin_Deva	formal	Please send me the address again.	कृपया मुझे पता फिर से भेज दें।	कृपया मुझे फिर से पता भेजें।	
+en_hi_03	eng_Latn	hin_Deva	formal	The train is running late by twenty minutes.	ट्रेन बीस मिनट देरी से चल रही है।	ट्रेन बीस मिनट देर से चल रही है।	
+en_hi_04	eng_Latn	hin_Deva	formal	I have already paid the electricity bill.	मैं बिजली का बिल पहले ही भर चुका हूं।	मैं बिजली का बिल पहले ही चुका चुका हूँ।	
+en_hi_05	eng_Latn	hin_Deva	code_mixed	Bro please send the PPT by 5 pm, warna presentation cancel.	भाई, कृपया पीपीटी शाम 5 बजे तक भेज दो, वरना प्रेजेंटेशन कैंसिल।	भाई कृपया शाम 5 बजे तक पीपीटी भेजें, चेतावनी प्रस्तुति रद्द कर दें।	
+en_hi_06	eng_Latn	hin_Deva	code_mixed	Yaar I am stuck in traffic, reach in 20 mins.	यार, मैं ट्रैफिक में फंसा हूं, 20 मिनट में पहुंचता हूं।	यार मैं यातायात में फंस गया हूँ, 20 मिनट में पहुँच जाता हूँ।	
+en_hi_07	eng_Latn	hin_Deva	code_mixed	Can you share the wifi password? Net nahi chal raha.	क्या तुम वाई-फाई पासवर्ड शेयर कर सकते हो? नेट नहीं चल रहा।	क्या आप वाई-फाई पासवर्ड साझा कर सकते हैं? नेट नहीं चल रहा।	
+en_hi_08	eng_Latn	hin_Deva	romanized	Kal ka plan cancel? Mujhe nahi lagta main aa paunga.	कल का प्लान कैंसिल? मुझे नहीं लगता मैं आ पाऊंगा।	कल का प्लान रद्द? मुझे नहीं लगा मैं आ पौंगा।	
+en_hi_09	eng_Latn	hin_Deva	formal	Please order 2 pizzas and 1 coke.	कृपया 2 पिज्जा और 1 कोक ऑर्डर करें।	कृपया 2 पिज्जा और 1 कोक ऑर्डर करें।	
+en_hi_10	eng_Latn	hin_Deva	messy	pls call me asap, urgent hai!!	कृपया मुझे जल्द से जल्द कॉल करें, जरूरी है!!	कृपया मुझे जल्द से जल्द कॉल करें, तत्काल है!!	
+en_hi_11	eng_Latn	hin_Deva	messy	Good morning ☀️ have a nice day!	सुप्रभात ☀️ आपका दिन अच्छा हो!	शुभ प्रभात आपका दिन शुभ रहे!	
+en_hi_12	eng_Latn	hin_Deva	formal	I reached home, talk tomorrow.	मैं घर पहुंच गया, कल बात करते हैं।	मैं घर पहुँचा, कल बात करूँ।	
+bn_en_01	ben_Beng	eng_Latn	formal	আমি কাল অফিসে যাব না, শরীর খারাপ।	I won't go to the office tomorrow; I'm not feeling well.	I 'm not going to the office tomorrow, I 'm sick.	
+bn_en_02	ben_Beng	eng_Latn	formal	আপনি কি আমাকে মিটিংয়ের লিঙ্কটা পাঠিয়েছেন?	Did you send me the meeting link?	Did you send me the link to the meeting?	
+bn_en_03	ben_Beng	eng_Latn	formal	আমার ফোন চার্জ হচ্ছে না, একটু কল করবেন।	My phone isn't charging; please call me.	My phone is not charging, call me.	
+bn_en_04	ben_Beng	eng_Latn	formal	আজ সন্ধ্যা ছয়টার মধ্যে আমি বাড়িতে পৌঁছে যাব।	I'll reach home by six this evening.	I 'll be home by 6pm this evening.	
+bn_en_05	ben_Beng	eng_Latn	code_mixed	Bro kal meeting 10 tay, link ta pathi de.	Bro, the meeting is at 10 tomorrow; send the link.	Bro kal meeting 10 tay, link to pathi de.	
+bn_en_06	ben_Beng	eng_Latn	code_mixed	Ei movie ta ekdom baje, waste of time.	This movie is really bad, a waste of time.	Ei movie ta ekdom, waste of time.	
+bn_en_07	ben_Beng	eng_Latn	romanized	kal office jete hobe, taile kotha hobe.	I have to go to the office tomorrow; we'll talk then.	Kal office jete hobby, taile kotha hobby.	
+bn_en_08	ben_Beng	eng_Latn	romanized	ami ekhon busy, pore call korbo.	I'm busy now; I'll call later.	Ami ekhon busy, pore call korbo.	
+bn_en_09	ben_Beng	eng_Latn	messy	pdf ta patha asap, kal submit!!	Send the PDF ASAP; submit tomorrow!!	Pdf ta patha asap, kal submit!!	
+bn_en_10	ben_Beng	eng_Latn	messy	Happy birthday 🎂🎉 tui amake bhule gechis 😅	Happy birthday 🎂🎉 You forgot me 😅	Happy Birthday	
+ta_en_01	tam_Taml	eng_Latn	formal	நான் நாளை பள்ளிக்கு வர முடியாது, உடம்பு சரியில்லை.	I can't come to school tomorrow; I'm not feeling well.	I can 't come to school tomorrow and I 'm sick.	
+ta_en_02	tam_Taml	eng_Latn	formal	நீங்கள் எனக்கு மீட்டிங் லிங்க் அனுப்பியுள்ளீர்களா?	Have you sent me the meeting link?	Have you sent me a meeting link?	
+ta_en_03	tam_Taml	eng_Latn	formal	என் போன் சார்ஜ் ஆகவில்லை, தயவுசெய்து கால் செய்யுங்கள்.	My phone isn't charging; please call me.	My phone is not charging, please call.	
+ta_en_04	tam_Taml	eng_Latn	formal	இன்று மாலை ஆறு மணிக்கு நான் வீட்டில் இருப்பேன்.	I'll be home by six this evening.	I 'll be home at 6pm tonight.	
+ta_en_05	tam_Taml	eng_Latn	code_mixed	Bro naalai meeting 10 mani, link anuppu please.	Bro, tomorrow's meeting is at 10; send the link please.	Bro nalai meeting 10 mani, link anuppu please.	
+ta_en_06	tam_Taml	eng_Latn	code_mixed	Indha movie romba worst, waste of time.	This movie is really bad, a waste of time.	Indha movie romba is the worst, waste of time.	
+ta_en_07	tam_Taml	eng_Latn	romanized	naalai office poganum, appo pesalam.	I have to go to the office tomorrow; we'll talk then.	nalai office poganum, appo pesalam.	
+ta_en_08	tam_Taml	eng_Latn	romanized	naan ippo busy, aprom call panren.	I'm busy now; I'll call later.	naan ippo busy, aprom call panneren.	
+ta_en_09	tam_Taml	eng_Latn	messy	pdf anuppu asap, naalai submit!!	Send the PDF ASAP; submit tomorrow!!	pdf anuppu asap, naalai submit!!	
+ta_en_10	tam_Taml	eng_Latn	messy	Happy birthday 🎂🎉 nee enna marandhuttiye 😅	Happy birthday 🎂🎉 You forgot me 😅	Happy Birthday	
+hi_bn_01	hin_Deva	ben_Beng	formal	मैं कल ऑफिस नहीं जा पाऊंगा, तबीयत ठीक नहीं है।	আমি কাল অফিসে যেতে পারব না, শরীর ভালো নেই।	আমি কাল অফিসে যেতে পারব না, আমার শরীর ভালো নেই।	I won 't be able to go to the office tomorrow, I 'm not feeling well.
+hi_bn_02	hin_Deva	ben_Beng	formal	क्या तुमने मीटिंग का लिंक भेज दिया है?	তুমি কি মিটিংয়ের লিঙ্ক পাঠিয়ে দিয়েছ?	আপনি কি সভার লিঙ্ক পাঠিয়েছেন?	Have you sent a link to the meeting?
+hi_bn_03	hin_Deva	ben_Beng	formal	मेरा फोन चार्ज नहीं हो रहा है, कृपया कॉल करें।	আমার ফোন চার্জ হচ্ছে না, দয়া করে কল করুন।	আমার ফোন চার্জ হচ্ছে না, দয়া করে ফোন করুন।	My phone is not charging, please call.
+hi_bn_04	hin_Deva	ben_Beng	formal	आज शाम छह बजे तक ऑफिस में रहूंगा।	আজ সন্ধ্যা ছয়টা পর্যন্ত অফিসে থাকব।	আমি আজ সন্ধ্যা 6টা পর্যন্ত অফিসে থাকব।	I will be in the office till 6 pm today.
+hi_bn_05	hin_Deva	ben_Beng	code_mixed	Bro kal meeting 10 baje hai, link bhej de.	ভাই কাল মিটিং ১০টায়, লিঙ্কটা পাঠা দে।	ব্রো কাল মিটিং 10 হল লিঙ্ক, ভেজ দে।	Bro kal meeting 10 is the link, bhej de.
+hi_bn_06	hin_Deva	ben_Beng	code_mixed	Yaar ye movie bakwas thi, waste of time.	ইয়ার, এই মুভিটা বাজে ছিল, সময় নষ্ট।	ইয়ার ইয়ে মুভি বকওয়াস থি, সময়ের অপচয়।	Yaar ye movie bakwas thi, waste of time.
+hi_bn_07	hin_Deva	ben_Beng	romanized	kal shaam ghar aa jaana, mummy pooch rahi thi.	কাল সন্ধ্যায় বাড়ি চলে এসো, মা জিজ্ঞেস করছিলেন।	কাল শাম ঘর আ জানা, মমি পোচ রাহি থি।	Kal shaam ghar aa jaana, mummy pooch rahi thi.
+hi_bn_08	hin_Deva	ben_Beng	messy	plz pdf bhej de asap, kal submit hai!!	প্লিজ পিডিএফ পাঠা দে দ্রুত, কাল সাবমিট!!	পিডিএফ ভিজে দে আসাপ, কাল জমা দিন!!	plz pdf bhej de asap, kal submit!!
+ta_hi_01	tam_Taml	hin_Deva	formal	நான் நாளை பள்ளிக்கு வர முடியாது, உடம்பு சரியில்லை.	मैं कल स्कूल नहीं आ पाऊंगा, तबीयत ठीक नहीं है।	मैं कल स्कूल नहीं आ सकता और मैं बीमार हूँ।	I can 't come to school tomorrow and I 'm sick.
+ta_hi_02	tam_Taml	hin_Deva	formal	நீங்கள் எனக்கு மீட்டிங் லிங்க் அனுப்பியுள்ளீர்களா?	क्या आपने मुझे मीटिंग का लिंक भेज दिया है?	क्या आपने मुझे मीटिंग का लिंक भेजा है?	Have you sent me a meeting link?
+ta_hi_03	tam_Taml	hin_Deva	formal	என் போன் சார்ஜ் ஆகவில்லை, தயவுசெய்து கால் செய்யுங்கள்.	मेरा फोन चार्ज नहीं हो रहा है, कृपया कॉल करें।	मेरा फ़ोन चार्ज नहीं हो रहा है, कृपया फ़ोन करें।	My phone is not charging, please call.
+ta_hi_04	tam_Taml	hin_Deva	formal	இன்று மாலை ஆறு மணிக்கு நான் வீட்டில் இருப்பேன்.	आज शाम छह बजे तक मैं घर पर रहूंगा।	मैं आज शाम 6 बजे घर पहुँच जाऊँगा।	I 'll be home at 6pm tonight.
+ta_hi_05	tam_Taml	hin_Deva	code_mixed	Bro naalai meeting 10 mani, link anuppu.	भाई कल मीटिंग 10 बजे है, लिंक भेज दे।	भाई नलाई 10 मणि से मिलते हैं, अनुपू को जोड़ें।	Bro nalai meeting 10 mani, link anuppu.
+ta_hi_06	tam_Taml	hin_Deva	code_mixed	Indha movie romba worst, waste of time.	यह मूवी बहुत बकवास थी, टाइम वेस्ट।	इंद फिल्म रोम्बा सबसे खराब, समय की बर्बादी है।	Indha movie romba is the worst, waste of time.
+ta_hi_07	tam_Taml	hin_Deva	romanized	naalai office poganum, appo pesalam.	कल ऑफिस जाना है, फिर बात करेंगे।	नलाई ऑफिस पगनम, अप्पो पेसलम।	nalai office poganum, appo pesalam.
+ta_hi_08	tam_Taml	hin_Deva	messy	pdf anuppu asap, naalai submit!!	पीडीएफ जल्दी भेज दे, कल सबमिट है!!	पी. डी. एफ. अनूपू आसप, नालाई सबमिट!	pdf anuppu asap, naalai submit!!

@@ -324,6 +324,7 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 | `v1.0.7` | `1.0.7` | `10007` |
 | `v1.0.8` | `1.0.8` | `10008` |
 | `v1.0.9` | `1.0.9` | `10009` |
+| `v1.0.99` | `1.0.99` | `10099` |
 | `v1.1.0` | `1.1.0` | `10100` |
 
 `v0.1.x` was the early prototype line. `v0.9.99` was the previous beta;
@@ -353,10 +354,11 @@ Supabase limits, FCM fan-out and the launch checklist are covered in
 
 `v1.0.9` is the current closed beta. Next work is focused on voice and privacy:
 
+- **End-to-end encryption** — target `1.0.99`; launch target `1.1.0`. See
+  [docs/e2ee.md](docs/e2ee.md) for the accepted design: libsignal, one device,
+  history reset, metadata unchanged and report-selected excerpts.
 - **Voice translation** — on-device ASR and TTS so people can speak instead of
   type, keeping the same local-only pipeline.
-- **End-to-end encryption** — protect message contents so only the participants
-  can read them.
 - Play Store listing and AAB submission
 - Play Integrity-gated signup if abuse appears
 - Santali (Ol Chiki) transliteration
@@ -383,6 +385,8 @@ email verification, so no sending domain, SMTP or Resend is needed.
 | [tools/build_update_manifest.py](tools/build_update_manifest.py) | Generates `latest.json` for in-app updates |
 | [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | AI4Bharat IndicTrans2, ONNX Runtime and library notices |
 | [AGENTS.md](AGENTS.md) | Operating policy for coding agents |
+| [docs/e2ee.md](docs/e2ee.md) | End-to-end encryption design and migration plan |
+| [docs/evaluation/README.md](docs/evaluation/README.md) | Messy chat translation evaluation, BLEU/chrF++ and error analysis |
 
 ## Limitations
 

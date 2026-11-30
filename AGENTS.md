@@ -442,11 +442,12 @@ coordinated auth/release change.
 
 These are planned, not shipped. Do not describe them as available.
 
-1. **On-device voice translation** — ASR + TTS, keeping audio and text on the
+1. **End-to-end encryption** — target `1.0.99`, launch `1.1.0`. The accepted
+   design is in [docs/e2ee.md](docs/e2ee.md): libsignal/AGPL, one device, wipe
+   old history, metadata unchanged and selected report excerpts. Implement the
+   design before making any E2EE claim.
+2. **On-device voice translation** — ASR + TTS, keeping audio and text on the
    phone. No cloud speech API.
-2. **End-to-end encryption** — message contents readable only by participants.
-   This requires redesigning push previews, moderation/report handling and any
-   server-side translation assumptions before implementation.
 3. Play Store listing and AAB submission.
 4. Play Integrity-gated signup if abuse appears.
 5. Santali (Ol Chiki) transliteration.
