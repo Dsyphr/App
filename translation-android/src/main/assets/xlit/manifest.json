@@ -1,0 +1,22 @@
+{
+  "version": "indicxlit-v1.0-int8",
+  "license": "MIT",
+  "attribution": "IndicXlit v1.0 by AI4Bharat (MIT). INT8 ONNX export by wasi-master/indicxlit-onnx (MIT). Cite Madhani et al., Aksharantar, 2022.",
+  "files": [
+    {
+      "path": "encoder.int8.onnx",
+      "size": 6072771,
+      "sha256": "c94cd7a2e048da5d6d7f3f46e00dce13a654cb4db7afdeb03d068d730da48ce8"
+    },
+    {
+      "path": "decoder.int8.onnx",
+      "size": 7070073,
+      "sha256": "ba94caddf41ca54202f4a439677d7a3034f8ed9f32c3ae993d87c6cda3c3140d"
+    },
+    {
+      "path": "vocab.txt",
+      "size": 5243,
+      "sha256": "313b400545b4b08341ad10c33e2d73baaefb194c18e2d74bcdf00392efcdbea5"
+    }
+  ]
+}

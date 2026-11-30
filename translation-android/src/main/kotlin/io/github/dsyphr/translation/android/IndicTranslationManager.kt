@@ -34,6 +34,7 @@ class IndicTranslationManager(
     private val intraOpThreads: Int = 2,
 ) {
     private val repository = ModelRepository(context, manifestAsset)
+    private val xlit = XlitRepository(context, intraOpThreads)
     private val cache = TranslationCache()
     private val engines = HashMap<TranslationDirection, IndicTransEngine>()
     private val engineMutex = Mutex()
@@ -96,6 +97,7 @@ class IndicTranslationManager(
         synchronized(this) {
             engines.values.forEach { runCatching { it.close() } }
             engines.clear()
+            xlit.close()
         }
         repository.deleteAll()
     }
@@ -104,6 +106,7 @@ class IndicTranslationManager(
         synchronized(this) {
             engines.values.forEach { runCatching { it.close() } }
             engines.clear()
+            xlit.close()
         }
     }
 
@@ -116,20 +119,25 @@ class IndicTranslationManager(
 
         cache.get(from.flores, to.flores, text)?.let { return@runCatching it }
 
+        // Romanized Indic input is converted to native script before the model
+        // sees it. The cache key stays the original text, and the stored
+        // message/eng_body are never modified.
+        val input = if (from == TranslationLanguage.ENGLISH) text else xlit.prepare(text, from)
+
         val translated = when {
             from == TranslationLanguage.ENGLISH -> {
                 val engine = engineFor(TranslationDirection.EN_INDIC)
-                engine.translate(text, from.flores, to.flores)
+                engine.translate(input, from.flores, to.flores)
             }
 
             to == TranslationLanguage.ENGLISH -> {
                 val engine = engineFor(TranslationDirection.INDIC_EN)
-                engine.translate(text, from.flores, to.flores)
+                engine.translate(input, from.flores, to.flores)
             }
 
             else -> {
                 // The app stores an English pivot; for indic→indic, pivot too.
-                val english = translateInternal(text, from, TranslationLanguage.ENGLISH).getOrThrow()
+                val english = translateInternal(input, from, TranslationLanguage.ENGLISH).getOrThrow()
                 translateInternal(english, TranslationLanguage.ENGLISH, to).getOrThrow()
             }
         }

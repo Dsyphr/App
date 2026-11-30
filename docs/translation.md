@@ -62,6 +62,25 @@ in the APK (~16 MB total).
    loaded for Indic↔English.
 4. `TranslationCache` avoids re-running the model for repeated message text.
 
+## Romanized input (IndicXlit)
+
+Chat text is often romanized (`kal shaam ghar aa jaana`). Before the MT model
+runs, `RomanizedText` detects a mostly-Latin message whose source language is
+Indic and converts the romanized words to native script with the bundled
+IndicXlit INT8 model (`assets/xlit/`, ~13 MB). URLs, emails, `@handles`,
+`#hashtags` and common English words are left in Latin.
+
+The hook is in `IndicTranslationManager.translateInternal`: it runs only when
+`from` is an Indic language, so English input and the English→Indic reader path
+are untouched. The stored message and `eng_body` never change; only the model
+input is transliterated. A failure returns the original text.
+
+Evaluation on the 64-segment chat set: romanized **3.61 → 22.05 BLEU** and
+**18.76 → 45.56 chrF++**, with formal native-script text unchanged. Real
+Hinglish (PHINC) goes from **37.67 → 46.64 chrF++** and drops from 11 to 0
+copied segments. See [docs/evaluation/README.md](evaluation/README.md) and
+[docs/xlit.md](xlit.md).
+
 ## Supported languages
 
 The bundled 200M model covers 21 Indic languages plus English. The app exposes:
