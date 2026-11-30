@@ -9,7 +9,7 @@ hi_en_07	hin_Deva	eng_Latn	code_mixed	मुझे नया laptop चाहि
 hi_en_08	hin_Deva	eng_Latn	romanized	कल शाम को घर आ जाना, ममी पूछ रही थी.	Come home tomorrow evening; mom was asking about you.	Mummy was asking to come home last evening.	
 hi_en_09	hin_Deva	eng_Latn	romanized	main अभि busy हूँ, बाद me call करता हूँ.	I'm busy right now; I'll call you later.	I 'm busy, I 'll call you later.	
 hi_en_10	hin_Deva	eng_Latn	messy	पीएलज़ पीडीएफ भेज de असप, कल टक submit करना है!!	Please send the PDF ASAP; I have to submit it by tomorrow!!	Send PLs PDFs to Asap, I 'll have to submit tomorrow!!	
-hi_en_11	hin_Deva	eng_Latn	messy	Happy birthday 🎂🎉 टू तोह भूल hi गया मुझे 😅	Happy birthday 🎂🎉 You totally forgot me 😅	Happy birthday to you, I forgot to 😅	
+hi_en_11	hin_Deva	eng_Latn	messy	Happy birthday 🎂🎉 टू तोह भूल hi गया मुझे 😅	Happy birthday 🎂🎉 You totally forgot me 😅	Happy birthday to you, I forgot to 😅 🎂🎉	
 hi_en_12	hin_Deva	eng_Latn	messy	meeting 2मोरो 9:30 am, room no. 4 me	Meeting tomorrow at 9:30 am in room no. 4.	meeting 2moro 9: 30am, room no. 4 me	
 en_hi_01	eng_Latn	hin_Deva	formal	I'll call you after the meeting.	मीटिंग के बाद मैं तुम्हें कॉल करूंगा।	मैं आपको बैठक के बाद फोन करूँगा।	
 en_hi_02	eng_Latn	hin_Deva	formal	Please send me the address again.	कृपया मुझे पता फिर से भेज दें।	कृपया मुझे फिर से पता भेजें।	
@@ -60,6 +60,6 @@ ta_hi_06	tam_Taml	hin_Deva	code_mixed	இந்த movie ரோம்பா wors
 ta_hi_07	tam_Taml	hin_Deva	romanized	நாளை office பொகனும்‌, அப்போ பேசலம்‌.	कल ऑफिस जाना है, फिर बात करेंगे।	कल कार्यालय का दिन है, और फिर बातचीत।	Tomorrow is the office day, and then the talk.
 ta_hi_08	tam_Taml	hin_Deva	messy	பிடிஎஃப்‌ அனுப்பு அசப்‌, நாளை submit!!	पीडीएफ जल्दी भेज दे, कल सबमिट है!!	आसाप पर पीडीएफ भेजें, कल जमा करें!	Send PDF to Asap, submit tomorrow!!
 hi_en_13	hin_Deva	eng_Latn	formal	मीटिंग लिंक https://example.com/meet/42 भेज दो, ईमेल test@example.com पर है।	Send the meeting link https://example.com/meet/42; the email is test@example.com.	Send the meeting link to https://example.com/meet/42, the email is to test@example.com.	
-en_hi_13	eng_Latn	hin_Deva	formal	Mail test@example.com or open https://example.com/docs.	test@example.com पर मेल करें या https://example.com/docs खोलें।	मेल करें test@example.com या https://example.com/docs खोलें।	
+en_hi_13	eng_Latn	hin_Deva	formal	Mail test@example.com or open https://example.com/docs.	test@example.com पर मेल करें या https://example.com/docs खोलें।	मेल करें test@example.com या खोलें https://example.com/docs.	
 hi_bn_09	hin_Deva	ben_Beng	code_mixed	ब्रो link https://example.com/x भेज de, email test@example.com पे.	ভাই লিঙ্ক https://example.com/x পাঠা দে, ইমেল test@example.com-এ।	ভাই লিঙ্ক https://example.com/x ডি-তে, ইমেল test@example.com পাঠান।	Send the bro link https://example.com/x to de, email test@example.com.
-ta_hi_09	tam_Taml	hin_Deva	messy	பிடிஎஃப்‌ link https://example.com/p.pdf அனுப்பு, mail test@example.com	पीडीएफ लिंक https://example.com/p.pdf भेज दे, मेल test@example.com	पीडीएफ लिंक https://example.com/p.pdf, मेल test@example.com भेजें	Send PDF link https://example.com/p.pdf, mail test@example.com
+ta_hi_09	tam_Taml	hin_Deva	messy	பிடிஎஃப்‌ link https://example.com/p.pdf அனுப்பு, mail test@example.com	पीडीएफ लिंक https://example.com/p.pdf भेज दे, मेल test@example.com	पी. डी. एफ. लिंक https://example.com/p.pdf, मेल test@example.com भेजें	Send PDF link https://example.com/p.pdf, mail test@example.com

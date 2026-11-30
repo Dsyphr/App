@@ -40,6 +40,28 @@ class TranslationConfidenceTest {
     }
 
     @Test
+    fun marksDroppedProtectedTokens() {
+        assertTrue(
+            TranslationConfidence.isLow(
+                source = "see https://example.com/x and #launch",
+                output = "इसे देखें।",
+                target = TranslationLanguage.HINDI,
+            ),
+        )
+    }
+
+    @Test
+    fun keepsProtectedTokens() {
+        assertFalse(
+            TranslationConfidence.isLow(
+                source = "see https://example.com/x and #launch",
+                output = "इसे https://example.com/x और #launch पर देखें।",
+                target = TranslationLanguage.HINDI,
+            ),
+        )
+    }
+
+    @Test
     fun ignoresProtectedUrlsAndEmails() {
         assertFalse(
             TranslationConfidence.isLow(

@@ -170,6 +170,10 @@ class IndicPreprocessor {
     // ------------------------------------------------------------- placeholders
 
     private val emailPattern = Regex("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+
+    // Catches a URL glued to the preceding word, which the general pattern
+    // deliberately rejects with its lookbehind.
+    private val bareUrlPattern = Regex("(?i)https?://\\S+")
     private val urlPattern = Regex(
         "\\b(?<![\\w/.])(?:(?:https?|ftp)://)?(?:(?:[\\w-]+\\.)+(?!\\.))(?:[\\w/\\-?#&=%.]+)+(?!\\.\\w+)\\b",
     )
@@ -186,7 +190,14 @@ class IndicPreprocessor {
         var s = text
         var serial = 1
         val map = LinkedHashMap<String, String>()
-        val patterns = listOf(emailPattern, urlPattern, emojiPattern, numeralPattern, otherPattern)
+        val patterns = listOf(
+            emailPattern,
+            bareUrlPattern,
+            urlPattern,
+            emojiPattern,
+            numeralPattern,
+            otherPattern,
+        )
         for (pattern in patterns) {
             val matches = pattern.findAll(s).map { it.value }.toSet()
             for (match in matches) {
@@ -230,7 +241,14 @@ class IndicPreprocessor {
             s = Regex("[<\\[]\\s*[^<>\\[\\]]{0,24}?" + serial + "\\s*[>\\]]")
                 .replace(s, value)
         }
-        return s
+        // A decoder can drop an inline placeholder entirely. Losing a URL,
+        // email, handle or hashtag changes the message, so put it back.
+        val missing = map.values.distinct().filter { it.isNotBlank() && !s.contains(it) }
+        if (missing.isNotEmpty()) {
+            s = s.trimEnd() + " " + missing.joinToString(" ")
+        }
+        // Detokenisers can leave a space after a handle or hashtag marker.
+        return Regex("([@#])\\s+").replace(s, "$1")
     }
 
     // ------------------------------------------------------- indic tokenization
