@@ -8,10 +8,11 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: quality-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   style:
@@ -21,22 +22,42 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Detect code changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            code:
+              - 'app/**'
+              - 'translation-core/**'
+              - 'translation-android/**'
+              - 'gradle/**'
+              - '*.gradle'
+              - '*.gradle.kts'
+              - 'gradle.properties'
+              - 'settings.gradle.kts'
+              - 'build.gradle.kts'
+              - '.github/workflows/quality.yml'
+
       - name: Set up JDK 17
+        if: steps.filter.outputs.code == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
       - name: Set up Android SDK
+        if: steps.filter.outputs.code == 'true'
         uses: android-actions/setup-android@v4
         with:
           cmdline-tools-version: "13114758"
 
       - name: Set up Gradle
+        if: steps.filter.outputs.code == 'true'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Check Kotlin formatting (ktlint)
+        if: steps.filter.outputs.code == 'true'
         run: ./gradlew spotlessCheck --console=plain
 
   android-lint:
@@ -46,30 +67,51 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Detect code changes
+        id: filter
+        uses: dorny/paths-filter@v3
+        with:
+          filters: |
+            code:
+              - 'app/**'
+              - 'translation-core/**'
+              - 'translation-android/**'
+              - 'gradle/**'
+              - '*.gradle'
+              - '*.gradle.kts'
+              - 'gradle.properties'
+              - 'settings.gradle.kts'
+              - 'build.gradle.kts'
+              - '.github/workflows/quality.yml'
+
       - name: Set up JDK 17
+        if: steps.filter.outputs.code == 'true'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
       - name: Set up Android SDK
+        if: steps.filter.outputs.code == 'true'
         uses: android-actions/setup-android@v4
         with:
           cmdline-tools-version: "13114758"
           packages: "platform-tools build-tools;36.0.0"
 
       - name: Install API 37.2 platform
+        if: steps.filter.outputs.code == 'true'
         run: yes | sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 
       - name: Set up Gradle
+        if: steps.filter.outputs.code == 'true'
         uses: gradle/actions/setup-gradle@v6
 
       - name: Run Android Lint
+        if: steps.filter.outputs.code == 'true'
         run: ./gradlew :app:lintDebug --console=plain
 
       - name: Upload lint reports
-        if: always()
+        if: always() && steps.filter.outputs.code == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: android-lint-reports
@@ -77,3 +119,16 @@ jobs:
             app/build/reports/lint-results-debug.html
             app/build/reports/lint-results-debug.sarif
           retention-days: 7
+
+  migration-lint:
+    name: Migration replay lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check migration replay safety
+        run: python3 tools/check_migrations.py
+
+      - name: Compile evaluation and tool scripts
+        run: python3 -m compileall -q tools docs/evaluation

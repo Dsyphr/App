@@ -15,16 +15,23 @@ permissions:
 jobs:
   apply:
     name: Apply hosted Auth rate limits
+    if: github.ref_name == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
 
-      - name: Refuse non-main runs
-        if: github.ref_name != 'main'
+      - name: Check Supabase token
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |
-          echo "::error::Apply auth limits from main only."
-          exit 1
+          code=$(curl -sS -o /dev/null -w '%{http_code}' \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            https://api.supabase.com/v1/projects)
+          if [ "$code" != "200" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is invalid or expired (HTTP $code). Rotate the secret; see supabase/README.md."
+            exit 1
+          fi
 
       - name: Apply limits
         env:
