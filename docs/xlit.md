@@ -52,9 +52,9 @@ The transliterated set is then scored with the normal app MT path.
 
 | Subset | Baseline BLEU / chrF++ | With IndicXlit | Delta |
 |---|---:|---:|---:|
-| Romanized | 3.61 / 18.76 | **22.05 / 45.56** | **+18.44 / +26.80** |
-| Code-mixed | 25.15 / 38.35 | **32.60 / 51.15** | +7.45 / +12.80 |
-| Messy | 25.86 / 39.09 | **34.02 / 53.55** | +8.16 / +14.46 |
+| Romanized | 3.61 / 18.76 | **31.76 / 47.23** | **+28.15 / +28.46** |
+| Code-mixed | 25.15 / 38.35 | **32.29 / 50.32** | +7.15 / +11.98 |
+| Messy | 26.53 / 39.36 | **31.27 / 52.35** | +4.74 / +12.99 |
 | Formal (native script) | 47.39 / 65.54 | 47.39 / 65.54 | no change |
 | **All** | 32.43 / 47.26 | **38.89 / 56.61** | **+6.46 / +9.35** |
 
@@ -88,8 +88,9 @@ test, a single-author review marked **97/200 acceptable** (about half are still
 bad), and the shipped **Check translation** marker flags only 3 of the 103 bad
 rows (precision 1.00, recall 0.03). The marker is nearly silent after Xlit; the
 next step is a decoder-probability score. The labels were made with the
-reference visible and are not native-speaker adjudicated; a blinded second-rater
-sheet is in `docs/evaluation/phinc_test_label_sheet_blinded.tsv`.
+reference visible and are not native-speaker adjudicated. A blinded sheet is
+kept in `docs/evaluation/phinc_test_label_sheet_blinded.tsv` if a second rater
+becomes available; none is claimed now.
 
 ### Caveats
 
