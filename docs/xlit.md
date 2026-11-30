@@ -70,16 +70,18 @@ CC-BY-4.0) is a real social-media Hinglish/English parallel corpus.
 | Raw romanized input | 31.98 | 38.62 | 18/100 |
 | With IndicXlit | 31.99 | **45.51** | **0/100** |
 
-The gate was tuned on this sample, so the unbiased estimate is the disjoint
-100-row holdout:
+The gate was tuned on this sample, so it is optimistic. A disjoint 100-row
+validation sample gives **26.19 → 28.29 BLEU / 38.94 → 44.28 chrF++** (12 → 0
+copies), and a locked 200-row test gives:
 
-| Pipeline | BLEU | chrF++ | Copy-through |
+| Pipeline | BLEU [95% CI] | chrF++ | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 26.19 | 38.94 | 12/100 |
-| With IndicXlit | **28.29** | **44.28** | **0/100** |
+| Raw romanized input | 31.11 | 38.79 | 40/200 |
+| With IndicXlit | **34.25** | **46.74** | **3/200** |
+| **Paired delta** | **+3.14 [+0.91, +5.42]** | **+7.95 [+6.26, +9.99]** | |
 
-That is **+2.10 BLEU / +5.34 chrF++** and zero copies on data not used for
-tuning. The tuning sample overstates the chrF gain by about 1.5 points.
+The test set was not used to change the gate. Quote these numbers externally;
+the dev sample's +6.9 chrF++ is about 1.5 points optimistic.
 
 ### Caveats
 

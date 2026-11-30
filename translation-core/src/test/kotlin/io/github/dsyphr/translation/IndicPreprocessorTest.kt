@@ -93,6 +93,27 @@ class IndicPreprocessorTest {
     }
 
     @Test
+    fun hashtagsHandlesAndUrlsAreRestored() {
+        val pre = IndicPreprocessor()
+        val text = "check #launch and @team https://example.com/x now"
+        val preprocessed = pre.preprocess(text, "eng_Latn", "hin_Deva")
+        assertTrue(preprocessed.body.contains("ID1"))
+        val restored = pre.postprocess(preprocessed.body, "hin_Deva", preprocessed.placeholders)
+        assertTrue(restored.contains("#launch"))
+        assertTrue(restored.contains("@team"))
+        assertTrue(restored.contains("https://example.com/x"))
+    }
+
+    @Test
+    fun hashtagWithAttachedUrlIsRestored() {
+        val pre = IndicPreprocessor()
+        val text = "~ Sangakkarapic.twitter.com/LpujNSslLK"
+        val preprocessed = pre.preprocess(text, "eng_Latn", "hin_Deva")
+        val restored = pre.postprocess(preprocessed.body, "hin_Deva", preprocessed.placeholders)
+        assertTrue(restored.contains("Sangakkarapic.twitter.com/LpujNSslLK"))
+    }
+
+    @Test
     fun roundTripKeepsHindiText() {
         val pre = IndicPreprocessor()
         val preprocessed = pre.preprocess("यह एक परीक्षण है।", "hin_Deva", "eng_Latn")
