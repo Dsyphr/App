@@ -121,8 +121,9 @@ select user_id, platform, updated_at from public.device_tokens;
 1. Sign in on two devices (or one device plus an emulator) with two accounts.
 2. Open a chat on the recipient's device and grant notifications.
 3. Send a message from the other account.
-4. The recipient should get a notification titled with the sender's username
-   and the message text.
+4. Unlock the recipient device; the notification should show the sender's
+   username and the message text. The lock screen should keep the generic
+   “New message” version.
 
 If nothing arrives:
 
@@ -152,8 +153,11 @@ the service-account key.
 
 ## 9. Security and privacy
 
-- The notification body contains the sender's username and message text, so it
-  can appear on the lock screen. The privacy policy discloses this.
+- The FCM payload contains the sender's username and message text, but the app
+  builds the notification with `VISIBILITY_PRIVATE` and a “New message” public
+  version. A locked device shows the generic version; the sender and text appear
+  only after unlock (and may remain in notification history). The privacy policy
+  discloses this.
 - The service account bypasses Firebase security rules; treat it as a secret.
 - The webhook secret protects the public function URL.
 - Firebase is used only for FCM. Auth, messages and realtime updates stay in

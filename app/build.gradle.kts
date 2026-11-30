@@ -42,6 +42,7 @@ android {
         targetSdk = 36
         versionCode = secret("VERSION_CODE", "10011").toIntOrNull() ?: 10011
         versionName = secret("VERSION_NAME", "1.0.11")
+        buildConfigField("boolean", "DEMO_SCREENSHOTS", "false")
 
         buildConfigField(
             "String",
@@ -87,6 +88,12 @@ android {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
+        create("demo") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.findByName("release")
+            matchingFallbacks += listOf("release")
+            buildConfigField("boolean", "DEMO_SCREENSHOTS", "true")
         }
     }
 

@@ -28,50 +28,53 @@ import io.github.dsyphr.update.UpdateManager
  * Manual dependency container. Deliberately small: the app has six screens and
  * a handful of repositories, so Hilt/Koin would cost more than it saves.
  */
-class AppContainer(context: Context) {
+open class AppContainer(context: Context) {
     private val appContext = context.applicationContext
 
-    val chatRepository: ChatRepository by lazy {
+    open val chatRepository: ChatRepository by lazy {
         SupabaseChatRepository(SupabaseProvider.supabase)
     }
 
-    val authRepository: AuthRepository by lazy { AuthRepository() }
+    open val authRepository: AuthRepository by lazy { AuthRepository() }
 
-    val authSession: AuthSessionSource get() = authRepository
+    open val authSession: AuthSessionSource get() = authRepository
 
-    val authActions: AuthActions get() = authRepository
+    open val authActions: AuthActions get() = authRepository
 
-    val profileRepository: ProfileRepository by lazy { ProfileRepository() }
+    open val profileRepository: ProfileRepository by lazy { ProfileRepository() }
 
-    val pushTokenRegistrar: PushTokenRegistrar by lazy {
+    open val pushTokenRegistrar: PushTokenRegistrar by lazy {
         AndroidPushTokenRegistrar(appContext)
     }
 
-    val profileSource: ChatProfileSource get() = profileRepository
+    open val profileSource: ChatProfileSource get() = profileRepository
 
-    val profileDirectory: ProfileDirectory get() = profileRepository
+    open val profileDirectory: ProfileDirectory get() = profileRepository
 
-    val settingsProfile: SettingsProfileSource get() = profileRepository
+    open val settingsProfile: SettingsProfileSource get() = profileRepository
 
-    val settingsAuth: SettingsAuthSource get() = authRepository
+    open val settingsAuth: SettingsAuthSource get() = authRepository
 
-    val accountDeleter: AccountDeleter by lazy { SupabaseAccountRepository() }
+    open val accountDeleter: AccountDeleter by lazy { SupabaseAccountRepository() }
 
-    val safetyRepository: SafetyRepository by lazy { SupabaseSafetyRepository() }
+    open val safetyRepository: SafetyRepository by lazy { SupabaseSafetyRepository() }
 
-    val contactsRepository: ContactsRepository by lazy {
+    open val contactsRepository: ContactsRepository by lazy {
         SupabaseContactsRepository(SupabaseProvider.supabase) {
             SupabaseProvider.currentUserId()
         }
     }
 
-    val translations: TranslationProvider by lazy {
+    open val translations: TranslationProvider by lazy {
         TranslationManager.getInstance(appContext)
     }
 
-    val updateManager: UpdateManager by lazy {
+    open val updateManager: UpdateManager by lazy {
         UpdateManager(appContext, translations) {
             profileSource.currentProfile()?.language
         }
     }
+
+    /** Identity used by screens; demo builds override this without Supabase. */
+    open val currentUserId: String? get() = authRepository.currentUserId()
 }

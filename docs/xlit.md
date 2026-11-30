@@ -1,6 +1,6 @@
 # Romanized Indic input — IndicXlit evaluation and integration plan
 
-Status: **implemented and device-tested; shipping in 1.0.11**. This note records
+Status: **implemented, device-tested and shipped in 1.0.11**. This note records
 why the app needs a transliteration step, what it buys, and how it is wired in.
 
 ## Problem
@@ -174,8 +174,9 @@ content-free `DsyphrPerf` log line expose the same numbers.
    native-script input, English input, URLs/`#test`/`@team`, repetition and
    emoji were exercised. The 1.0.8 → 1.0.11 in-place update preserved the
    session and models. The Back/IME blank window was reproduced and fixed.
-2. Release notes, CHANGELOG, version `1.0.11` (`10011`) and website
-   `/licences/` are part of the 1.0.11 release PR.
+2. Released as `1.0.11` (`10011`) on 30 November 2026:
+   <https://github.com/Dsyphr/App/releases/tag/v1.0.11>. The CHANGELOG, release
+   notes and website `/licences/` are updated.
 
 Dakshina has been re-run against the shipping Kotlin ONNX engine:
 **60.23% Hindi / 65.47% Tamil** (reference model: 60.07 / 65.53; published:

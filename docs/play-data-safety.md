@@ -53,7 +53,7 @@ offered.
 - In app: **Settings → Delete account → type `DELETE` → Delete account**.
 - Web: https://dsyphr.github.io/delete-account/
 - What is deleted: auth record, profile, contacts, chat memberships, messages
-  sent by the user, and device tokens.
+  sent by the user, blocks, reports and device tokens.
 - What may remain: copies already delivered to another user’s device,
   screenshots, notifications already shown, and backup copies for a limited
   rotation period.
@@ -68,9 +68,10 @@ caller’s JWT, so it can only delete the signed-in account.
 |---|---|
 | Supabase Auth / Postgrest / Realtime | Processes account data and messages as a service provider. No analytics. |
 | Firebase Cloud Messaging | Processes the FCM token and notification content (sender username + message text) to deliver push. Declare device IDs. |
-| ONNX Runtime / IndicTrans2 | Runs locally. No network calls during translation. |
-| Model assets | Both INT8 bundles ship inside the signed APK. No runtime model download and no message content sent for translation. |
+| ONNX Runtime / IndicTrans2 / IndicXlit | Runs locally. No network calls during translation. |
+| Model assets | Both IndicTrans2 INT8 directions and the IndicXlit bundle ship inside the signed APK. No runtime model download and no message content sent for translation. |
 | GitHub update manifest/APK | Serves update metadata and signed APKs; receives IP/user-agent. No message content. |
+| Settings → Diagnostics (beta) | Local-only latency, log-probability, margin and heap values. Not transmitted and not part of Data safety collection. |
 
 Review Google’s current Data Safety guidance for Firebase Messaging before
 submitting, because the SDK’s diagnostics behaviour can change between
@@ -78,7 +79,8 @@ versions. The app does not include Firebase Analytics or Crashlytics.
 
 ## Screens to capture for the listing
 
-1. Settings showing **Privacy policy**, **Terms of service**, **Support** and
-   **Delete account**.
+1. Settings showing **Privacy & safety**, **Privacy policy**, **Terms of
+   service**, **Support**, **Licences** and **Delete account**.
 2. Delete confirmation dialog with the `DELETE` field.
-3. Home and chat screens (for the store listing, not Data safety).
+3. Home, native-script chat and a romanized chat with the accuracy caveat (for
+   the store listing, not Data safety).
