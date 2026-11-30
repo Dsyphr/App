@@ -4,6 +4,15 @@ All notable changes to Dsyphr are recorded here. The project follows semantic
 versioning for release tags; Android `versionCode` is derived as
 `major × 10000 + minor × 100 + patch`.
 
+## [1.0.9] — 2026-11-30
+
+### Fixed
+
+- Do not start translation or model downloads before the profile language is
+  known. An English profile opening a chat could briefly use the default Hindi
+  language and trigger an unnecessary translation model download.
+- Added a regression test for the English-profile path; 40 app tests.
+
 ## [1.0.8] — 2026-11-29
 
 ### Fixed
