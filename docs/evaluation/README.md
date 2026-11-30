@@ -93,8 +93,8 @@ hashtags and common English words in Latin.
 | **All** | **32.06 / 47.32** | **37.86 / 56.90** | **+5.80 / +9.58** |
 
 The gate is a no-op on native-script input, so formal quality is unchanged.
-Because the pre-pass is not shipped yet, [docs/xlit.md](../xlit.md) records the
-integration plan and the model size/latency constraints.
+The pre-pass is implemented in the app; [docs/xlit.md](../xlit.md) records the
+model, the gate and the remaining device-test steps.
 
 ### Preprocessing improvements
 
