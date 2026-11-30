@@ -32,7 +32,7 @@ PAIR_NAMES = {
 
 def load(path: Path) -> dict[str, dict[str, str]]:
     with path.open(encoding="utf-8", newline="") as f:
-        return {r["id"]: r for r in csv.DictReader(f, delimiter="\t")}
+        return {r["id"]: r for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
 
 
 def score(rows: list[dict[str, str]]) -> tuple[float, float]:

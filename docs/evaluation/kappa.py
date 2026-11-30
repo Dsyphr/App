@@ -20,7 +20,7 @@ def read(path: str) -> dict[str, bool]:
     with open(path, encoding="utf-8", newline="") as f:
         return {
             r["id"]: r["acceptable"] == "1"
-            for r in csv.DictReader(f, delimiter="\t")
+            for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
             if r.get("acceptable") in {"0", "1"}
         }
 

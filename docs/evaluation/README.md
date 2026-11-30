@@ -9,14 +9,17 @@ reference per segment, and no native-speaker adjudication has been done.
 
 | Result | N | Estimate | Caveat |
 |---|---:|---|---|
-| IndicXlit on real Hinglish | 200 | chrF++ **+7.15 [+5.45, +8.85]**, BLEU **+3.43 [+1.95, +4.98]**, copy-through 49→1, protected tokens 180/183 | Fresh test frozen at `phinc-test2-v1`, run once; one reference, no native adjudication |
+| IndicXlit on real Hinglish | 200 | chrF++ **+7.13 [+5.44, +8.86]**, BLEU **+3.24 [+1.80, +4.71]**, copy-through 49→1, protected tokens 180/183 | Fresh test frozen at `phinc-test2-v1`, run once; one reference, no native adjudication |
 | INT8 vs FP32, FLORES | 300 | BLEU **−0.30 [−0.94, +0.46]**; chrF++ −0.17 | 50 seeded segments per direction; FP32 is a community ONNX export |
-| FLORES INT8 | 6,071 | 36.17 BLEU, 55.58 chrF++ | Full devtest; at this N the sampling interval is roughly ±0.5 BLEU |
+| FLORES INT8 | 6,072 | 36.09 BLEU [35.31, 36.85], 55.56 chrF++ [54.97, 56.15] | Full devtest, joint sentence bootstrap; run before the hygiene guard |
 | IN22-Conv INT8 | 600 | 28.19 BLEU [26.02, 30.31], 47.11 chrF++ [45.40, 48.89] | Conversational; one reference per sentence |
 | Shipping-pipeline labels | 200 | **97/200 acceptable**; marker P1.00 / R0.03 | Earlier debug test; single author, unblinded; second rater pending |
 
 The chat-set numbers are directional: the romanized row has 9 authored segments.
-No reference in this document is native-speaker adjudicated.
+No reference in this document is native-speaker adjudicated. FLORES and IN22-Conv
+were run before the repetition/contraction guard; the guard only trims degenerate
+output, and those sets had none on inspection, but a re-run is pending if it
+matters for a claim.
 
 ## What was tested
 
@@ -58,20 +61,20 @@ Corpus-level scores from `sacrebleu 2.6.0`:
 
 | Direction | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Hindi → English | 13 | 27.01 | 44.93 |
+| Hindi → English | 13 | 27.62 | 45.13 |
 | English → Hindi | 13 | 45.33 | 60.06 |
-| Bengali → English | 10 | 14.28 | 38.78 |
-| Tamil → English | 10 | 14.16 | 38.26 |
+| Bengali → English | 10 | 17.18 | 39.15 |
+| Tamil → English | 10 | 17.75 | 38.74 |
 | Hindi → Bengali | 9 | 43.01 | 53.12 |
 | Tamil → Hindi | 9 | 30.22 | 44.12 |
-| **All** | **64** | **31.54** | **47.08** |
+| **All** | **64** | **32.43** | **47.26** |
 
 | Style | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Formal | 28 | 45.55 | 65.18 |
+| Formal | 28 | 47.39 | 65.54 |
 | Code-mixed | 15 | 25.15 | 38.35 |
 | Romanized | 9 | 3.61 | 18.76 |
-| Messy | 12 | 25.86 | 39.09 |
+| Messy | 12 | 26.53 | 39.36 |
 
 ### Real Hinglish data (PHINC)
 
@@ -92,15 +95,15 @@ iterated against this sample, so it is optimistic:
 
 | Pipeline | BLEU | chrF++ | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 32.43 | 38.77 | 18/100 |
-| With IndicXlit pre-pass | **33.44** | **47.06** | **0/100** |
+| Raw romanized input | 33.03 | 39.04 | 18/100 |
+| With IndicXlit pre-pass | **38.34** | **48.05** | **0/100** |
 
 **Validation (100 rows, disjoint).**
 
 | Pipeline | BLEU | chrF++ | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 29.27 | 40.39 | 13/100 |
-| With IndicXlit pre-pass | **32.45** | **46.68** | **0/100** |
+| Raw romanized input | 29.89 | 40.51 | 13/100 |
+| With IndicXlit pre-pass | **33.33** | **46.97** | **0/100** |
 
 **Final test (200 rows, frozen at tag `phinc-test2-v1`).** The sample was
 committed and tagged before its first run; it was not used to change the gate or
@@ -108,9 +111,9 @@ the pipeline. Rows are 400–600 of the seeded shuffle.
 
 | Pipeline | BLEU [95% CI] | chrF++ [95% CI] | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 31.70 [27.48, 35.97] | 39.16 [35.66, 42.64] | 49/200 |
-| With IndicXlit pre-pass | **35.16 [30.65, 39.46]** | **46.28 [43.30, 49.27]** | **1/200** |
-| **Paired delta** | **+3.43 [+1.95, +4.98]** | **+7.15 [+5.45, +8.85]** | |
+| Raw romanized input | 32.16 [27.95, 36.34] | 39.25 [35.75, 42.74] | 49/200 |
+| With IndicXlit pre-pass | **35.42 [30.92, 39.71]** | **46.36 [43.39, 49.37]** | **1/200** |
+| **Paired delta** | **+3.24 [+1.80, +4.71]** | **+7.13 [+5.44, +8.86]** | |
 
 Copy-through is case-insensitive; strict byte-identical copies are 41/200 before
 and 1/200 after. Raw output is in
@@ -123,9 +126,9 @@ reference before scoring:
 
 | Final test (200) | Raw BLEU / chrF++ | Stripped BLEU / chrF++ |
 |---|---:|---:|
-| Base | 31.70 / 39.16 | 14.03 / 28.70 |
-| Xlit | 35.16 / 46.28 | 16.71 / 37.43 |
-| Paired delta | +3.43 / +7.15 | **+2.62 [+1.02, +4.22] / +8.77 [+6.68, +10.88]** |
+| Base | 32.16 / 39.25 | 14.51 / 28.78 |
+| Xlit | 35.42 / 46.36 | 17.04 / 37.51 |
+| Paired delta | +3.24 / +7.13 | **+2.45 [+0.80, +4.09] / +8.76 [+6.69, +10.88]** |
 
 The pre-pass gain survives stripping, so it is not a URL-counting artefact.
 Use **chrF++** as the headline: BLEU is dominated by the protected tokens and
@@ -139,14 +142,14 @@ numbers are kept in the raw TSVs for audit but should not be quoted. The
 shipping-pipeline labels below are on that earlier test; the fresh test is
 unlabelled.
 
-**Segment-level view (dev, recomputed after the token fix).** 67 of 100 rows
-improve, 23 decline and 10 are flat. Mean sentence BLEU rises from **26.55 to
-30.84**, and mean sentence chrF++ from **36.19 to 45.35**. Corpus BLEU is no
-longer flat (**32.43 → 33.44**); the earlier flat reading was the pre-fix
-pipeline. The largest regression is now `phinc_051` (59.4 → 14.8 BLEU), where
-the reference is itself a partial transliteration; `phinc_076` degenerates into
-repetition. `phinc_031` is no longer the worst case: the protected-token fix
-addresses the dropped URL/hashtag.
+**Segment-level view (dev, final pipeline).** 68 of 100 rows improve, 22 decline
+and 10 are flat. Mean sentence BLEU rises from **26.47 to 31.09**, and mean
+sentence chrF++ from **36.19 to 45.35**. Corpus BLEU is no longer flat
+(**33.03 → 38.34**); the earlier flat reading was the pre-fix pipeline. The
+largest regression is `phinc_051` (59.4 → 14.8 BLEU), where the reference is
+itself a partial transliteration; `phinc_032` loses a few points on casing.
+`phinc_076`, which degenerated into a 260-character `Oooo…`, is now trimmed to
+`@Swt_Sadhana Ooo` by the repetition guard.
 
 **Protected tokens.** Hashtags, `@handles` and URLs are masked into placeholders
 and restored. A decoder can still drop one, so `postprocess` re-appends any
@@ -199,18 +202,18 @@ hashtags and common English words in Latin.
 
 | Subset | N | Baseline | With IndicXlit | Δ BLEU [95% CI] | Δ chrF++ [95% CI] |
 |---|---:|---:|---:|---:|---:|
-| Romanized | 9 | 3.61 / 18.76 | 22.05 / 45.56 | +18.44 [+6.47, +30.19] | +26.80 [+16.11, +36.89] |
-| Code-mixed | 15 | 25.15 / 38.35 | 32.60 / 51.15 | +7.46 [+2.79, +13.81] | +12.81 [+6.01, +20.18] |
-| Messy | 12 | 25.86 / 39.09 | 30.96 / 52.39 | +5.10 [−2.06, +12.97] | +13.30 [+4.53, +23.54] |
-| Formal (native script) | 28 | 45.55 / 65.18 | 45.55 / 65.18 | 0 | 0 |
-| **All** | **64** | **31.54 / 47.08** | **36.92 / 56.45** | **+5.38 [+2.90, +8.39]** | **+9.37 [+5.78, +13.19]** |
+| Romanized | 9 | 3.61 / 18.76 | 31.76 / 47.23 | +28.15 [+12.56, +42.79] | +28.46 [+17.04, +39.01] |
+| Code-mixed | 15 | 25.15 / 38.35 | 32.29 / 50.32 | +7.15 [+2.55, +13.62] | +11.98 [+5.34, +19.42] |
+| Messy | 12 | 26.53 / 39.36 | 31.27 / 52.35 | +4.74 [−2.55, +12.85] | +12.99 [+4.36, +23.35] |
+| Formal (native script) | 28 | 47.39 / 65.54 | 47.39 / 65.54 | 0 | 0 |
+| **All** | **64** | **32.43 / 47.26** | **38.89 / 56.61** | **+6.46 [+3.43, +10.29]** | **+9.35 [+5.81, +13.22]** |
 
 The gate is a no-op on native-script input, so formal quality is unchanged
 between the two columns (the absolute formal score moved from 46.80 to 45.55
-when the protected-token fix changed URL/handle handling). Only one formal
-segment changed (`en_hi_13`, a URL/email case whose URL moved to the end); it is
-arguably a messy/URL segment, not formal prose. The messy baseline is unchanged
-because it has no handles or URLs. The gate was tuned on PHINC, **not** on these
+when the protected-token fix changed URL/handle handling, then recovered to
+47.39 once contraction/time detokenisation and the repetition guard landed).
+Only one formal segment changed (`en_hi_13`, a URL/email case whose URL moved to
+the end); it is arguably a messy/URL segment, not formal prose. The gate was tuned on PHINC, **not** on these
 64 authored segments, but the
 romanized row has only **9 items**; its BLEU interval is wide (+6.47 to +30.19)
 and it should not be a headline. The pre-pass is implemented in the app;
@@ -233,30 +236,41 @@ has 1,011 after an empty line is dropped). Input and output are committed as
 [`flores_full.tsv`](flores_full.tsv) and
 [`flores_full_int8.tsv`](flores_full_int8.tsv).
 
-| Direction | N | BLEU | chrF++ |
+| Direction | N | BLEU [95% CI] | chrF++ [95% CI] |
 |---|---:|---:|---:|
-| Hindi → English | 1,012 | 45.02 | 65.30 |
-| English → Hindi | 1,011 | 40.99 | 57.88 |
-| Bengali → English | 1,012 | 38.58 | 60.48 |
-| Tamil → English | 1,012 | 36.68 | 58.48 |
-| Hindi → Bengali | 1,012 | 30.66 | 44.98 |
-| Tamil → Hindi | 1,012 | 27.22 | 45.50 |
-| **All** | **6,071** | **36.17** | **55.58** |
+| Hindi → English | 1,012 | 45.05 [43.84, 46.24] | 65.36 [64.52, 66.21] |
+| English → Hindi | 1,012 | 40.97 [39.70, 42.20] | 57.87 [56.90, 58.83] |
+| Bengali → English | 1,012 | 38.62 [37.52, 39.70] | 60.51 [59.69, 61.28] |
+| Tamil → English | 1,012 | 36.70 [35.61, 37.83] | 58.51 [57.70, 59.35] |
+| Hindi → Bengali | 1,012 | 30.20 [29.17, 31.27] | 44.77 [43.92, 45.59] |
+| Tamil → Hindi | 1,012 | 27.20 [26.23, 28.26] | 45.49 [44.66, 46.38] |
+| **All** | **6,072** | **36.09 [35.31, 36.85]** | **55.56 [54.97, 56.15]** |
 
-The seeded 100-per-direction sample scored 36.05 / 55.41, so the sample was
-representative to about half a BLEU. The earlier first-100-per-direction run
-scored 38.95 / 57.70; that difference was document sampling, which the full set
-removes. Bootstrapping all 6,071 rows at 2,000 resamples is impractical with
-sacrebleu (~0.5 s per corpus rescore); the seeded sample's 2,000-resample
-interval (±1.4 BLEU at n=600) scales to roughly ±0.45 at this size.
+The seeded 100-per-direction sample scored 36.05 / 55.41; the first-100 run
+scored 38.95 / 57.70. Those differences were document sampling, which the full
+set removes. Intervals come from
+[`fast_bootstrap.py`](fast_bootstrap.py), which precomputes per-segment
+sacrebleu statistics and resamples sentence IDs jointly across the six
+directions (2,000 resamples); this is feasible where 2,000 full corpus rescores
+are not.
+
+**Reader bug.** An earlier pass used `csv` default quote handling and silently
+dropped English line 162 from four directions (1,011 rows). The model output was
+present; a comma followed by a quote in the sentence confused the reader. All
+evaluation scripts now use `csv.QUOTE_NONE`, and every direction has 1,012 rows.
+This was a parsing bug, not an empty translation.
 
 FLORES is formal, edited web text, so these numbers are much higher than chat
 and IN22-Conv. They are not a claim about chat quality; they are the reference
 point for precision changes.
 
-The published IndicTrans2 FLORES numbers are not directly comparable: those use
-the original PyTorch checkpoint and their own decoding and preprocessing;
-compare deltas, not absolute scores.
+The published IndicTrans2 paper uses chrF++ as its primary metric, but its
+211M distilled models are reported mainly on IN22-Gen (Table 22), not in a
+directly comparable full-FLORES chrF++ cell. Our **55.56** is therefore not
+placed against a published number; the full-set run is what makes future
+comparisons and the internal FLORES/IN22 deltas meaningful. The original
+PyTorch pipeline also differs (preprocessing, decoding), so treat any external
+comparison as approximate.
 
 ### INT8 vs FP32
 
@@ -319,7 +333,7 @@ unless `IT2_XLIT_DIR` and `IT2_DAKSHINA_DIR` are set.
   sequences.
 - **URLs and emails: 4/4 preserved exactly** in Hindi→English, English→Hindi,
   Hindi→Bengali and Tamil→Hindi.
-- Exact source copies remain 2/64, but many romanized/code-mixed outputs are
+- Exact source copies remain 3/64, but many romanized/code-mixed outputs are
   partial copies or transliterations.
 
 ## What the errors look like
@@ -361,11 +375,11 @@ the IndicXlit pre-pass.
 
 | Set | N | Bad | Flagged | Precision | Recall | F1 | Accuracy |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Chat · raw | 64 | 15 | 5 | 0.80 | 0.27 | 0.40 | 0.81 |
+| Chat · raw | 64 | 15 | 6 | 0.67 | 0.27 | 0.38 | 0.80 |
 | Chat · Xlit | 64 | 1 | 0 | n/a | 0.00 | n/a | 0.98 |
-| PHINC · raw | 100 | 23 | 18 | 0.28 | 0.22 | 0.24 | 0.69 |
+| PHINC · raw | 100 | 23 | 19 | 0.32 | 0.26 | 0.29 | 0.70 |
 | PHINC · Xlit | 100 | 11 | 2 | 1.00 | 0.18 | 0.31 | 0.91 |
-| Combined · raw | 164 | 38 | 23 | 0.39 | 0.24 | 0.30 | 0.74 |
+| Combined · raw | 164 | 38 | 25 | 0.40 | 0.26 | 0.32 | 0.74 |
 | Combined · Xlit | 164 | 12 | 2 | 1.00 | 0.17 | 0.29 | 0.94 |
 
 These are descriptive rates on 64-200 rows, not population estimates; the
@@ -377,9 +391,9 @@ With exact copies included in the label (the earlier definition), precision is
 than about translation quality, which is why the chrF-only table is the
 primary one.
 
-Copy-through (case-insensitive exact copies): **5/64** chat raw and **18/100**
+Copy-through (case-insensitive exact copies): **6/64** chat raw and **18/100**
 on the PHINC dev sample; zero after the pre-pass on that sample. Strict
-byte-identical copies are 2/64 and 12/100.
+byte-identical copies are 3/64 and 12/100.
 
 Rank AUC on the chrF-only label, excluding the 31-row Indic subset (too few bad
 rows to estimate): 0.99 chat raw, 0.86 PHINC raw, 1.00 PHINC Xlit (one bad row
@@ -424,8 +438,9 @@ right next step.
 
 - Formal English↔Hindi is usable for a beta; English→Hindi is currently the
   strongest direction.
-- Formal Hindi→Bengali and Tamil→Hindi through the English pivot are promising,
-  but the sample is tiny.
+- Hindi→Bengali and Tamil→Hindi are the **weakest** pairs on public data:
+  IN22-Conv 26.51 / 16.22 BLEU, FLORES 30.20 / 27.20. The pivot and register are
+  the likely causes; do not call them promising.
 - Native-script chatter is usable; **romanized input is not** without the
   IndicXlit pre-pass. With it, the romanized subset jumps from 3.61 to 22.05
   BLEU, but that still trails formal text.
@@ -471,6 +486,7 @@ Other evaluation tools:
 | `dakshina_eval.py` | IndicXlit top-1 on the Dakshina lexicon |
 | `flores_compare.py` | INT8 vs FP32 deltas on FLORES |
 | `bootstrap_ci.py` | Bootstrap CIs and paired deltas for any results TSV |
+| `fast_bootstrap.py` | Sufficient-statistics bootstrap for large sets |
 | `confidence_manual.py` | Manual-label precision/recall for the confidence marker |
 | `fetch_in22.py` | Rebuild the gated IN22-Conv sample from line IDs |
 

@@ -12,7 +12,7 @@ from pathlib import Path
 from sacrebleu.metrics import BLEU, CHRF
 
 ROOT = Path(__file__).resolve().parent
-ROWS = list(csv.DictReader((ROOT / "results.tsv").open(), delimiter="\t"))
+ROWS = list(csv.DictReader((ROOT / "results.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE))
 
 
 def score(rows):
