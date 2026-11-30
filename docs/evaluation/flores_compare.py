@@ -10,6 +10,7 @@ Run:
 from __future__ import annotations
 
 import csv
+import random
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -41,6 +42,29 @@ def score(rows: list[dict[str, str]]) -> tuple[float, float]:
         BLEU.corpus_score(hypotheses, references).score,
         CHRF.corpus_score(hypotheses, references).score,
     )
+
+
+def bootstrap_delta(
+    int8_rows: list[dict[str, str]],
+    fp32_rows: list[dict[str, str]],
+    iterations: int = 400,
+    seed: int = 42,
+) -> tuple[float, float]:
+    """Paired bootstrap of the corpus-BLEU difference (INT8 - FP32)."""
+    rng = random.Random(seed)
+    n = len(int8_rows)
+    deltas = []
+    for _ in range(iterations):
+        sample = [rng.randrange(n) for _ in range(n)]
+        hypotheses8 = [int8_rows[i]["hypothesis"] for i in sample]
+        hypotheses32 = [fp32_rows[i]["hypothesis"] for i in sample]
+        references = [[int8_rows[i]["reference"] for i in sample]]
+        deltas.append(
+            BLEU.corpus_score(hypotheses8, references).score
+            - BLEU.corpus_score(hypotheses32, references).score
+        )
+    deltas.sort()
+    return deltas[int(0.025 * iterations)], deltas[int(0.975 * iterations)]
 
 
 def main() -> int:
@@ -87,6 +111,22 @@ def main() -> int:
     ]
     print()
     print(f"Mean INT8/FP32 output length ratio: {sum(ratios) / len(ratios):.3f}")
+
+    if "--bootstrap" in sys.argv:
+        overall = bootstrap_delta(all_int8, all_fp32)
+        print(
+            f"Paired bootstrap, overall BLEU delta (INT8 - FP32): "
+            f"{b8 - bf:+.2f} [{overall[0]:+.2f}, {overall[1]:+.2f}] (95%, 400 resamples)"
+        )
+        for pair, group in groups.items():
+            i8 = [int8[i] for i in group]
+            f32 = [fp32[i] for i in group]
+            low, high = bootstrap_delta(i8, f32, iterations=300)
+            delta = score(i8)[0] - score(f32)[0]
+            print(
+                f"  {PAIR_NAMES.get(pair, str(pair))}: {delta:+.2f} "
+                f"[{low:+.2f}, {high:+.2f}] (n={len(group)}, 300 resamples)"
+            )
     return 0
 
 

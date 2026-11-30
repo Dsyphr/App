@@ -3,8 +3,11 @@
 
 The heuristic is a Python mirror of
 `app/src/main/java/io/github/dsyphr/ui/chat/TranslationConfidence.kt`.
-References are used only to label a translation as useful or not; they are not
-part of the app heuristic.
+References label a translation as useful or not; they are not part of the app
+heuristic.
+
+Primary label: sentence chrF++ < 20. A second table keeps exact copies in the
+label so the effect of that overlap is visible.
 
 Run:
     uv run --with sacrebleu --with sentencepiece python docs/evaluation/confidence.py
@@ -30,35 +33,20 @@ INDIC = {
     "hin_Deva": "\u0900-\u097F",
     "ben_Beng": "\u0980-\u09FF",
     "tam_Taml": "\u0B80-\u0BFF",
-    "mar_Deva": "\u0900-\u097F",
-    "guj_Gujr": "\u0A80-\u0AFF",
-    "pan_Guru": "\u0A00-\u0A7F",
-    "tel_Telu": "\u0C00-\u0C7F",
-    "kan_Knda": "\u0C80-\u0CFF",
-    "mal_Mlym": "\u0D00-\u0D7F",
-    "ory_Orya": "\u0B00-\u0B7F",
-}
-
-STOPWORDS = {
-    "the", "a", "an", "and", "or", "but", "to", "of", "in", "on", "at", "for",
-    "is", "are", "was", "were", "be", "been", "am", "i", "you", "he", "she",
-    "it", "we", "they", "me", "him", "her", "us", "them", "my", "your", "his",
-    "its", "our", "their", "this", "that", "these", "those", "with", "from",
-    "as", "by", "so", "if", "not", "no", "yes", "do", "does", "did", "have",
-    "has", "had", "will", "would", "can", "could", "should", "there", "here",
-    "what", "when", "where", "who", "how", "why", "very", "just", "also",
 }
 
 
 @dataclass
 class Row:
     dataset: str
+    pipeline: str
     id: str
     src: str
     tgt: str
     source: str
     reference: str
     hypothesis: str
+    romanized: bool = False
 
     @property
     def is_english(self) -> bool:
@@ -68,8 +56,20 @@ class Row:
     def chrf(self) -> float:
         return CHRF.sentence_score(self.hypothesis, [self.reference]).score
 
+    @property
+    def copied(self) -> bool:
+        return self.source.strip().casefold() == self.hypothesis.strip().casefold()
 
-def load(path: Path, dataset: str) -> list[Row]:
+
+def is_romanized(text: str) -> bool:
+    letters = [c for c in text if c.isalpha()]
+    if not letters:
+        return False
+    latin = sum(c.isascii() for c in letters)
+    return latin / len(letters) > 0.6
+
+
+def load(path: Path, dataset: str, pipeline: str) -> list[Row]:
     rows = []
     with path.open(encoding="utf-8", newline="") as f:
         for r in csv.DictReader(f, delimiter="\t"):
@@ -78,12 +78,14 @@ def load(path: Path, dataset: str) -> list[Row]:
             rows.append(
                 Row(
                     dataset=dataset,
+                    pipeline=pipeline,
                     id=r["id"],
                     src=r["src"],
                     tgt=r["tgt"],
                     source=r["source"],
                     reference=r["reference"],
                     hypothesis=r["hypothesis"],
+                    romanized=is_romanized(r["source"]),
                 )
             )
     return rows
@@ -120,10 +122,19 @@ def current_heuristic(row: Row) -> bool:
 
 
 def content_tokens(text: str) -> set[str]:
+    stop = {
+        "the", "a", "an", "and", "or", "but", "to", "of", "in", "on", "at", "for",
+        "is", "are", "was", "were", "be", "been", "am", "i", "you", "he", "she",
+        "it", "we", "they", "me", "him", "her", "us", "them", "my", "your", "his",
+        "its", "our", "their", "this", "that", "these", "those", "with", "from",
+        "as", "by", "so", "if", "not", "no", "yes", "do", "does", "did", "have",
+        "has", "had", "will", "would", "can", "could", "should", "there", "here",
+        "what", "when", "where", "who", "how", "why", "very", "just", "also",
+    }
     return {
         t.casefold()
         for t in TOKEN.findall(URL_OR_EMAIL.sub(" ", text))
-        if len(t) >= 3 and t.casefold() not in STOPWORDS
+        if len(t) >= 3 and t.casefold() not in stop
     }
 
 
@@ -145,17 +156,12 @@ def improved_heuristic(row: Row) -> bool:
         if not count:
             return True
         native = target_script_letters(stripped, row.tgt)
-        # A translation into an Indic language must mostly use that script.
         if native / count < 0.5:
             return True
-        # Romanized copies that got script-converted still keep Latin words.
         if latin_letters(stripped) / count > 0.15:
             return True
         return False
 
-    # English target: the usual failure is a romanized Indic source left in
-    # place. English chat also mixes Latin words, so only flag when most of the
-    # source content survives verbatim and the output barely grew.
     src_tokens = content_tokens(src)
     if not src_tokens:
         return False
@@ -163,24 +169,10 @@ def improved_heuristic(row: Row) -> bool:
     return kept >= 0.6 and ratio < 1.5
 
 
-def auc(rows: list[Row], score) -> float:
-    """Rank AUC of score as a 'low confidence' ranking, labelled by chrf<20."""
-    pairs = sorted(((score(r), r.chrf < 20) for r in rows))
-    positives = sum(1 for _, bad in pairs if bad)
-    negatives = len(pairs) - positives
-    if not positives or not negatives:
-        return float("nan")
-    rank_sum = 0.0
-    for i, (_, bad) in enumerate(pairs, 1):
-        if bad:
-            rank_sum += i
-    return (rank_sum - positives * (positives + 1) / 2) / (positives * negatives)
-
-
-def metrics(rows: list[Row], flag) -> dict[str, float]:
+def metrics(rows: list[Row], flag, label) -> dict[str, float]:
     tp = fp = fn = tn = 0
     for r in rows:
-        bad = r.chrf < 20 or r.source.strip().casefold() == r.hypothesis.strip().casefold()
+        bad = label(r)
         predicted = flag(r)
         if predicted and bad:
             tp += 1
@@ -212,61 +204,90 @@ def fmt(name: str, m: dict[str, float]) -> str:
     )
 
 
-def report(rows: list[Row]) -> None:
-    print("| Set | N | Bad | Flagged | Precision | Recall | F1 | Accuracy |")
-    print("|---|---:|---:|---:|---:|---:|---:|---:|")
-    groups = {
-        "chat (all)": rows,
-        "chat Indic targets": [r for r in rows if not r.is_english],
-        "chat English target": [r for r in rows if r.is_english],
-        "PHINC (Hi→En, real)": [r for r in rows if r.dataset == "phinc"],
-    }
-    for name, subset in groups.items():
-        if not subset:
-            continue
-        print(fmt(f"{name} · v1.0.10", metrics(subset, current_heuristic)))
-        print(fmt(f"{name} · candidate v2", metrics(subset, improved_heuristic)))
-
-    print()
-    print("| Set | AUC v1.0.10 | AUC v2 |")
-    print("|---|---:|---:|")
-    for name, subset in groups.items():
-        if not subset:
-            continue
-        print(
-            f"| {name} | {auc(subset, lambda r: 1.0 if current_heuristic(r) else 0.0):.2f} "
-            f"| {auc(subset, lambda r: 1.0 if improved_heuristic(r) else 0.0):.2f} |"
-        )
-
-    print()
-    print("| Latin threshold (Indic targets) | Precision | Recall | F1 |")
-    print("|---:|---:|---:|---:|")
-    indic = [r for r in rows if not r.is_english]
-    for threshold in (0.10, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50):
-        def flag(r, t=threshold):
-            src, out = r.source.strip(), r.hypothesis.strip()
-            if not src or not out:
-                return True
-            if src.casefold() == out.casefold():
-                return True
-            stripped = URL_OR_EMAIL.sub(" ", out)
-            count = letters(stripped)
-            if count and latin_letters(stripped) / count > t:
-                return True
-            ratio = len(out) / max(len(src), 1)
-            return ratio < 0.35 or ratio > 3.0
-        m = metrics(indic, flag)
-        print(f"| {threshold:.2f} | {m['precision']:.2f} | {m['recall']:.2f} | {m['f1']:.2f} |")
-
-    print()
-    print("Label = exact copy or sentence chrF++ < 20. Candidate v2 is not shipped.")
+def auc(rows: list[Row], score, label) -> float:
+    pairs = sorted(((score(r), label(r)) for r in rows))
+    positives = sum(1 for _, bad in pairs if bad)
+    negatives = len(pairs) - positives
+    if not positives or not negatives:
+        return float("nan")
+    rank_sum = 0.0
+    for i, (_, bad) in enumerate(pairs, 1):
+        if bad:
+            rank_sum += i
+    return (rank_sum - positives * (positives + 1) / 2) / (positives * negatives)
 
 
 def main() -> None:
-    rows = load(ROOT / "results.tsv", "chat")
-    for extra in sorted(ROOT.glob("phinc_results.tsv")):
-        rows += load(extra, "phinc")
-    report(rows)
+    raw_chat = load(ROOT / "results.tsv", "chat", "raw")
+    xlit_chat = load(ROOT / "results_xlit.tsv", "chat", "xlit")
+    raw_phinc = load(ROOT / "phinc_results.tsv", "phinc", "raw")
+    xlit_phinc = load(ROOT / "phinc_xlit_results.tsv", "phinc", "xlit")
+
+    chrf_only = lambda r: r.chrf < 20
+    with_copies = lambda r: r.chrf < 20 or r.copied
+
+    groups = [
+        ("chat · raw", raw_chat),
+        ("chat · Xlit", xlit_chat),
+        ("PHINC · raw", raw_phinc),
+        ("PHINC · Xlit", xlit_phinc),
+        ("combined · raw (chat + PHINC)", raw_chat + raw_phinc),
+        ("combined · Xlit (chat + PHINC)", xlit_chat + xlit_phinc),
+    ]
+
+    print("Primary label: sentence chrF++ < 20 (copies are not included).")
+    print()
+    print("| Set | N | Bad | Flagged | Precision | Recall | F1 | Accuracy |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for name, rows in groups:
+        print(fmt(name, metrics(rows, current_heuristic, chrf_only)))
+
+    print()
+    print("Label also includes exact copies (the shipped heuristic detects those directly).")
+    print()
+    print("| Set | N | Bad | Flagged | Precision | Recall | F1 | Accuracy |")
+    print("|---|---:|---:|---:|---:|---:|---:|---:|")
+    for name, rows in groups:
+        print(fmt(name, metrics(rows, current_heuristic, with_copies)))
+
+    indic_raw = [r for r in raw_chat if not r.is_english]
+    indic_xlit = [r for r in xlit_chat if not r.is_english]
+    print()
+    print("Indic-target chat only (31 rows each; the raw set has 5 bad rows, so")
+    print("treat rates as descriptive, not as an estimate).")
+    print()
+    print("| Set | Rule | Flagged | Precision | Recall |")
+    print("|---|---|---:|---:|---:|")
+    for name, rows in [("raw", indic_raw), ("Xlit", indic_xlit)]:
+        for rule_name, rule in [
+            ("shipped heuristic", current_heuristic),
+            ("romanized input", lambda r: r.romanized),
+            ("shipped OR romanized", lambda r: current_heuristic(r) or r.romanized),
+        ]:
+            m = metrics(rows, rule, chrf_only)
+            print(f"| {name} | {rule_name} | {m['flagged']} | {m['precision']:.2f} | {m['recall']:.2f} |")
+
+    print()
+    print("Rank AUC (chrF++ < 20 label), excluding the 31-row Indic subset:")
+    print()
+    print("| Set | AUC shipped | AUC candidate v2 |")
+    print("|---|---:|---:|")
+    for name, rows in [
+        ("chat · raw", raw_chat),
+        ("chat · Xlit", xlit_chat),
+        ("PHINC · raw", raw_phinc),
+        ("PHINC · Xlit", xlit_phinc),
+    ]:
+        print(
+            f"| {name} | {auc(rows, lambda r: 1.0 if current_heuristic(r) else 0.0, chrf_only):.2f} "
+            f"| {auc(rows, lambda r: 1.0 if improved_heuristic(r) else 0.0, chrf_only):.2f} |"
+        )
+
+    print()
+    print("Exact copies:")
+    for name, rows in groups:
+        copies = sum(r.copied for r in rows)
+        print(f"  {name}: {copies}/{len(rows)}")
 
 
 if __name__ == "__main__":
