@@ -78,10 +78,13 @@ input is transliterated. A failure returns the original text.
 The Kotlin engine measures ~4.3 ms/word on a desktop JVM with models loaded
 (~43 ms for a 10-word message). On the synthetic chat set the 9 romanized
 segments improve from 3.61 to 22.05 BLEU (18.76 to 45.56 chrF++), with
-native-script text unchanged. The unbiased check is a held-out 100-row PHINC
-sample: **26.19 → 28.29 BLEU / 38.94 → 44.28 chrF++** and copy-through falls
-from 12 to 0. See [docs/evaluation/README.md](evaluation/README.md) and
-[docs/xlit.md](xlit.md).
+native-script text unchanged. On a 200-row PHINC test the pre-pass gains
+**+7.15 chrF++** and cuts copy-through from 49 to 1, but only **97/200 outputs
+were judged acceptable** on the earlier debug test in a single-author review
+(about half remain bad). The **Check
+translation** marker is nearly silent on the shipped pipeline (recall 0.03), so
+do not describe romanized chat as solved or the marker as full coverage. See
+[docs/evaluation/README.md](evaluation/README.md) and [docs/xlit.md](xlit.md).
 
 ## Supported languages
 

@@ -70,16 +70,26 @@ disjoint samples are used: dev (tuning), validation and a locked test.
 |---|---:|---:|---:|
 | Dev (100) | 32.43 / 38.77 | **33.44 / 47.06** | 18 → 0 |
 | Validation (100) | 29.27 / 40.39 | **32.45 / 46.68** | 13 → 0 |
-| **Test (200, locked)** | **34.54 / 39.26** | **38.68 / 48.21** | **42 → 3** |
+| **Final test (200, frozen at tag)** | **31.70 / 39.16** | **35.16 / 46.28** | **49 → 1** |
 
-On the locked test the paired delta is **+4.16 BLEU [+1.38, +6.49]** and
-**+8.92 chrF++ [+6.85, +11.01]** (2,000 resamples). The test set was not used
-to change the gate. The dev and test chrF gains are close (+8.3 vs +8.9), so the
-tuning optimism is small after the protected-token fix. Quote the test.
+On the final test the paired delta is **+3.43 BLEU [+1.95, +4.98]** and
+**+7.15 chrF++ [+5.45, +8.85]** (2,000 resamples). With protected tokens
+stripped from both sides it is **+2.62 BLEU / +8.77 chrF++**, so the gain is not
+a URL-counting artefact. The sample was committed and tagged before its first
+run; quote it, not the earlier debug test.
 
 Protected tokens (URLs, emails, handles, hashtags) are restored and re-appended
-if the decoder drops them; the test keeps **204/204**, up from 177/204 before
-the fix. `TranslationConfidence` also flags a dropped protected token.
+if the decoder drops them; the final test keeps **180/183**, and the earlier
+debug test went from 177/204 to 204/204 after the fix. `TranslationConfidence`
+also flags a dropped protected token.
+
+**Quality caveat.** The pre-pass is not a quality guarantee. On the 200-row
+test, a single-author review marked **97/200 acceptable** (about half are still
+bad), and the shipped **Check translation** marker flags only 3 of the 103 bad
+rows (precision 1.00, recall 0.03). The marker is nearly silent after Xlit; the
+next step is a decoder-probability score. The labels were made with the
+reference visible and are not native-speaker adjudicated; a blinded second-rater
+sheet is in `docs/evaluation/phinc_test_label_sheet_blinded.tsv`.
 
 ### Caveats
 

@@ -15,6 +15,7 @@ Run with:
 from __future__ import annotations
 
 import csv
+import os
 import random
 import sys
 from collections import defaultdict
@@ -24,7 +25,7 @@ from sacrebleu.metrics import BLEU, CHRF
 
 BLEU = BLEU(tokenize="flores200", effective_order=True)
 CHRF = CHRF(word_order=2)
-ITERATIONS = 2000
+ITERATIONS = int(os.environ.get("BOOTSTRAP_ITERATIONS", "2000"))
 
 
 def load(path: Path) -> list[dict[str, str]]:

@@ -5,6 +5,19 @@ IndicTrans2 INT8 models used by Dsyphr. It is a **smoke benchmark**, not a
 public MT benchmark: the references were authored for this set, there is one
 reference per segment, and no native-speaker adjudication has been done.
 
+## Results at a glance
+
+| Result | N | Estimate | Caveat |
+|---|---:|---|---|
+| IndicXlit on real Hinglish | 200 | chrF++ **+7.15 [+5.45, +8.85]**, BLEU **+3.43 [+1.95, +4.98]**, copy-through 49→1, protected tokens 180/183 | Fresh test frozen at `phinc-test2-v1`, run once; one reference, no native adjudication |
+| INT8 vs FP32, FLORES | 300 | BLEU **−0.30 [−0.94, +0.46]**; chrF++ −0.17 | 50 seeded segments per direction; FP32 is a community ONNX export |
+| FLORES INT8 | 6,071 | 36.17 BLEU, 55.58 chrF++ | Full devtest; at this N the sampling interval is roughly ±0.5 BLEU |
+| IN22-Conv INT8 | 600 | 28.19 BLEU [26.02, 30.31], 47.11 chrF++ [45.40, 48.89] | Conversational; one reference per sentence |
+| Shipping-pipeline labels | 200 | **97/200 acceptable**; marker P1.00 / R0.03 | Earlier debug test; single author, unblinded; second rater pending |
+
+The chat-set numbers are directional: the romanized row has 9 authored segments.
+No reference in this document is native-speaker adjudicated.
+
 ## What was tested
 
 - Models: the bundled IndicTrans2 200M INT8 ONNX exports.
@@ -55,7 +68,7 @@ Corpus-level scores from `sacrebleu 2.6.0`:
 
 | Style | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Formal | 28 | 46.80 | 65.77 |
+| Formal | 28 | 45.55 | 65.18 |
 | Code-mixed | 15 | 25.15 | 38.35 |
 | Romanized | 9 | 3.61 | 18.76 |
 | Messy | 12 | 25.86 | 39.09 |
@@ -71,7 +84,8 @@ samples are used, all from a seeded shuffle:
 |---|---|---|
 | [`phinc_sample.tsv`](phinc_sample.tsv) | 100 | dev / tuning |
 | [`phinc_holdout.tsv`](phinc_holdout.tsv) | 100 | validation, looked at once |
-| [`phinc_test.tsv`](phinc_test.tsv) | 200 | final test, gate frozen before running |
+| [`phinc_test.tsv`](phinc_test.tsv) | 200 | debug test, used once before the protected-token fix |
+| [`phinc_test2.tsv`](phinc_test2.tsv) | 200 | fresh final test, frozen at tag `phinc-test2-v1` |
 
 **Dev/tuning (100 rows).** The short-word cutoff and English keep-list were
 iterated against this sample, so it is optimistic:
@@ -88,37 +102,59 @@ iterated against this sample, so it is optimistic:
 | Raw romanized input | 29.27 | 40.39 | 13/100 |
 | With IndicXlit pre-pass | **32.45** | **46.68** | **0/100** |
 
-**Final test (200 rows, locked).** The gate was not changed after this run:
+**Final test (200 rows, frozen at tag `phinc-test2-v1`).** The sample was
+committed and tagged before its first run; it was not used to change the gate or
+the pipeline. Rows are 400–600 of the seeded shuffle.
 
 | Pipeline | BLEU [95% CI] | chrF++ [95% CI] | Copy-through |
 |---|---:|---:|---:|
-| Raw romanized input | 34.54 [30.79, 38.39] | 39.26 [36.22, 42.35] | 42/200 |
-| With IndicXlit pre-pass | **38.68 [34.35, 43.12]** | **48.21 [45.25, 51.01]** | **3/200** |
-| **Paired delta** | **+4.16 [+1.38, +6.49]** | **+8.92 [+6.85, +11.01]** | |
+| Raw romanized input | 31.70 [27.48, 35.97] | 39.16 [35.66, 42.64] | 49/200 |
+| With IndicXlit pre-pass | **35.16 [30.65, 39.46]** | **46.28 [43.30, 49.27]** | **1/200** |
+| **Paired delta** | **+3.43 [+1.95, +4.98]** | **+7.15 [+5.45, +8.85]** | |
 
-Raw test output is in [`phinc_test_results.tsv`](phinc_test_results.tsv) and
-[`phinc_test_xlit_results.tsv`](phinc_test_xlit_results.tsv). Copy-through is
-case-insensitive; strict byte-identical copies are 36/200 before the pre-pass
-and 1/200 after. The table includes the protected-token fix below: before it,
-the same test scored 31.11 → 34.25 BLEU / 38.79 → 46.74 chrF++ with 40 → 3
-copy-through, so the fix is worth **+3.4 BLEU on both sides** mainly because
-URLs and handles now match the references. **Quote the final-test numbers externally**; the dev sample
-overstates the gain and the validation sample is a single look.
+Copy-through is case-insensitive; strict byte-identical copies are 41/200 before
+and 1/200 after. Raw output is in
+[`phinc_test2_results.tsv`](phinc_test2_results.tsv) and
+[`phinc_test2_xlit_results.tsv`](phinc_test2_xlit_results.tsv).
 
-**Segment-level view (dev).** 67 of 100 rows improve, 23 decline and 10 are
-flat. Mean sentence BLEU rises from **26.55 to 30.84**, and mean sentence chrF++
-from **36.19 to 45.35**. Corpus BLEU is flat because the declines include the
-highest-BLEU copy rows: the reference itself often keeps the romanized phrase
-or hashtag, so copying scores well while Xlit translates it. The largest
-regression is `phinc_031` (66.2 → 2.0 BLEU), where the reference keeps a hashtag
-and URL and the fluent translation drops them.
+To separate the mechanical part, [`protected_stripped.py`](protected_stripped.py)
+removes URLs, emails, handles and hashtags from **both** hypothesis and
+reference before scoring:
+
+| Final test (200) | Raw BLEU / chrF++ | Stripped BLEU / chrF++ |
+|---|---:|---:|
+| Base | 31.70 / 39.16 | 14.03 / 28.70 |
+| Xlit | 35.16 / 46.28 | 16.71 / 37.43 |
+| Paired delta | +3.43 / +7.15 | **+2.62 [+1.02, +4.22] / +8.77 [+6.68, +10.88]** |
+
+The pre-pass gain survives stripping, so it is not a URL-counting artefact.
+Use **chrF++** as the headline: BLEU is dominated by the protected tokens and
+drops by ~17 points when they are removed. Token survival is reported separately
+as **180/183** on this sample (the three misses are spacing/prefix variants, not
+lost URLs).
+
+**Provenance.** An earlier 200-row test (rows 200–400) was used once before the
+protected-token fix and then re-run after it; it is not a clean holdout. Its
+numbers are kept in the raw TSVs for audit but should not be quoted. The
+shipping-pipeline labels below are on that earlier test; the fresh test is
+unlabelled.
+
+**Segment-level view (dev, recomputed after the token fix).** 67 of 100 rows
+improve, 23 decline and 10 are flat. Mean sentence BLEU rises from **26.55 to
+30.84**, and mean sentence chrF++ from **36.19 to 45.35**. Corpus BLEU is no
+longer flat (**32.43 → 33.44**); the earlier flat reading was the pre-fix
+pipeline. The largest regression is now `phinc_051` (59.4 → 14.8 BLEU), where
+the reference is itself a partial transliteration; `phinc_076` degenerates into
+repetition. `phinc_031` is no longer the worst case: the protected-token fix
+addresses the dropped URL/hashtag.
 
 **Protected tokens.** Hashtags, `@handles` and URLs are masked into placeholders
 and restored. A decoder can still drop one, so `postprocess` re-appends any
 protected token missing from the output; a URL glued to the preceding word is
-now masked too, and a `@ `/`# ` gap is closed. On the 200-row test, protected
-tokens kept: **177/204 before the fix, 204/204 after** (both pre-pass and raw).
-The fix is also why the base score rose from 31.11 to 34.54 BLEU: the references
+now masked too, and a `@ `/`# ` gap is closed. On the earlier debug test, protected
+tokens kept: **177/204 before the fix, 204/204 after** (both pre-pass and raw);
+the fresh final test keeps 180/183. The fix is also why the debug-test base score
+rose from 31.11 to 34.54 BLEU: the references
 keep those tokens. A dropped protected token is now also a
 `TranslationConfidence` flag.
 
@@ -171,9 +207,12 @@ hashtags and common English words in Latin.
 
 The gate is a no-op on native-script input, so formal quality is unchanged
 between the two columns (the absolute formal score moved from 46.80 to 45.55
-when the protected-token fix changed URL/handle handling). The gate was tuned
-on PHINC, **not** on these 64 authored segments, but the
-romanized row has only **9 items**; its BLEU interval is wide (+6.3 to +29.4)
+when the protected-token fix changed URL/handle handling). Only one formal
+segment changed (`en_hi_13`, a URL/email case whose URL moved to the end); it is
+arguably a messy/URL segment, not formal prose. The messy baseline is unchanged
+because it has no handles or URLs. The gate was tuned on PHINC, **not** on these
+64 authored segments, but the
+romanized row has only **9 items**; its BLEU interval is wide (+6.47 to +30.19)
 and it should not be a headline. The pre-pass is implemented in the app;
 [docs/xlit.md](../xlit.md) records the model, the gate and the remaining
 device-test steps.
@@ -188,40 +227,36 @@ preservation, so its overall numbers are not directly comparable to the 60-set.
 
 ## FLORES-200 (standard benchmark)
 
-FLORES-200 devtest (CC-BY-SA 4.0) is the stable, public benchmark. One hundred
-segments per direction are sampled with a fixed seed (`random.Random(42)`) from
-the 1,012 devtest sentences, using the same indices for every pair. FLORES
-devtest is grouped by document, so the earlier first-N selection over-sampled a
-few documents; the seeded sample replaces it. Input and output are committed as
-[`flores_eval.tsv`](flores_eval.tsv) and [`flores_int8.tsv`](flores_int8.tsv).
+FLORES-200 devtest (CC-BY-SA 4.0) is the stable, public benchmark. The **full
+devtest** is run: 1,012 segments per direction, 6,071 rows total (one direction
+has 1,011 after an empty line is dropped). Input and output are committed as
+[`flores_full.tsv`](flores_full.tsv) and
+[`flores_full_int8.tsv`](flores_full_int8.tsv).
 
-| Direction | N | BLEU [95% CI] | chrF++ [95% CI] |
+| Direction | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Hindi → English | 100 | 44.69 [41.25, 48.14] | 65.66 [63.25, 68.32] |
-| English → Hindi | 100 | 37.69 [34.20, 41.21] | 55.11 [52.14, 58.23] |
-| Bengali → English | 100 | 41.92 [38.06, 45.72] | 62.59 [60.06, 65.13] |
-| Tamil → English | 100 | 36.37 [32.81, 39.93] | 58.29 [55.90, 60.79] |
-| Hindi → Bengali | 100 | 32.87 [29.65, 35.92] | 45.91 [43.34, 48.63] |
-| Tamil → Hindi | 100 | 25.39 [22.72, 28.10] | 44.15 [41.71, 46.63] |
-| **All** | **600** | **36.05 [34.62, 37.49]** | **55.41 [54.19, 56.63]** |
+| Hindi → English | 1,012 | 45.02 | 65.30 |
+| English → Hindi | 1,011 | 40.99 | 57.88 |
+| Bengali → English | 1,012 | 38.58 | 60.48 |
+| Tamil → English | 1,012 | 36.68 | 58.48 |
+| Hindi → Bengali | 1,012 | 30.66 | 44.98 |
+| Tamil → Hindi | 1,012 | 27.22 | 45.50 |
+| **All** | **6,071** | **36.17** | **55.58** |
 
-The intervals are percentile bootstraps over segments (2,000 resamples); they show
-why reseeding matters: English → Hindi alone moved from 47.45 to 37.69 BLEU
-between two 100-segment samples with no model change. The earlier
-first-100-per-direction run scored 38.95 / 57.70; that difference is document
-sampling, not a model change.
+The seeded 100-per-direction sample scored 36.05 / 55.41, so the sample was
+representative to about half a BLEU. The earlier first-100-per-direction run
+scored 38.95 / 57.70; that difference was document sampling, which the full set
+removes. Bootstrapping all 6,071 rows at 2,000 resamples is impractical with
+sacrebleu (~0.5 s per corpus rescore); the seeded sample's 2,000-resample
+interval (±1.4 BLEU at n=600) scales to roughly ±0.45 at this size.
 
 FLORES is formal, edited web text, so these numbers are much higher than chat
 and IN22-Conv. They are not a claim about chat quality; they are the reference
 point for precision changes.
 
-The full 1,012 per direction would tighten these intervals further, but the
-shipped engine decodes one sentence at a time (~2 s per segment); the 100-per-
-direction sample plus bootstrap is the practical control for this repo. A
-batched runner is the next step if absolute FLORES scores become a release
-gate. The published IndicTrans2 FLORES numbers are not directly comparable:
-they use the full devtest, the original PyTorch checkpoint and their own
-decoding and preprocessing; compare deltas, not absolute scores.
+The published IndicTrans2 FLORES numbers are not directly comparable: those use
+the original PyTorch checkpoint and their own decoding and preprocessing;
+compare deltas, not absolute scores.
 
 ### INT8 vs FP32
 
@@ -354,7 +389,11 @@ has higher recall but lower precision and was not shipped.
 **Shipping-pipeline check (200-row test, Xlit output).** The same 200-row test
 was labelled on the output the app actually ships: **97/200 acceptable** under
 the rubric in [`phinc_test_label_sheet.md`](phinc_test_label_sheet.md)
-(single author, not native-speaker adjudicated). The shipped marker flags only
+(single author, reference visible, not shuffled; not native-speaker
+adjudicated). See
+[`phinc_test_label_sheet_blinded.tsv`](phinc_test_label_sheet_blinded.tsv) for
+the second-rater sheet and [`kappa.py`](kappa.py) for agreement. The shipped
+marker flags only
 3 of the 103 bad rows (**precision 1.00, recall 0.03**). After Xlit, the copy
 rule almost never fires, so the marker is nearly silent; a decoder-probability
 score is the next step. The Bengali/Tamil rows especially need a native
