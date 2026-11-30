@@ -93,6 +93,7 @@ class HomeViewModel(
     private var rawContacts: List<ContactSummaryDto> = emptyList()
     private val translated = HashMap<String, String>()
     private var translationJob: Job? = null
+    private var languageReady = false
 
     init {
         viewModelScope.launch {
@@ -128,6 +129,7 @@ class HomeViewModel(
                 ?.let(TranslationLanguage::fromFlores)
                 ?: TranslationLanguage.HINDI
             _uiState.update { it.copy(currentLanguage = language) }
+            languageReady = true
             refresh()
         }
         observeChanges()
@@ -202,6 +204,7 @@ class HomeViewModel(
     }
 
     private fun scheduleTranslations() {
+        if (!languageReady) return
         val language = _uiState.value.currentLanguage
         if (language == TranslationLanguage.ENGLISH) return
         if (translationJob?.isActive == true) return

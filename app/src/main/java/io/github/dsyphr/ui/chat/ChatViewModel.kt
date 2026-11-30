@@ -107,6 +107,7 @@ class ChatViewModel(
     private var loadingOlder = false
     private var translationJob: Job? = null
     private var chatEnsured = false
+    private var languageReady = false
 
     init {
         viewModelScope.launch {
@@ -148,6 +149,8 @@ class ChatViewModel(
                 ?.let(TranslationLanguage::fromFlores)
                 ?: TranslationLanguage.HINDI
             applyLanguage(language, force = true)
+            languageReady = true
+            scheduleTranslations()
             chatEnsured = runCatching {
                 chatRepository.ensureChat(currentUserId, otherUser.uid)
             }.onFailure {
@@ -348,6 +351,7 @@ class ChatViewModel(
     }
 
     private fun scheduleTranslations() {
+        if (!languageReady) return
         val language = _uiState.value.currentLanguage
         if (language == TranslationLanguage.ENGLISH) return
         if (translationJob?.isActive == true) return

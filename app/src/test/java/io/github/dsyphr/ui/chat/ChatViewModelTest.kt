@@ -138,6 +138,8 @@ private class FakeProfileSource(var profile: ProfileDto?) : ChatProfileSource {
 }
 
 private class FakeTranslationProvider : TranslationProvider {
+    var batchCalls = 0
+
     override suspend fun translate(text: String, from: TranslationLanguage, to: TranslationLanguage): Result<String> =
         Result.success("$text->${to.flores}")
 
@@ -145,7 +147,10 @@ private class FakeTranslationProvider : TranslationProvider {
         texts: List<String>,
         from: TranslationLanguage,
         to: TranslationLanguage,
-    ): List<Result<String>> = texts.map { Result.success("$it->${to.flores}") }
+    ): List<Result<String>> {
+        batchCalls += 1
+        return texts.map { Result.success("$it->${to.flores}") }
+    }
 
     override fun batchProgressFlow(): StateFlow<BatchProgress> = MutableStateFlow(BatchProgress(0, 0, false))
 
@@ -163,13 +168,14 @@ class ChatViewModelTest {
         language: String = "tam_Taml",
         repository: FakeChatRepository = FakeChatRepository(messages),
         safety: FakeSafety = FakeSafety(),
+        translations: FakeTranslationProvider = FakeTranslationProvider(),
     ) = ChatViewModel(
         chatId = "chat",
         currentUserId = ME,
         otherUser = otherUser,
         chatRepository = repository,
         profileSource = FakeProfileSource(ProfileDto(ME, "Me", language)),
-        translations = FakeTranslationProvider(),
+        translations = translations,
         safetyRepository = safety,
     )
 
@@ -264,6 +270,21 @@ class ChatViewModelTest {
                 it.id == "2" && it.message == "live->tam_Taml"
             },
         )
+    }
+
+    @Test
+    fun englishProfileDoesNotTranslateIncomingMessages() = runTest(mainDispatcherRule.testDispatcher) {
+        val translations = FakeTranslationProvider()
+        val repository = FakeChatRepository(listOf(dto("1", OTHER, "hello")))
+        val vm = viewModel(
+            language = "eng_Latn",
+            repository = repository,
+            translations = translations,
+        )
+        advanceUntilIdle()
+
+        assertEquals(0, translations.batchCalls)
+        assertEquals("hello", vm.uiState.value.messages.single().message)
     }
 
     @Test
