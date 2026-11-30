@@ -16,13 +16,15 @@ migration files in order, and Run.
 2. Add it to the repository secret `SUPABASE_ACCESS_TOKEN`.
 3. Run the **Apply Supabase migrations** workflow **from `main`**.
 
-The workflow refuses to run from other branches. Re-running an old branch can
+The workflow only runs when dispatched from `main`. Re-running an old branch can
 reapply stale SQL (this previously restored a signup trigger that referenced the
 removed `profiles.email` column and broke new signups). Treat applied migrations
 as immutable: add a new file instead of editing one that has run.
 
-The token needs database write access; revoke it after the migration. The
-workflow calls the Management API and does not need the database password.
+The token needs database write access. Keep it as a dedicated CI secret and
+rotate it if it is exposed; do not revoke it after every run, or the workflow
+will fail with `401 Invalid access token`. The workflow calls the Management API
+and does not need the database password.
 
 **Option C — CLI:**
 

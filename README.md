@@ -298,8 +298,9 @@ live in `ui/theme/` and `ui/components/`; motion and accessibility rules are in
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `translation-ci.yml` | push / PR | Translation tests, 44 app tests, chat APK |
-| `quality.yml` | push / PR | Spotless/ktlint formatting and Android Lint |
+| `translation-ci.yml` | push / PR | Core + translation-android + app tests, debug APK; docs-only changes skip the build |
+| `quality.yml` | push / PR | Spotless/ktlint, Android Lint, migration replay lint, Python compile |
+| `onnx-parity.yml` | manual | Real INT8 ONNX parity tests with cached bundles |
 | `export-models.yml` | manual | Exports, quantises, benchmarks and publishes ONNX bundles |
 | `release.yml` | manual, `main` only | Signed full + slim APKs, AAB, model checks, `latest.json`, checksums, GitHub Release |
 | `supabase-migrate.yml` | manual, `main` only | Applies migrations via the Management API |

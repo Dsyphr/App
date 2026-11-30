@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Apply the hosted Supabase Auth rate limits used by Dsyphr.
 
-The values are deliberately conservative enough to protect Resend, Auth email
-delivery and the database during a launch, while still allowing normal use.
-They do not touch SMTP credentials, so the Resend key stays in the dashboard.
+The values are deliberately conservative enough to protect Auth and the
+database during a launch, while still allowing normal use. They do not touch
+SMTP or email-provider settings; the Email provider stays disabled.
 
 Usage:
     SUPABASE_ACCESS_TOKEN=... python3 tools/apply_supabase_rate_limits.py

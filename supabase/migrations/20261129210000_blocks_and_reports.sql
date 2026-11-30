@@ -114,7 +114,11 @@ create trigger messages_block_guard
     before insert on public.messages
     for each row execute function public.guard_message_blocks();
 
-create or replace function public.get_contacts()
+-- A preview replay can start from the 6-column init version of this RPC, and
+-- Postgres cannot change a returns-table type with `create or replace`.
+drop function if exists public.get_contacts();
+
+create function public.get_contacts()
 returns table (
     contact_id      uuid,
     username        text,

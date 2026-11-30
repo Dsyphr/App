@@ -294,8 +294,12 @@ IT2_MODEL_DIR=/path/to/models ./gradlew :app:assembleRelease \
 
 CI:
 
-- `translation-ci.yml` — tokenizer/preprocessor tests, app tests, debug APK.
-- `quality.yml` — Spotless/ktlint and Android Lint.
+- `translation-ci.yml` — tokenizer/preprocessor, translation-android and app
+  tests, debug APK. Docs-only changes skip the build; `feat/**` pushes do not
+  duplicate the PR run.
+- `quality.yml` — Spotless/ktlint, Android Lint, migration replay lint and a
+  Python compile check. Docs-only changes skip the Gradle jobs.
+- `onnx-parity.yml` — manual real ONNX parity run with cached INT8 bundles.
 - CodeQL default setup — required on `main`.
 - `release.yml` — signed APK/AAB, model verification, checksums, GitHub release.
 - Website: `npm run lint` for HTML/CSS plus lychee links/fragments.

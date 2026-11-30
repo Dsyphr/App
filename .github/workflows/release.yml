@@ -68,7 +68,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-          cache: gradle
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
@@ -140,6 +139,12 @@ jobs:
           printf '%s' "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/dsyphr-release.jks"
           chmod 600 "$RUNNER_TEMP/dsyphr-release.jks"
 
+      - name: Cache INT8 model bundles
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/it2-models
+          key: it2-int8-${{ hashFiles('translation-android/src/main/assets/it2/manifest.json') }}
+
       - name: Download INT8 model bundles
         run: |
           set -euo pipefail
@@ -148,8 +153,8 @@ jobs:
           indic="https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/indic-en"
           enindic="https://huggingface.co/animeshpthk/dsyphr-indictrans2-mobile/resolve/main/en-indic"
           for file in encoder_model.onnx encoder_model.onnx.data decoder_model.onnx decoder_with_past_model.onnx decoder_shared.onnx.data; do
-            curl -fL --retry 3 --retry-delay 2 -o "$root/indic-en/$file" "$indic/$file"
-            curl -fL --retry 3 --retry-delay 2 -o "$root/en-indic/$file" "$enindic/$file"
+            [ -s "$root/indic-en/$file" ] || curl -fL --retry 3 --retry-delay 2 -o "$root/indic-en/$file" "$indic/$file"
+            [ -s "$root/en-indic/$file" ] || curl -fL --retry 3 --retry-delay 2 -o "$root/en-indic/$file" "$enindic/$file"
           done
 
       - name: Verify model bundles
