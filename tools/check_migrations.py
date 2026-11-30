@@ -39,13 +39,13 @@ def main() -> int:
             name = name.lower()
             current = signature(columns)
             previous = defined.get(name)
-            # A preview branch can start from an older schema than the latest
-            # migration, so `create or replace` is unsafe for any function that
-            # already exists in the history. Require an explicit drop.
-            if previous is not None and name not in dropped:
+            # A preview branch can start from production, so any
+            # `create or replace` on a returns-table function is unsafe even if
+            # this is the first definition in the history. Require a drop.
+            if replace and name not in dropped:
                 errors.append(
-                    f"{path.name}: public.{name}() is redefined without "
-                    f"`drop function if exists public.{name};`"
+                    f"{path.name}: public.{name}() uses `create or replace` "
+                    f"without `drop function if exists public.{name};`"
                 )
             defined[name] = current
     if errors:
