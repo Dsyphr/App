@@ -310,7 +310,9 @@ Rules:
   safety flows.
 - Do not delete or weaken tests to make CI pass.
 - New user-facing behaviour needs a CHANGELOG entry.
-- All required checks must pass before merge; never use `--admin` to bypass.
+- Required checks on `main`: **Build app + translation modules**, **Spotless
+  style**, **Android Lint**, **Migration replay lint** and **CodeQL**. All must
+  pass before merge; never use `--admin` to bypass.
 - After merging, delete the branch.
 
 ---
