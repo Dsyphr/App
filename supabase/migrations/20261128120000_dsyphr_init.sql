@@ -152,7 +152,12 @@ create index if not exists device_tokens_user_idx on public.device_tokens (user_
 
 -- Returns the caller's contacts with the newest message in the deterministic
 -- DM chat. `security invoker` keeps the query subject to RLS.
-create or replace function public.get_contacts()
+--
+-- A preview branch can start from a later schema that already has the
+-- 7-column version, so drop it before creating this one.
+drop function if exists public.get_contacts();
+
+create function public.get_contacts()
 returns table (
     contact_id      uuid,
     username        text,
