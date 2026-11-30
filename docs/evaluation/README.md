@@ -10,23 +10,24 @@ reference per segment, and no native-speaker adjudication has been done.
 - Models: the bundled IndicTrans2 200M INT8 ONNX exports.
 - Code path: the app's `IndicPreprocessor`, tokenizers and `IndicTransEngine`.
 - Indic→Indic uses the app's English pivot, making two model calls.
-- Test set: 60 short chat segments across six directions:
+- Test set: 64 short chat segments across six directions:
   - Hindi → English
   - English → Hindi
   - Bengali → English
   - Tamil → English
-  - Hindi → Bengali (Indic↔Indic via English pivot)
-  - Tamil → Hindi (Indic↔Indic via English pivot)
+  - Hindi → Bengali (Indic→Indic via English pivot)
+  - Tamil → Hindi (Indic→Indic via English pivot)
 
 Styles:
 
 - `formal` — grammatical native-script sentences
 - `code_mixed` — Latin/English mixed with an Indic language
 - `romanized` — Indic language written in Latin script
-- `messy` — abbreviations, typos, emoji, numbers and chat punctuation
+- `messy` — abbreviations, typos, emoji, numbers, URLs, emails and chat punctuation
 
-The dataset is in [`chat_eval.tsv`](chat_eval.tsv). Raw output is in
-[`results.tsv`](results.tsv).
+The dataset is in [`chat_eval.tsv`](chat_eval.tsv). Current raw output is in
+[`results.tsv`](results.tsv). The pre-preprocessing 60-segment run is retained
+in [`results_baseline60.tsv`](results_baseline60.tsv).
 
 ## Metrics
 
@@ -36,27 +37,41 @@ Corpus-level scores from `sacrebleu 2.6.0`:
   segments would otherwise be unfairly zeroed).
 - **chrF++** with `word_order=2`.
 
+### Current set (64 segments)
+
 | Direction | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Hindi → English | 12 | 17.31 | 37.85 |
-| English → Hindi | 12 | 39.52 | 57.30 |
-| Bengali → English | 10 | 13.81 | 38.30 |
-| Tamil → English | 10 | 13.72 | 37.75 |
-| Hindi → Bengali | 8 | 34.16 | 47.61 |
-| Tamil → Hindi | 8 | 21.15 | 37.76 |
-| **All** | **60** | **24.47** | **42.99** |
+| Hindi → English | 13 | 27.01 | 44.93 |
+| English → Hindi | 13 | 47.74 | 61.30 |
+| Bengali → English | 10 | 14.28 | 38.78 |
+| Tamil → English | 10 | 14.16 | 38.26 |
+| Hindi → Bengali | 9 | 43.01 | 53.12 |
+| Tamil → Hindi | 9 | 30.22 | 44.12 |
+| **All** | **64** | **32.06** | **47.32** |
 
 | Style | N | BLEU | chrF++ |
 |---|---:|---:|---:|
-| Formal | 26 | 41.58 | 63.14 |
-| Code-mixed | 14 | 17.30 | 34.30 |
+| Formal | 28 | 46.80 | 65.77 |
+| Code-mixed | 15 | 25.15 | 38.35 |
 | Romanized | 9 | 3.61 | 18.76 |
-| Messy | 11 | 12.21 | 29.31 |
+| Messy | 12 | 25.86 | 39.09 |
 
-The clean/messy split is the headline result: **formal text scores 41.58 BLEU /
-63.14 chrF++, while code-mixed, romanized and messy chat text averages 12.50
-BLEU / 28.86 chrF++**. Indic→Indic formal pairs can be good through the English
-pivot, but code-mixed and romanized input collapses in the pivot.
+### Preprocessing improvements
+
+The first run (60 segments, before emoji placeholders and URL/email cases)
+scored **24.47 BLEU / 42.99 chrF++**. Re-running the same 60 segments with emoji
+placeholders scored **25.60 / 43.65**; messy chat rose from **12.21 / 29.31** to
+**17.38 / 33.85**. The current 64-segment set additionally covers URL/email
+preservation, so its overall numbers are not directly comparable to the 60-set.
+
+### Preservation checks
+
+- **Emoji: 4/4 preserved** through placeholders, including ZWJ/skin-tone
+  sequences.
+- **URLs and emails: 4/4 preserved exactly** in Hindi→English, English→Hindi,
+  Hindi→Bengali and Tamil→Hindi.
+- Exact source copies remain 2/64, but many romanized/code-mixed outputs are
+  partial copies or transliterations.
 
 ## What the errors look like
 
@@ -64,16 +79,29 @@ pivot, but code-mixed and romanized input collapses in the pivot.
 |---|---|
 | Romanized source copied or transliterated instead of translated | `main abhi busy hoon, baad me call karta hoon.` → same text; `naalai office poganum...` → Devanagari transliteration |
 | Code-mixed sentence partly untranslated | `Bro kal ki meeting 10 baje hai...` → `Bro kal ki meeting 10 is it?` |
-| Emoji and emotional content dropped | `Happy birthday 🎂🎉 tu toh bhool hi gaya mujhe 😅` → `Happy Birthday` |
 | Number/entity drift or hallucination | `budget 50k` → `50k taka`; Tamil→Hindi `अनुपू` garbage |
 | Register and word-choice shifts | `meeting` → `बैठक`, `traffic` → `यातायात`, duplicated `चुका चुका` |
 | Tokenisation/punctuation artefacts | `I 'm`, `I 'll`, `9: 30` |
 | Pivot failure in Indic→Indic | Hindi→Bengali code-mixed keeps romanized Hindi; Tamil→Hindi romanized input is transliterated, not translated |
 
-Only **2/60** hypotheses were exact source copies, but many romanized and
-code-mixed outputs were partial copies or transliterations. All **4/4** emoji
-references lost their emoji. Formal sentences generally preserve meaning,
-numbers and named entities.
+Emoji and URL/email placeholders now survive the pipeline; they no longer
+contribute garbage to the model input. The remaining failures are mostly
+lexical/script normalization, not placeholder handling.
+
+## Low-confidence marking
+
+The chat UI marks a translated incoming message with **“Check translation”**
+when a lightweight post-translation check fires:
+
+- the output is an exact copy of the English pivot
+- the target is Indic but more than 25% of output letters are Latin
+  (excluding URLs/emails)
+- the output length is below 35% or above 300% of the source
+
+This is a heuristic warning, not a model probability. It deliberately catches
+romanized/code-mixed and untranslated outputs; it can false-positive on a
+legitimate brand name or short reply. A decoder-probability confidence score is
+a later improvement.
 
 ## Interpretation
 

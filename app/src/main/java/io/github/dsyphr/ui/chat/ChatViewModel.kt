@@ -100,6 +100,7 @@ class ChatViewModel(
 
     private val raw = LinkedHashMap<String, MessageDto>()
     private val translated = HashMap<String, String>()
+    private val lowConfidence = HashMap<String, Boolean>()
     private val readRequests = Channel<Unit>(Channel.CONFLATED)
 
     private var currentUsername = "You"
@@ -291,6 +292,7 @@ class ChatViewModel(
                 val previous = raw.put(dto.id, dto)
                 if (previous?.engBody != dto.engBody) {
                     translated.remove(dto.id)
+                    lowConfidence.remove(dto.id)
                 }
                 if (dto.senderId != currentUserId && dto.readAt == null) {
                     readRequests.trySend(Unit)
@@ -314,7 +316,10 @@ class ChatViewModel(
         }
         translationJob?.cancel()
         translationJob = null
-        if (previous != language) translated.clear()
+        if (previous != language) {
+            translated.clear()
+            lowConfidence.clear()
+        }
         _uiState.update { it.copy(currentLanguage = language) }
         refresh()
     }
@@ -344,6 +349,7 @@ class ChatViewModel(
                     pivotMessage = dto.engBody,
                     id = dto.id,
                     read = dto.readAt != null,
+                    lowConfidence = lowConfidence[dto.id] == true,
                 )
             }
         _uiState.update { it.copy(messages = items) }
@@ -377,6 +383,11 @@ class ChatViewModel(
                     results.forEachIndexed { index, result ->
                         result.onSuccess { value ->
                             translated[pending[index].id] = value
+                            lowConfidence[pending[index].id] = TranslationConfidence.isLow(
+                                source = pending[index].engBody.orEmpty(),
+                                output = value,
+                                target = language,
+                            )
                             anyTranslated = true
                         }
                     }

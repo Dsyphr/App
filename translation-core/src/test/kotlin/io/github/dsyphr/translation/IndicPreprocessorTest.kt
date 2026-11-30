@@ -60,6 +60,39 @@ class IndicPreprocessorTest {
     }
 
     @Test
+    fun emojiPlaceholdersAreRestored() {
+        val pre = IndicPreprocessor()
+        val preprocessed = pre.preprocess("Happy birthday 🎂🎉", "eng_Latn", "hin_Deva")
+        assertTrue(preprocessed.body.contains("ID"))
+        val restored = pre.postprocess(preprocessed.body, "hin_Deva", preprocessed.placeholders)
+        assertTrue(restored.contains("🎂🎉"))
+    }
+
+    @Test
+    fun emailPlaceholdersAreRestored() {
+        val pre = IndicPreprocessor()
+        val preprocessed = pre.preprocess(
+            "Mail test@example.com or open https://example.com/docs.",
+            "eng_Latn",
+            "hin_Deva",
+        )
+        val restored = pre.postprocess(preprocessed.body, "hin_Deva", preprocessed.placeholders)
+        assertTrue(restored.contains("test@example.com"))
+        assertTrue(restored.contains("https://example.com/docs"))
+    }
+
+    @Test
+    fun transliteratedPlaceholderIsRestored() {
+        val pre = IndicPreprocessor()
+        val placeholders = mapOf(
+            "<ID1>" to "https://example.com/x",
+            "<আইডি1>" to "https://example.com/x",
+        )
+        val restored = pre.postprocess("<আইডি1>", "ben_Beng", placeholders)
+        assertTrue(restored.contains("https://example.com/x"))
+    }
+
+    @Test
     fun roundTripKeepsHindiText() {
         val pre = IndicPreprocessor()
         val preprocessed = pre.preprocess("यह एक परीक्षण है।", "hin_Deva", "eng_Latn")
