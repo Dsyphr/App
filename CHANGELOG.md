@@ -11,9 +11,9 @@ versioning for release tags; Android `versionCode` is derived as
 - Transliterate romanized Indic input on-device with the bundled IndicXlit INT8
   model before translation. URLs, emails, handles, hashtags and common English
   words stay intact. Native-script text is unchanged.
-- On a locked 200-row PHINC test set the pre-pass gains **+4.16 BLEU
-  [+1.38, +6.49] / +8.92 chrF++ [+6.85, +11.01]**, cuts copy-through from
-  42 to 3, and keeps 204/204 protected tokens. The synthetic chat set's 9
+- On a frozen 200-row PHINC test set the pre-pass gains **+3.43 BLEU
+  [+1.95, +4.98] / +7.15 chrF++ [+5.45, +8.85]**, cuts copy-through from
+  49 to 1, and keeps 180/183 protected tokens. The synthetic chat set's 9
   romanized segments improve from 3.61 to 22.05 BLEU, but that row is too small
   to headline.
 - Add PHINC (dev/validation/test), FLORES-200, IN22-Conv and Dakshina
