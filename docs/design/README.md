@@ -37,20 +37,23 @@ dark text and the same violet/fuchsia brand. System is the default.
 | 5 | Add contact, auth insets and legal footer | `demo/add-contact.png` |
 | 6 | First-run onboarding + 18+ gate | `demo/onboarding-welcome.png`, `demo/onboarding-age.png` |
 | 7 | Light mode + appearance picker | `demo/onboarding-light.png` |
+| 8 | Romanized caveat, View original, diagnostics and Back/IME | `demo/chat-romanized.png`, `demo/settings.png` |
 
 `before/` contains the original captures.
 
 ## Demo screenshots
 
 `demo/` holds the seeded marketing set, cropped to remove the status bar:
-home, both chat variants, language picker, settings, add contact, login,
-first-run onboarding and a light-mode capture. See `demo/README.md` for the demo
-profiles and capture notes.
+home, native and romanized chat variants, language picker, settings/legal,
+add contact, login, first-run onboarding and a light-mode capture. See
+`demo/README.md` for the demo build, profiles and capture notes.
 
 ## Accessibility and motion
 
 - Rows have a 56dp minimum target and button role.
-- Chat bubbles expose sender, translation and read state, plus a dynamic original/translated long-press action.
+- Chat bubbles expose sender, translation and read state, plus long-press and
+  explicit **View original** / **View translation** actions. Romanized-source
+  translations announce the accuracy caveat.
 - Message content animates size when toggling original/translation.
 - Chat search expands/collapses with fade + vertical expansion.
 - Loading states are centered; list item animations are gated until initial content settles.

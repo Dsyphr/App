@@ -31,7 +31,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import io.github.dsyphr.DsyphrApplication
-import io.github.dsyphr.data.SupabaseProvider
 import io.github.dsyphr.enums.ReadStatus
 import io.github.dsyphr.screens.home.components.ChatSearchBar
 import io.github.dsyphr.screens.home.components.ContactListItem
@@ -46,9 +45,9 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(onContactClick: (String, String) -> Unit = { _, _ -> }, navController: NavController, uid: String?) {
-    val userId = uid ?: SupabaseProvider.currentUserId().orEmpty()
     val context = LocalContext.current
     val app = context.applicationContext as DsyphrApplication
+    val userId = uid ?: app.container.currentUserId.orEmpty()
     val factory = remember(userId) {
         HomeViewModel.factory(app.container, userId)
     }

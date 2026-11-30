@@ -82,12 +82,19 @@ There is no per-user login quota to manage beyond Supabase's token buckets.
 - `send-push` keeps tokens on 429/5xx (transient) and deletes only 400/404/410
   responses (invalid/unregistered).
 
-### Hugging Face
+### Model and APK delivery
 
-Model bundles are downloaded from the Hugging Face CDN and are resumable and
-SHA-256 verified. A launch spike can produce a lot of egress. Monitor download
-failures/429s; if they appear, mirror the bundles to a CDN or object store and
-update the manifest.
+Release APKs bundle both IndicTrans2 directions and the IndicXlit model, so a
+normal install does not download model files. The launch egress is the signed
+APK from GitHub Releases (`releases/latest/download/Dsyphr.apk`); the slim
+update APK is used only when the device already has the matching model version.
+
+Development builds without bundled assets can still download model bundles from
+the Hugging Face CDN; those downloads are resumable and SHA-256 verified. The
+export pipeline may also upload bundles to Hugging Face. Monitor download
+failures/429s for that development path, and if release egress becomes a
+constraint, mirror the signed APK to an object store and update `latest.json`
+without changing the manifest hashes.
 
 ## 429 handling
 

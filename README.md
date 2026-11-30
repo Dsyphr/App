@@ -23,9 +23,9 @@ text is not sent to a translation API.
 
 ## Screens
 
-| Home | Translated chat | Language picker |
-|:--:|:--:|:--:|
-| <img src="docs/design/demo/home.png" width="250" alt="Home with six conversations"> | <img src="docs/design/demo/chat.png" width="250" alt="Malayalam chat translated into Hindi"> | <img src="docs/design/demo/languages.png" width="250" alt="Searchable language picker"> |
+| Home | Translated chat | Romanized chat | Language picker |
+|:--:|:--:|:--:|:--:|
+| <img src="docs/design/demo/home.png" width="220" alt="Home with six conversations"> | <img src="docs/design/demo/chat.png" width="220" alt="Malayalam chat translated into Hindi, with View original links"> | <img src="docs/design/demo/chat-romanized.png" width="220" alt="Romanized Tamil chat with a may-be-less-accurate note and View original links"> | <img src="docs/design/demo/languages.png" width="220" alt="Searchable language picker"> |
 
 More screens — settings, add contact, sign in and the onboarding flow — are in
 [`docs/design/demo/`](docs/design/demo/).
@@ -40,8 +40,9 @@ More screens — settings, add contact, sign in and the onboarding flow — are 
 4. Requires Android 8.0+ on `arm64-v8a` or `x86_64`, and about 1.1 GB free for
    installation plus model setup.
 
-The APK is about 550 MB because both translation directions are bundled. The first
-translation copies about 516 MB into app storage; after that everything is
+The APK is about 560 MB because both translation directions and the IndicXlit
+model are bundled. The first translation copies about 516 MB of IndicTrans2
+models plus 13 MB of IndicXlit into app storage; after that everything is
 offline. The APK is signed with the Dsyphr upload key. No Play Store account is needed.
 FCM push and the native Credential Manager account picker use Google Play
 services; without them, the browser OAuth fallback is used.
@@ -79,9 +80,10 @@ installs receive a slim update APK and keep the models already on the phone.
 - IndicTrans2 200M distilled, INT8 ONNX, running through ONNX Runtime Android.
 - Any Indic↔Indic pair pivots through English; English↔Indic uses one direction
   model at a time.
-- Both INT8 model directions ship inside the release APK. First use copies them
-  into app-private storage; translation is offline from then on. Debug builds
-  can fall back to resumable, SHA-256-verified downloads from Hugging Face.
+- Both IndicTrans2 INT8 directions and the IndicXlit INT8 bundle ship inside the
+  release APK. First use copies them into app-private storage; translation is
+  offline from then on. Debug builds can fall back to resumable,
+  SHA-256-verified downloads from Hugging Face.
 - Batch translation with progress, an LRU cache, and background English-pivot
   writes so sending never waits for the model.
 - Romanized Indic input is transliterated on-device with bundled IndicXlit
@@ -148,8 +150,8 @@ flowchart LR
 | Module | Type | Purpose |
 |---|---|---|
 | `:app` | Android app | Chat, auth, settings, notifications, Supabase client |
-| `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, ONNX engine, downloader, cache |
-| `:translation-android` | Android library | Model manifest/state, download orchestration, `IndicTranslationManager` |
+| `:translation-core` | Kotlin/JVM | Tokenizer, Indic pre/post-processing, IndicXlit engine, ONNX engine, downloader, cache |
+| `:translation-android` | Android library | Model manifest/state, bundled installer, Xlit assets, `IndicTranslationManager` |
 
 ### Project layout
 
@@ -173,7 +175,7 @@ translation-*/     translation engine modules
 | Build | AGP 9.5.3, Gradle 9.9.3, Kotlin 2.4.21, JDK 17 |
 | SDK | compileSdk 37.2 (preview), targetSdk 36, minSdk 26 |
 | UI | Jetpack Compose, Material 3, Navigation Compose |
-| Translation | IndicTrans2 200M INT8, ONNX Runtime 1.32.0 |
+| Translation | IndicTrans2 200M INT8 + IndicXlit INT8, ONNX Runtime 1.32.0 |
 | Tokenisation | Pure-Kotlin SentencePiece BPE + Indic normalisation/transliteration |
 | Backend | Supabase Auth, Postgres, RLS, Realtime, Edge Functions |
 | Push | Firebase Cloud Messaging (the only Firebase component) |
@@ -202,11 +204,12 @@ sdkmanager --channel=3 "platforms;android-37.2" "build-tools;37.0.0"
 git clone https://github.com/Dsyphr/App.git
 cd App
 
-# App unit/integration tests (32 tests)
+# App unit/integration tests (51 tests)
 ./gradlew :app:testDebugUnitTest
 
-# Tokenizer and preprocessor tests (engine tests skip without models)
+# Tokenizer, preprocessor and Xlit gate tests (model tests skip without bundles)
 ./gradlew :translation-core:test
+./gradlew :translation-android:testDebugUnitTest
 
 # Chat app
 ./gradlew :app:assembleDebug
@@ -395,7 +398,7 @@ email verification, so no sending domain, SMTP or Resend is needed.
 | [RELEASE_SIGNING.md](RELEASE_SIGNING.md) | Keystore custody, secrets, release verification |
 | [CHANGELOG.md](CHANGELOG.md) | Release history |
 | [tools/build_update_manifest.py](tools/build_update_manifest.py) | Generates `latest.json` for in-app updates |
-| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | AI4Bharat IndicTrans2, ONNX Runtime and library notices |
+| [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) | AI4Bharat IndicTrans2, IndicXlit, wordfreq, ONNX Runtime and library notices |
 | [AGENTS.md](AGENTS.md) | Operating policy for coding agents |
 | [docs/e2ee.md](docs/e2ee.md) | End-to-end encryption design and migration plan |
 | [docs/evaluation/README.md](docs/evaluation/README.md) | Messy chat, PHINC, FLORES and Dakshina evaluation, BLEU/chrF++ and error analysis |
@@ -403,8 +406,8 @@ email verification, so no sending domain, SMTP or Resend is needed.
 
 ## Limitations
 
-- Model download is large and the first load adds 1–3 s; on-device latency is
-  roughly 0.5–2 s per short message.
+- The full APK is about 560 MB because the models are bundled; the first load
+  adds 1–3 s. On-device latency is roughly 0.5–2 s per short message.
 - INT8 quantisation is lossy; parity reports are produced by the export
   workflow.
 - Santali is not exposed yet; 32-bit ABIs are unsupported.
@@ -412,8 +415,8 @@ email verification, so no sending domain, SMTP or Resend is needed.
   cannot create an account yet; additional OAuth providers are a later change.
 - The native account picker needs Google Play services and an Android OAuth
   client. Without those, the browser OAuth flow remains the fallback.
-- The 1.0 APK must ship with the auth limits and traffic guards from
-  `docs/rate-limits.md` applied.
+- The 1.0.x APK ships with the auth limits and traffic guards from
+  `docs/rate-limits.md` applied; keep them in place for new clients.
 - Translation is automated and can make mistakes; it is not suitable for legal,
   medical or safety-critical communication.
 

@@ -177,7 +177,7 @@ Measured on the JVM (Linux, 2 ORT threads, model already loaded):
 | Bengali→English | ~80 ms |
 | Sequential batch of 5 | ~388 ms total |
 
-Measured on a Redmi Note 11 (arm64, Android 13, demo APK, INT8):
+Measured on a Redmi Note 11 (arm64, Android 13, release build, INT8):
 
 | Case | Result |
 |---|---|
@@ -192,8 +192,8 @@ Memory on the same device:
 | One direction | ~443 MB | ~273 MB |
 | Both directions | ~866 MB | ~632 MB |
 
-The first session load takes 1–3 s and hashes the downloaded files once. The
-app loads directions lazily, so an English-only reader loads no model and any
+The first session load takes 1–3 s and hashes the bundled files once. The app
+loads directions lazily, so an English-only reader loads no model and any
 Indic-language user loads both directions for reading + sending.
 
 ## Limitations
@@ -204,6 +204,8 @@ Indic-language user loads both directions for reading + sending.
   separate copy per session; expect higher RSS than the bundle size.
 - Non-Devanagari scripts need the Deva↔script transliteration path. Santali
   (Ol Chiki) is not exposed yet because it needs a dedicated table.
+- Romanized Indic input is converted with IndicXlit before MT; the output is a
+  category-level best effort, not a guarantee.
 - 32-bit ABIs are not supported by the model path; the apps ship
   `arm64-v8a`/`x86_64`.
 - The chat backend runs on Supabase (Auth, Postgres, RLS, Realtime); Firebase
@@ -211,6 +213,8 @@ Indic-language user loads both directions for reading + sending.
 
 ## Licensing
 
-IndicTrans2 is MIT (AI4Bharat, TMLR 2023). The ONNX export pipeline and the
-community INT8 conversion are MIT. Attribution is bundled in
-`translation-core/src/main/resources/it2/ATTRIBUTION.txt`.
+IndicTrans2 is MIT (AI4Bharat, TMLR 2023). IndicXlit is MIT (AI4Bharat,
+Aksharantar 2022), and its ONNX export is by `wasi-master/indicxlit-onnx`. The
+English keep-lists are derived from wordfreq (CC BY-SA 4.0). Attribution is
+bundled in `translation-core/src/main/resources/it2/ATTRIBUTION.txt` and the
+packaged `THIRD_PARTY_NOTICES.txt`.

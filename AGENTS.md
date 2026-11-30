@@ -5,7 +5,7 @@ It is deliberately opinionated: follow it unless a human explicitly overrides a
 rule for a specific task. When policy and code disagree, stop and surface the
 conflict instead of silently choosing one.
 
-Last updated: **29 November 2026**.
+Last updated: **30 November 2026**.
 
 ---
 
@@ -27,7 +27,7 @@ It is not a public launch and has no Play Store listing.
 | Auth | Google OAuth only, consent screen in **Testing** |
 | Backend | Supabase Free (Auth, Postgres, RLS, Realtime, Edge Functions) |
 | Push | Firebase Cloud Messaging |
-| Translation | On-device IndicTrans2 INT8 + ONNX Runtime |
+| Translation | On-device IndicTrans2 INT8 + IndicXlit INT8 + ONNX Runtime |
 | Models | Bundled in the release APK; copied to app storage on first use |
 | Age | 18+ gate before sign-in |
 | Play Store | Deferred / out of scope |
@@ -131,13 +131,15 @@ These are release blockers, not suggestions.
 | Module | Contents |
 |---|---|
 | `:app` | Compose UI, navigation, view models, repositories, FCM, Supabase client |
-| `:translation-core` | Tokenizer, preprocessor, ONNX engine, downloader, integrity checks, tokenizer assets |
-| `:translation-android` | Manifest parsing, bundled-model install, model state, `IndicTranslationManager` |
+| `:translation-core` | Tokenizer, preprocessor, IndicXlit engine, ONNX engine, downloader, integrity checks, tokenizer assets |
+| `:translation-android` | Manifest parsing, bundled-model install, Xlit assets, model state, `IndicTranslationManager` |
 
 Important paths:
 
 - `app/src/main/java/io/github/dsyphr/ui/chat/ChatViewModel.kt` — chat state,
   sending, translation, block/report.
+- `app/src/main/java/io/github/dsyphr/ui/chat/MessageSource.kt` — romanized
+  source classification for the translation caveat.
 - `app/src/main/java/io/github/dsyphr/screens/chat/ChatScreen.kt` — chat UI,
   empty state, overflow menu and dialogs.
 - `app/src/main/java/io/github/dsyphr/screens/home/SettingsScreen.kt` — profile,
@@ -152,6 +154,10 @@ Important paths:
   SHA-256 for both directions.
 - `translation-core/src/main/resources/it2/` — tokenizer assets and bundled
   third-party notices.
+- `translation-core/src/main/resources/xlit/` — English keep-lists for the
+  romanized-input gate.
+- `translation-android/src/main/assets/xlit/` — IndicXlit INT8 assets and
+  `manifest.json`.
 - `supabase/migrations/` — schema, RLS, guards and cleanup migrations.
 - `supabase/functions/` — `delete-account` and `send-push`.
 - `.github/workflows/` — translation CI, quality/CodeQL, release, migrations,
@@ -173,13 +179,18 @@ Key invariants:
 
 ### Translation flow
 
-1. Home/Chat asks `TranslationProvider.translate()` or `translateBatch()`.
-2. `IndicTranslationManager.engineFor()` calls `ModelRepository.ensure()`.
-3. If the direction is not installed, the app copies the bundled files into
+1. Home/Chat asks `TranslationProvider.translate()` or
+   `translateBatchWithConfidence()`.
+2. `IndicTranslationManager.translateInternal()` transliterates romanized Indic
+   input with the bundled IndicXlit INT8 model before the MT call.
+3. `IndicTranslationManager.engineFor()` calls `ModelRepository.ensure()`.
+4. If the direction is not installed, the app copies the bundled files into
    `filesDir/it2-models/<direction>/`, verifies size + SHA-256, then loads ONNX.
-4. Development builds without bundled assets fall back to `ModelDownloader`
+5. Development builds without bundled assets fall back to `ModelDownloader`
    (HTTPS, redirects, range resume, `.part`, SHA-256, atomic rename).
-5. Indic↔Indic pivots through English. English users need no model.
+6. Indic↔Indic pivots through English. English users need no model.
+7. Decoder log-probability/margin is diagnostics only; it must not be used as a
+   user-facing confidence badge.
 
 The release APK contains both directions. Do not reintroduce a mandatory
 first-run download.
@@ -204,16 +215,20 @@ first-run download.
 - Do not add Material dialogs that visually break Quiet Signal; use
   `DsyphrDialog` / `DsyphrBottomSheet`.
 - Preserve the 18+ gate, legal links and access-request copy.
-- Screenshots for UI changes belong in `docs/design/demo/`.
+- Keep **View original** / **View translation** on received translations, and
+  the romanized-source caveat on translations from romanized text.
+- Screenshots for UI changes belong in `docs/design/demo/`; recapture them when
+  the affected screen changes.
 
 ---
 
 ## 6. Translation, models and attribution
 
-- Model family: AI4Bharat IndicTrans2 200M distilled, INT8 ONNX, via ONNX
-  Runtime Android.
+- Model family: AI4Bharat IndicTrans2 200M distilled and IndicXlit v1.0, both
+  INT8 ONNX, via ONNX Runtime Android.
 - Release assets: `assets/it2/indic-en/` and `assets/it2/en-indic/`, five files
-  each, about 516 MB total.
+  each, about 516 MB total, plus the ~13 MB IndicXlit bundle in
+  `assets/xlit/`.
 - The bundled manifest is the source of truth for file names, sizes and hashes.
   Any model change requires updated export output, manifest hashes and release
   verification.
@@ -223,7 +238,8 @@ first-run download.
   the export/download pipeline.
 - Keep `ATTRIBUTION.txt` and `THIRD_PARTY_NOTICES.txt` in the packaged assets.
 - The public licences page is `/licenses/`; it must contain the full MIT notices
-  for AI4Bharat IndicTrans2 and ONNX Runtime.
+  for AI4Bharat IndicTrans2, AI4Bharat IndicXlit and ONNX Runtime, plus the
+  wordfreq CC BY-SA 4.0 attribution.
 - Model download fallback exists only for development builds. It must keep
   SHA-256 verification and HTTPS.
 - Slim update APKs are built without weights and are only offered when

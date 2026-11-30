@@ -86,7 +86,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             DsyphrTheme {
                 Surface {
-                    if (!SupabaseProvider.isConfigured) {
+                    if (!SupabaseProvider.isConfigured && !BuildConfig.DEMO_SCREENSHOTS) {
                         ConfigurationScreen()
                     } else {
                         AppRoot(rootViewModel)
@@ -133,9 +133,10 @@ private fun AppRoot(rootViewModel: RootViewModel) {
     val navController = rememberNavController()
     val status by rootViewModel.sessionStatus.collectAsState()
     val context = LocalContext.current
-    val updateManager = remember {
-        (context.applicationContext as DsyphrApplication).container.updateManager
+    val container = remember {
+        (context.applicationContext as DsyphrApplication).container
     }
+    val updateManager = remember { container.updateManager }
     var onboardingComplete by remember {
         mutableStateOf(OnboardingPreferences.isComplete(context))
     }
@@ -204,7 +205,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                 composable("login") { LoginScreen() }
                 composable("settings") { SettingsScreen(navController) }
                 composable("addContact") {
-                    AddContact(navController, SupabaseProvider.currentUserId())
+                    AddContact(navController, container.currentUserId)
                 }
                 composable("home") {
                     HomeScreen(
@@ -212,7 +213,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                             navController.navigate("contact/$username/$uid")
                         },
                         navController = navController,
-                        uid = SupabaseProvider.currentUserId(),
+                        uid = container.currentUserId,
                     )
                 }
                 composable(
@@ -226,7 +227,7 @@ private fun AppRoot(rootViewModel: RootViewModel) {
                     val uid = entry.arguments?.getString("uid").orEmpty()
                     ChatScreen(
                         secondUser = User(username, uid),
-                        currentUserId = SupabaseProvider.currentUserId().orEmpty(),
+                        currentUserId = container.currentUserId.orEmpty(),
                         onBack = { navController.popBackStack() },
                     )
                 }

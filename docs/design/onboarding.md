@@ -87,10 +87,11 @@ not read your Gmail, contacts or files.”
 ## Legal note
 
 This is a **self-declaration** gate for the beta, not age verification. It
-records acceptance locally. The legal review still requires a standalone DPDP
-notice, consent records/withdrawal, a grievance-officer path, and corrected
-retention/deletion wording before public 1.0. Those are tracked separately from
-the onboarding UI.
+records acceptance locally. The public legal pages now name the operator, cover
+the DPDP basis, grievance officer, retention and deletion, so those are no
+longer onboarding todos. Remaining before a broader launch: server-side consent
+records/withdrawal handling and counsel sign-off. Those are tracked separately
+from the onboarding UI.
 
 ## Screenshots
 

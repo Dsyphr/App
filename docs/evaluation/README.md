@@ -35,13 +35,15 @@ part of that gain is tuned). The small test2 shift is the better generalisation
 evidence. Keep the 9-row romanized number out of headlines.
 No reference in this document is native-speaker adjudicated. FLORES and IN22-Conv
 were run before the repetition/contraction guard; the guard only trims degenerate
-output, and those sets had none on inspection, but a re-run is pending if it
-matters for a claim.
+output, and those sets had none on inspection. No re-run is planned unless a
+published claim depends on it.
 
 ## What was tested
 
-- Models: the bundled IndicTrans2 200M INT8 ONNX exports.
-- Code path: the app's `IndicPreprocessor`, tokenizers and `IndicTransEngine`.
+- Models: the bundled IndicTrans2 200M INT8 ONNX exports, plus IndicXlit INT8
+  for the romanized/PHINC rows.
+- Code path: the app's `IndicXlitEngine`, `RomanizedText`, `IndicPreprocessor`,
+  tokenizers and `IndicTransEngine`.
 - Indic→Indic uses the app's English pivot, making two model calls.
 - Test set: 64 short chat segments across six directions:
   - Hindi → English
@@ -239,8 +241,8 @@ The gate was tuned on PHINC, **not** on these
 64 authored segments, but the
 romanized row has only **9 items**; its BLEU interval is wide (+12.56 to +42.79)
 and it should not be a headline. The pre-pass is implemented in the app;
-[docs/xlit.md](../xlit.md) records the model, the gate and the remaining
-device-test steps.
+[docs/xlit.md](../xlit.md) records the model, the gate and the device-test
+results.
 
 ### Preprocessing improvements
 
