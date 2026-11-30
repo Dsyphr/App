@@ -19,6 +19,11 @@ versioning for release tags; Android `versionCode` is derived as
 - Add PHINC (dev/validation/test), FLORES-200, IN22-Conv and Dakshina
   evaluation tooling, bootstrap intervals, and an INT8-vs-FP32 control
   (−0.30 BLEU, 95% CI −0.94 to +0.46, on 300 seeded FLORES segments).
+- Run the full 6,072-segment FLORES devtest (36.09 BLEU / 55.56 chrF++),
+  fix CSV quote handling that silently merged rows, and guard every loader
+  with an expected row count.
+- Repair contraction/time detokenisation (`I 'm`, `9: 30`) and add a
+  degenerate-repetition guard; chat base rises 31.54 → 32.43 BLEU.
 
 ## [1.0.10] — 2026-11-30
 

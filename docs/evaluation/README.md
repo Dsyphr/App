@@ -9,13 +9,29 @@ reference per segment, and no native-speaker adjudication has been done.
 
 | Result | N | Estimate | Caveat |
 |---|---:|---|---|
-| IndicXlit on real Hinglish | 200 | chrF++ **+7.13 [+5.44, +8.86]**, BLEU **+3.24 [+1.80, +4.71]**, copy-through 49→1, protected tokens 180/183 | Fresh test frozen at `phinc-test2-v1`, run once; one reference, no native adjudication |
+| IndicXlit on real Hinglish | 200 | chrF++ **+7.13 [+5.44, +8.86]**, BLEU **+3.24 [+1.80, +4.71]**, copy-through 49→1, protected tokens 180/183 | Test committed/tagged before first run, re-scored after two non-gate changes (delta moved ≤0.2); one reference, no native adjudication |
 | INT8 vs FP32, FLORES | 300 | BLEU **−0.30 [−0.94, +0.46]**; chrF++ −0.17 | 50 seeded segments per direction; FP32 is a community ONNX export |
 | FLORES INT8 | 6,072 | 36.09 BLEU [35.31, 36.85], 55.56 chrF++ [54.97, 56.15] | Full devtest, joint sentence bootstrap; run before the hygiene guard |
 | IN22-Conv INT8 | 600 | 28.19 BLEU [26.02, 30.31], 47.11 chrF++ [45.40, 48.89] | Conversational; one reference per sentence |
-| Shipping-pipeline labels | 200 | **97/200 acceptable**; marker P1.00 / R0.03 | Earlier debug test; single author, unblinded; second rater pending |
+| Shipping-pipeline labels | 200 | **97/200 acceptable**; marker P1.00 / R0.03 | Earlier debug test, v3 output; single author, unblinded |
 
-The chat-set numbers are directional: the romanized row has 9 authored segments.
+### Provenance
+
+| Table | Pipeline commit |
+|---|---|
+| Chat, dev, validation, final test | `7b3e442` (hygiene + detokenisation) |
+| 97/200 shipping labels | `4a30709` (v3, before hygiene) |
+| FLORES full | `b467664` (before hygiene) |
+| IN22-Conv, INT8 vs FP32 300 | `a12906f` (before the protected-token fix) |
+
+`phinc-test2-v1` tags the data sample, not the pipeline; it predates both later
+pipeline commits.
+
+The chat-set numbers are directional: the romanized row has 9 authored segments,
+and the chat set has become a dev set for preprocessing (formal rose 45.55 →
+47.39 and romanized 3.61 → 31.76 after fixes motivated by these same rows, so
+part of that gain is tuned). The small test2 shift is the better generalisation
+evidence. Keep the 9-row romanized number out of headlines.
 No reference in this document is native-speaker adjudicated. FLORES and IN22-Conv
 were run before the repetition/contraction guard; the guard only trims degenerate
 output, and those sets had none on inspection, but a re-run is pending if it
@@ -106,8 +122,12 @@ iterated against this sample, so it is optimistic:
 | With IndicXlit pre-pass | **33.33** | **46.97** | **0/100** |
 
 **Final test (200 rows, frozen at tag `phinc-test2-v1`).** The sample was
-committed and tagged before its first run; it was not used to change the gate or
-the pipeline. Rows are 400–600 of the seeded shuffle.
+committed and tagged before its first run; it was not used to change the gate.
+It has been re-scored after two non-gate changes (protected tokens, then
+output hygiene), and the paired delta moved from +3.43/+7.15 to
+**+3.24/+7.13** (≤0.2). Those changes were motivated by dev/chat failures
+(`phinc_076`, `I 'm`, `9: 30`), not by this sample. Rows are 400–600 of the
+seeded shuffle.
 
 | Pipeline | BLEU [95% CI] | chrF++ [95% CI] | Copy-through |
 |---|---:|---:|---:|
@@ -212,10 +232,11 @@ The gate is a no-op on native-script input, so formal quality is unchanged
 between the two columns (the absolute formal score moved from 46.80 to 45.55
 when the protected-token fix changed URL/handle handling, then recovered to
 47.39 once contraction/time detokenisation and the repetition guard landed).
-Only one formal segment changed (`en_hi_13`, a URL/email case whose URL moved to
-the end); it is arguably a messy/URL segment, not formal prose. The gate was tuned on PHINC, **not** on these
+The only URL-bearing formal segment (`en_hi_13`) moves its URL to the end; the
+detokenisation fixes touched contractions and clock times across several rows.
+The gate was tuned on PHINC, **not** on these
 64 authored segments, but the
-romanized row has only **9 items**; its BLEU interval is wide (+6.47 to +30.19)
+romanized row has only **9 items**; its BLEU interval is wide (+12.56 to +42.79)
 and it should not be a headline. The pre-pass is implemented in the app;
 [docs/xlit.md](../xlit.md) records the model, the gate and the remaining
 device-test steps.
@@ -231,8 +252,7 @@ preservation, so its overall numbers are not directly comparable to the 60-set.
 ## FLORES-200 (standard benchmark)
 
 FLORES-200 devtest (CC-BY-SA 4.0) is the stable, public benchmark. The **full
-devtest** is run: 1,012 segments per direction, 6,071 rows total (one direction
-has 1,011 after an empty line is dropped). Input and output are committed as
+devtest** is run: 1,012 segments per direction, **6,072** rows total. Input and output are committed as
 [`flores_full.tsv`](flores_full.tsv) and
 [`flores_full_int8.tsv`](flores_full_int8.tsv).
 
@@ -254,23 +274,24 @@ sacrebleu statistics and resamples sentence IDs jointly across the six
 directions (2,000 resamples); this is feasible where 2,000 full corpus rescores
 are not.
 
-**Reader bug.** An earlier pass used `csv` default quote handling and silently
-dropped English line 162 from four directions (1,011 rows). The model output was
-present; a comma followed by a quote in the sentence confused the reader. All
-evaluation scripts now use `csv.QUOTE_NONE`, and every direction has 1,012 rows.
-This was a parsing bug, not an empty translation.
+**Reader bug.** An earlier pass used `csv` default quote handling and dropped
+English line 162 from **English→Hindi** (1,011 rows). The model output was
+present; a comma followed by a quote confused the reader. Quote-bearing rows in
+other directions were also misparsed even when the row count looked right, which
+is why Hindi→Bengali moved 30.66 → 30.20 after the fix. All scripts now use
+`csv.QUOTE_NONE`; every direction has 1,012 rows. This was a parsing bug, not an
+empty translation.
 
 FLORES is formal, edited web text, so these numbers are much higher than chat
 and IN22-Conv. They are not a claim about chat quality; they are the reference
 point for precision changes.
 
-The published IndicTrans2 paper uses chrF++ as its primary metric, but its
-211M distilled models are reported mainly on IN22-Gen (Table 22), not in a
-directly comparable full-FLORES chrF++ cell. Our **55.56** is therefore not
-placed against a published number; the full-set run is what makes future
-comparisons and the internal FLORES/IN22 deltas meaningful. The original
-PyTorch pipeline also differs (preprocessing, decoding), so treat any external
-comparison as approximate.
+The paper's Table 52 reports FLORES-200 chrF++ for the 211M distilled models.
+For the four directions we can compare directly, ours are **0.6–1.4 points
+lower**: hi→en 65.36 vs 66.0, bn→en 60.51 vs 61.4, ta→en 58.51 vs 59.4, en→hi
+57.87 vs 59.3. That is consistent with ONNX/INT8 and preprocessing/decoding
+differences, not a different model. The paper's 211M size matches the exported
+200M checkpoint.
 
 ### INT8 vs FP32
 
@@ -387,7 +408,7 @@ manual-label section below is the more trustworthy precision number.
 
 With exact copies included in the label (the earlier definition), precision is
 1.00 by construction on the rows the copy rule catches: combined raw 164 rows,
-52 bad, 23 flagged, recall 0.44. That number says more about the label overlap
+52 bad, 25 flagged, recall 0.48. That number says more about the label overlap
 than about translation quality, which is why the chrF-only table is the
 primary one.
 
@@ -405,13 +426,16 @@ was labelled on the output the app actually ships: **97/200 acceptable** under
 the rubric in [`phinc_test_label_sheet.md`](phinc_test_label_sheet.md)
 (single author, reference visible, not shuffled; not native-speaker
 adjudicated). See
-[`phinc_test_label_sheet_blinded.tsv`](phinc_test_label_sheet_blinded.tsv) for
-the second-rater sheet and [`kappa.py`](kappa.py) for agreement. The shipped
+[`phinc_test_label_sheet_blinded.tsv`](phinc_test_label_sheet_blinded.tsv) for a
+blinded sheet and [`kappa.py`](kappa.py) for agreement if a second rater becomes
+available. The shipped
 marker flags only
 3 of the 103 bad rows (**precision 1.00, recall 0.03**). After Xlit, the copy
 rule almost never fires, so the marker is nearly silent; a decoder-probability
 score is the next step. The Bengali/Tamil rows especially need a native
-speaker and a second rater (the sheet and script are ready for one).
+speaker; a second rater is not available, so the number is single-author and
+should be quoted with that caveat. The blinded sheet and `kappa.py` are ready if
+one becomes available.
 
 **Manual semantic check (dev, raw).** chrF++ < 20 is a noisy label for copy-through: a
 copied romanized sentence can score well when the reference shares its words.
@@ -419,10 +443,10 @@ All 18 flagged rows plus 82 random unflagged rows were labelled
 acceptable/not acceptable by hand (single author, **not native-speaker
 adjudicated**; [`phinc_manual_labels.tsv`](phinc_manual_labels.tsv),
 [`confidence_manual.py`](confidence_manual.py)). 11/100 are acceptable. On
-this label the marker has precision **0.89** (16/18) and recall **0.18**
-(16/89): it is trustworthy when it fires, but it catches fewer than one in five
-bad translations. That is the number to quote, not the chrF-label precision of
-0.28.
+this label (made on the v3 raw output) the marker has precision **0.89**
+(17/19) and recall **0.19** (17/89): it is trustworthy when it fires, but it
+catches fewer than one in five bad translations. That is the number to quote,
+not the chrF-label precision of 0.28.
 
 The honest reading: the marker is **precise but low-recall**, especially on
 PHINC. Its
@@ -442,8 +466,9 @@ right next step.
   IN22-Conv 26.51 / 16.22 BLEU, FLORES 30.20 / 27.20. The pivot and register are
   the likely causes; do not call them promising.
 - Native-script chatter is usable; **romanized input is not** without the
-  IndicXlit pre-pass. With it, the romanized subset jumps from 3.61 to 22.05
-  BLEU, but that still trails formal text.
+  IndicXlit pre-pass. With it, the romanized subset (9 authored segments) goes
+  from 3.61 to 31.76 BLEU, but it still trails formal text and is not a
+  headline.
 - Indic→Indic quality is limited by both the pivot and the source style. A
   code-mixed Hindi message can become a transliterated Hindi string in Bengali
   output.
@@ -452,8 +477,10 @@ These numbers are useful for relative tracking and regression detection, not as
 a claim of general translation quality. Do not compare the chat or IN22 scores
 directly with published IndicTrans2 benchmarks: the domain, references, sample
 size and preprocessing are different. FLORES is the exception: the INT8-vs-FP32
-delta is a like-for-like comparison, and a full-devtest absolute score would be
-comparable once the tokenizer and decoding settings are matched.
+delta is a like-for-like comparison. Against the paper's Table 52 (211M
+distilled, FLORES chrF++), hi→en is 66.0, bn→en 61.4, ta→en 59.4 and en→hi
+59.3; ours are 65.36, 60.51, 58.51 and 57.87, i.e. 0.6–1.4 points lower. That is
+consistent with port/preprocessing differences, not a different model.
 
 ## Reproduce
 
@@ -489,6 +516,7 @@ Other evaluation tools:
 | `fast_bootstrap.py` | Sufficient-statistics bootstrap for large sets |
 | `confidence_manual.py` | Manual-label precision/recall for the confidence marker |
 | `fetch_in22.py` | Rebuild the gated IN22-Conv sample from line IDs |
+| `eval_io.py` | Shared TSV loader with row-count assertions |
 
 Re-run the quantization comparison:
 

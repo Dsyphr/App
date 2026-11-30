@@ -12,12 +12,12 @@ BASE is the raw pipeline, XLIT the pre-pass. Both are matched by id.
 """
 from __future__ import annotations
 
-import csv
 import random
 import re
 import sys
 from pathlib import Path
 
+from eval_io import load_rows
 from sacrebleu.metrics import BLEU, CHRF
 
 BLEU = BLEU(tokenize="flores200", effective_order=True)
@@ -27,8 +27,7 @@ ITERATIONS = 2000
 
 
 def load(path: Path) -> dict[str, dict[str, str]]:
-    with path.open(encoding="utf-8", newline="") as f:
-        return {r["id"]: r for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE) if r.get("hypothesis")}
+    return {r["id"]: r for r in load_rows(path)}
 
 
 def clean(text: str) -> str:

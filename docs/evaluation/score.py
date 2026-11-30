@@ -9,10 +9,11 @@ import re
 import sys
 from pathlib import Path
 
+from eval_io import load_rows
 from sacrebleu.metrics import BLEU, CHRF
 
 ROOT = Path(__file__).resolve().parent
-ROWS = list(csv.DictReader((ROOT / "results.tsv").open(), delimiter="\t", quoting=csv.QUOTE_NONE))
+ROWS = load_rows(ROOT / "results.tsv")
 
 
 def score(rows):

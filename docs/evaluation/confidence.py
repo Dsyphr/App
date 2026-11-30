@@ -20,6 +20,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from eval_io import load_rows
 from sacrebleu.metrics import CHRF
 
 ROOT = Path(__file__).resolve().parent
@@ -70,25 +71,20 @@ def is_romanized(text: str) -> bool:
 
 
 def load(path: Path, dataset: str, pipeline: str) -> list[Row]:
-    rows = []
-    with path.open(encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-            if not r.get("hypothesis"):
-                continue
-            rows.append(
-                Row(
-                    dataset=dataset,
-                    pipeline=pipeline,
-                    id=r["id"],
-                    src=r["src"],
-                    tgt=r["tgt"],
-                    source=r["source"],
-                    reference=r["reference"],
-                    hypothesis=r["hypothesis"],
-                    romanized=is_romanized(r["source"]),
-                )
-            )
-    return rows
+    return [
+        Row(
+            dataset=dataset,
+            pipeline=pipeline,
+            id=r["id"],
+            src=r["src"],
+            tgt=r["tgt"],
+            source=r["source"],
+            reference=r["reference"],
+            hypothesis=r["hypothesis"],
+            romanized=is_romanized(r["source"]),
+        )
+        for r in load_rows(path)
+    ]
 
 
 def letters(text: str) -> int:

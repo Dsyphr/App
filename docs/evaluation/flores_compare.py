@@ -9,12 +9,12 @@ Run:
 """
 from __future__ import annotations
 
-import csv
 import random
 import sys
 from collections import defaultdict
 from pathlib import Path
 
+from eval_io import load_rows
 from sacrebleu.metrics import BLEU, CHRF
 
 BLEU = BLEU(tokenize="flores200", effective_order=True)
@@ -31,8 +31,7 @@ PAIR_NAMES = {
 
 
 def load(path: Path) -> dict[str, dict[str, str]]:
-    with path.open(encoding="utf-8", newline="") as f:
-        return {r["id"]: r for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)}
+    return {r["id"]: r for r in load_rows(path)}
 
 
 def score(rows: list[dict[str, str]]) -> tuple[float, float]:

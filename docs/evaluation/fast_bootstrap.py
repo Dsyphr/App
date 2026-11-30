@@ -13,13 +13,13 @@ resampled jointly across all six directions when `--group none` is used.
 """
 from __future__ import annotations
 
-import csv
 import os
 import random
 import sys
 from collections import defaultdict
 from pathlib import Path
 
+from eval_io import load_rows
 from sacrebleu.metrics import BLEU, CHRF
 
 BLEU = BLEU(tokenize="flores200", effective_order=True)
@@ -28,11 +28,7 @@ ITERATIONS = int(os.environ.get("BOOTSTRAP_ITERATIONS", "2000"))
 
 
 def load(path: Path) -> list[dict[str, str]]:
-    with path.open(encoding="utf-8", newline="") as f:
-        return [
-            r for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
-            if r.get("hypothesis")
-        ]
+    return load_rows(path)
 
 
 def segment_stats(rows: list[dict[str, str]], metric):
