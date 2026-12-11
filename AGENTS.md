@@ -316,7 +316,9 @@ CI:
 - `quality.yml` — Spotless/ktlint, Android Lint, migration replay lint and a
   Python compile check. Docs-only changes skip the Gradle jobs.
 - `onnx-parity.yml` — manual real ONNX parity run with cached INT8 bundles.
-- CodeQL default setup — required on `main`.
+- CodeQL default setup — required on `main`. Keep Kotlin below the extractor’s
+  supported ceiling (currently `< 2.4.30`); the Kotlin group is pinned in
+  `dependabot.yml` until the bundled CodeQL CLI supports a newer version.
 - `release.yml` — signed APK/AAB, model verification, checksums, GitHub release.
 - Website: `npm run lint` for HTML/CSS plus lychee links/fragments.
 
