@@ -21,12 +21,12 @@ updates:
       ktor:
         patterns:
           - "io.ktor*"
-    # CodeQL CLI 2.27.6 cannot extract Kotlin 2.5 yet. Remove this ignore once
-    # the bundled CodeQL version supports it; then the normal group bump can
-    # run again.
+    # CodeQL CLI 2.27.7 cannot extract Kotlin 2.5 yet. Remove this ignore once
+    # a released CodeQL CLI supports it; then the normal group bump can run
+    # again. Gradle/Maven version ranges use Maven syntax.
     ignore:
       - dependency-name: "org.jetbrains.kotlin*"
-        versions: ["2.5.x"]
+        versions: ["[2.5.0,2.6.0)"]
 
   - package-ecosystem: github-actions
     directory: /
